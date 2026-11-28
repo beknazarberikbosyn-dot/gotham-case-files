@@ -1,12 +1,12 @@
 /* Музыка и звуки. Всё синтезируется в браузере через Web Audio — файлов нет.
-   Темы: intro (погоня под дождём), noir (дело №1), tea (дело №2, механический вальс), cave (победа). */
+   Лад ин (ре, ми-бемоль, соль, ля, си-бемоль), кото, флейта, тайко. Темы: title, street, scene, ghost, end. */
 (function () {
   let ctx = null, master, musicBus, sfxBus, reverb, rainGain, timer = null;
   let track = null, trackGain = null, step = 0, nextTime = 0, wanted = null, thunderAt = 0;
   const vol = { music: 0.6, sfx: 0.7 };
 
   const NOTE = n => 440 * Math.pow(2, (n - 69) / 12); // MIDI → Гц
-  const N = { C2: 36, D2: 38, E2: 40, F2: 41, G2: 43, A2: 45, Bb2: 46, C3: 48, D3: 50, E3: 52, F3: 53, G3: 55, A3: 57, Bb3: 58, Cs4: 61, C4: 60, D4: 62, E4: 64, F4: 65, G4: 67, Gs4: 68, A4: 69, Bb4: 70, B4: 71, C5: 72, Cs5: 73, D5: 74, E5: 76, F5: 77, Fs5: 78, G5: 79, Gs5: 80, A5: 81, B5: 83, D6: 86, B3: 59, B2: 47, Ds4: 63, Fs4: 66 };
+  const N = { Eb4: 63, Eb3: 51, Eb5: 75, Bb5: 82, C6: 84, C2: 36, D2: 38, E2: 40, F2: 41, G2: 43, A2: 45, Bb2: 46, C3: 48, D3: 50, E3: 52, F3: 53, G3: 55, A3: 57, Bb3: 58, Cs4: 61, C4: 60, D4: 62, E4: 64, F4: 65, G4: 67, Gs4: 68, A4: 69, Bb4: 70, B4: 71, C5: 72, Cs5: 73, D5: 74, E5: 76, F5: 77, Fs5: 78, G5: 79, Gs5: 80, A5: 81, B5: 83, D6: 86, B3: 59, B2: 47, Ds4: 63, Fs4: 66 };
 
   function init() {
     if (ctx) return true;
@@ -121,145 +121,92 @@
     out(h.g, 0.5); h.s.start(t);
   }
 
+
+  // кото: щипок с коротким «подтягом» высоты
+  function koto(n, t, level) {
+    const f0 = NOTE(n);
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * 1.018, t); o.frequency.exponentialRampToValueAtTime(f0, t + 0.04);
+    const o2 = ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = f0 * 2;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(500, t + 0.6);
+    const g = ctx.createGain(); env(g, t, 0.003, level || 0.07, 1.4);
+    const g2 = ctx.createGain(); g2.gain.value = 0.25;
+    o.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); out(g, 0.45); o.start(t); o2.start(t); o.stop(t + 1.6); o2.stop(t + 1.6);
+  }
+  // флейта-сякухати: синус с вибрато и дыханием
+  function flute(n, t, dur, level, bend) {
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(NOTE(n) * (bend ? 0.94 : 1), t); o.frequency.linearRampToValueAtTime(NOTE(n), t + (bend ? 0.35 : 0.05));
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 4.6; const lg = ctx.createGain(); lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(NOTE(n) * 0.01, t + dur * 0.6); lfo.connect(lg); lg.connect(o.frequency);
+    const g = ctx.createGain(); env(g, t, 0.18, level || 0.06, 0, Math.max(0.1, dur - 0.3), 0.5);
+    o.connect(g); out(g, 0.8); o.start(t); lfo.start(t); o.stop(t + dur + 0.8); lfo.stop(t + dur + 0.8);
+    const h = noiseHit(t, dur * 0.6, 1800, (level || 0.06) * 0.25, 'bandpass'); out(h.g, 0.6); h.s.start(t);
+  }
+  function taiko(t, level) {
+    const o = ctx.createOscillator(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.35);
+    const g = ctx.createGain(); env(g, t, 0.004, level || 0.3, 0.6); o.connect(g); out(g, 0.3); o.start(t); o.stop(t + 0.7);
+    const h = noiseHit(t, 0.12, 300, (level || 0.3) * 0.4, 'lowpass'); out(h.g); h.s.start(t);
+  }
+
   /* ---------- темы ---------- */
+  const IN = [N.D3 + 12, N.Eb4, N.G4, N.A4, N.Bb4, N.D5, N.Eb5, N.G5, N.A5]; // лад ин: ре, ми-бемоль, соль, ля, си-бемоль
   const TRACKS = {
-    // погоня под дождём: остинато баса, арпеджио, глухая бочка
-    intro: {
-      bpm: 112, div: 4, len: 64, rain: 0.05,
+    // титул: дождь, кото и редкая флейта
+    title: {
+      bpm: 66, div: 2, len: 32, rain: 0.08,
       play(i, t, s) {
-        const bar = Math.floor(i / 16) % 4, k = i % 16;
-        const ch = [[N.D3, N.F3, N.A3, N.D4], [N.Bb2, N.D3, N.F3, N.Bb3], [N.C3, N.E3, N.G3, N.C4], [N.A2, N.Cs4 - 12, N.E3, N.A3]][bar];
-        if (k % 2 === 0) bass(ch[0] - 12, t, s * 1.6, 0.13);
-        square(ch[(k * 3) % 4] + 12, t, s * 0.8, 0.024, 1400);
-        if (k % 8 === 0) kick(t, 0.3);
-        if (k % 4 === 2) hat(t, 0.025);
-        if (i % 64 === 0) [[N.D5, 0], [N.F5, 3], [N.E5, 6], [N.A4, 8]].forEach(([n, d]) => square(n, t + d * s, s * 2.6, 0.03, 2600));
-        if (i % 64 === 32) [[N.D5, 0], [N.F5, 3], [N.G5, 6], [N.Cs5, 8]].forEach(([n, d]) => square(n, t + d * s, s * 2.6, 0.03, 2600));
+        const bar = Math.floor(i / 8) % 4;
+        const roots = [N.D2 + 12, N.Bb2, N.G2, N.A2];
+        if (i % 8 === 0) { pad([roots[bar] + 12, roots[bar] + 19, roots[bar] + 24], t, s * 8, 0.03); bass(roots[bar], t, s * 7, 0.11); }
+        const arp = [0, 2, 4, 5, 4, 2, 3, 1];
+        if (i % 2 === 0) koto(IN[arp[(i / 2) % 8]] + (bar === 2 ? -2 : 0), t, 0.05);
+        if (i % 32 === 20) [[N.A4, 0, 1.4], [N.Bb4, 1.5, 0.7], [N.A4, 2.2, 0.6], [N.G4, 2.9, 1.8]].forEach(([n, d, l]) => flute(n, t + d * s * 2, l * s * 2, 0.045, d === 0));
       }
     },
-    // нуар: медленные аккорды, бас, редкое пианино, дождь и гром
-    noir: {
-      bpm: 60, div: 1, len: 32, rain: 0.07, storm: true,
+    // улица: медленный шаг, бас, кото-мотив, мягкая бочка
+    street: {
+      bpm: 84, div: 2, len: 64, rain: 0.06,
       play(i, t, s) {
-        const bar2 = Math.floor(i / 8) % 4;
-        const chords = [[N.D3, N.A3, N.E4, N.F4], [N.Bb2, N.F3, N.A3, N.D4], [N.G2, N.D3, N.F3, N.Bb3], [N.A2, N.E3, N.G3, N.Cs4]];
-        if (i % 8 === 0) { pad(chords[bar2], t, s * 8, 0.035); bass(chords[bar2][0] - 12, t, s * 7.5, 0.12); }
-        const scale = [N.D4, N.E4, N.F4, N.G4, N.A4, N.Bb4, N.Cs5, N.D5, N.F5, N.A5];
-        if (Math.random() < 0.32) piano(scale[Math.floor(Math.random() * scale.length)], t + (Math.random() < 0.5 ? 0 : s / 2), 0.05);
-        if (i % 16 === 12 && Math.random() < 0.5) [N.A4, N.Bb4, N.A4, N.F4].forEach((n, d) => piano(n, t + d * s * 0.5, 0.045));
+        const k = i % 16, bar = Math.floor(i / 16) % 4;
+        const roots = [N.D2, N.Bb2 - 12, N.G2 - 12, N.A2 - 12];
+        if (k === 0 || k === 10) kick(t, 0.22);
+        if (k === 4 || k === 12) { const h = noiseHit(t, 0.14, 1800, 0.05, 'bandpass'); out(h.g, 0.2); h.s.start(t); }
+        if (k % 2 === 1) hat(t + s * 0.12, 0.018);
+        if (k % 4 === 0) bass(roots[bar] + 12 + [0, 7, 12, 10][k / 4], t, s * 1.8, 0.12);
+        if (k === 0) pad([roots[bar] + 24, roots[bar] + 31, roots[bar] + 36], t, s * 16, 0.02);
+        const mel = [[0, 5], [3, 7], [6, 6], [8, 4], [11, 5], [14, 3]];
+        if (bar % 2 === 0) mel.forEach(([at, n]) => { if (k === at) koto(IN[n], t, 0.045); });
+        else if (k === 0 || k === 6 || k === 9) koto(IN[[4, 3, 2][[0, 6, 9].indexOf(k)]], t, 0.04);
       }
     },
-    // механический вальс: музыкальная шкатулка в ля миноре
-    tea: {
-      bpm: 92, div: 1, len: 48, rain: 0.035,
-      mel: [[N.E5, 2], [N.A5, 1], [N.Gs5, 2], [N.E5, 1], [N.F5, 1], [N.E5, 1], [N.D5, 1], [N.E5, 3], [N.C5, 2], [N.E5, 1], [N.B4, 2], [N.Gs4, 1], [N.A4, 1], [N.B4, 1], [N.C5, 1], [N.B4, 3],
-        [N.E5, 2], [N.A5, 1], [N.B5, 2], [N.Gs5, 1], [N.A5, 1], [N.F5, 1], [N.D5, 1], [N.E5, 3], [N.F5, 1], [N.E5, 1], [N.D5, 1], [N.C5, 1], [N.B4, 1], [N.Gs4, 1], [N.A4, 3], [N.A4, 3]],
+    // место преступления: пустота, часы, редкие щипки
+    scene: {
+      bpm: 60, div: 2, len: 32, rain: 0.03,
       play(i, t, s) {
-        const bar = Math.floor(i / 3) % 8, beat = i % 3;
-        const roots = [N.A2, N.E2, N.D3, N.E2, N.A2, N.E2, N.F2, N.E2];
-        const chord = [[N.C4, N.E4], [N.Gs4 - 12, N.B4 - 12], [N.F4, N.A4], [N.Gs4 - 12, N.D4], [N.C4, N.E4], [N.Gs4 - 12, N.B4 - 12], [N.A3, N.C4], [N.Gs4 - 12, N.B4 - 12]][bar];
-        if (beat === 0) pluck(roots[bar], t, 0.2); else chord.forEach(n => pluck(n, t, 0.065));
-        // мелодия: проигрываем по долям
-        if (!this._m || i % this.len === 0) { this._m = []; let p = 0; this.mel.forEach(([n, d]) => { this._m[p] = n; p += d; }); }
-        const n = this._m[i % this.len];
-        if (n) celesta(n + (Math.floor(i / this.len) % 2 && Math.random() < 0.15 ? -1 : 0), t, 0.085);
+        const bar = Math.floor(i / 16) % 2;
+        if (i % 16 === 0) { pad(bar ? [N.Bb2, N.F3, N.D4] : [N.D3, N.A3, N.Eb4], t, s * 16, 0.028); bass(bar ? N.Bb2 - 12 : N.D2, t, s * 14, 0.08); }
+        if (i % 2 === 0) hat(t, 0.012);
+        if (Math.random() < 0.18) koto(IN[Math.floor(Math.random() * IN.length)], t, 0.035);
       }
     },
-    // два мотива: скрежет ножа Зсасза и ария Пыга, по очереди
-    duo: {
-      bpm: 72, div: 2, len: 64, rain: 0.05, storm: true,
-      mel: [[N.B4, 2], [N.C5, 1], [N.B4, 1], [N.A4, 2], [N.Gs4, 2], [N.A4, 1], [N.B4, 1], [N.C5, 1], [N.D5, 1], [N.E5, 4], [N.D5, 2], [N.C5, 1], [N.B4, 1], [N.A4, 2], [N.B4, 2], [N.Gs4, 2], [N.E4, 6]],
+    // гавань: гул, тайко, флейта с подтягом
+    ghost: {
+      bpm: 70, div: 2, len: 32, rain: 0.09, storm: true,
       play(i, t, s) {
-        const bar = Math.floor(i / 8) % 4, k = i % 8, part = Math.floor(i / 32) % 2;
-        const chords = [[N.E3, N.G3, N.B3], [N.C3, N.E3, N.G3], [N.A2, N.C4 - 12, N.E3], [N.B2, N.Ds4 - 12, N.Fs4 - 12]];
-        if (k === 0) pad(chords[bar], t, s * 8, 0.024);
-        if (part === 0) {
-          bass(chords[bar][0] - 12, t, s * 0.8, k % 3 === 0 ? 0.17 : 0.08);
-          if (k % 4 === 2) { const h = noiseHit(t, 0.09, 2600, 0.035, 'bandpass'); out(h.g, 0.3); h.s.start(t); }
-          if (k === 7 && bar % 2) square(N.Fs5 + 12, t, s * 0.3, 0.008, 4000);
-        } else {
-          if (k % 4 === 0) bass(chords[bar][0] - 12, t, s * 3.6, 0.1);
-          if (!this._m) { this._m = []; let p = 0; this.mel.forEach(([n, d]) => { this._m[p] = [n, d]; p += d; }); }
-          const m = this._m[i % 32];
-          if (m) voice(m[0], t, m[1] * s, 0.11);
-        }
+        const k = i % 16;
+        if (i % 32 === 0) { pad([N.D2 + 12, N.Eb3, N.A3], t, s * 32, 0.035); bass(N.D2, t, s * 30, 0.1); }
+        if (k === 0 || k === 3 || k === 8) taiko(t, k === 0 ? 0.32 : 0.18);
+        if (k === 12 && Math.random() < 0.6) koto(N.Eb5, t, 0.04);
+        if (i % 32 === 18) flute(N.Eb5, t, s * 6, 0.04, true);
       }
     },
-    // лечебница: гул, сердцебиение, расстроенное пианино, треск огня
-    asylum: {
-      bpm: 60, div: 2, len: 64, rain: 0.02,
+    // финал: тёплый лад, кото и флейта
+    end: {
+      bpm: 76, div: 2, len: 32, rain: 0.02,
       play(i, t, s) {
-        const bar = Math.floor(i / 8) % 4, k = i % 8;
-        const ch = [[N.D3, N.F3, N.A3], [N.Cs4 - 12, N.E3, N.G3], [N.D3, N.F3, N.Bb3], [N.A2, N.E3, N.G3]];
-        if (k === 0) { pad(ch[bar], t, s * 8, 0.03); bass(ch[bar][0] - 12, t, s * 7, 0.1); }
-        if (k === 0 || k === 1) kick(t, k === 0 ? 0.22 : 0.12);
-        if (k === 4 && Math.random() < 0.7) { const n = [N.D5, N.F5, N.E5, N.Cs5, N.A4][Math.floor(Math.random() * 5)]; piano(n, t, 0.045); piano(n + 1, t + 0.02, 0.02); }
-        if (Math.random() < 0.18) { const h = noiseHit(t, 0.04, 3500, 0.02); out(h.g); h.s.start(t); }
-      }
-    },
-    // Анархия: рваный панк-бас, малый барабан, сирена-глиссандо
-    anarchy: {
-      bpm: 128, div: 2, len: 64, rain: 0.03,
-      play(i, t, s) {
-        const bar = Math.floor(i / 8) % 4, k = i % 8;
-        const roots = [N.E2, N.E2, N.C3 - 12, N.D3 - 12];
-        bass(roots[bar] + (k === 3 || k === 6 ? 12 : 0), t, s * 0.7, k % 2 ? 0.09 : 0.15);
-        if (k === 0 || k === 5) kick(t, 0.3);
-        if (k === 2 || k === 6) { const h = noiseHit(t, 0.12, 1800, 0.06, 'bandpass'); out(h.g, 0.2); h.s.start(t); }
-        if (k % 2 === 1) hat(t, 0.02);
-        if (bar === 3 && k === 0) square(N.B4, t, s * 3, 0.018, 1800);
-        if (i % 64 === 48) { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.linearRampToValueAtTime(760, t + s * 4); o.frequency.linearRampToValueAtTime(520, t + s * 8); const g = ctx.createGain(); env(g, t, 0.2, 0.018, 0, s * 7, 0.4); o.connect(g); out(g, 0.4); o.start(t); o.stop(t + s * 9); }
-      }
-    },
-    // обратный отсчёт: часы, пульс, растущий гул
-    countdown: {
-      bpm: 120, div: 2, len: 64, rain: 0,
-      play(i, t, s) {
-        const k = i % 8, bar = Math.floor(i / 8) % 8;
-        if (k % 2 === 0) { const h = noiseHit(t, 0.025, 4200, 0.05); out(h.g); h.s.start(t); }
-        if (k === 0 || k === 3) kick(t, k ? 0.14 : 0.24);
-        if (k === 0) { const ch = [[N.D3, N.F3, N.A3], [N.D3, N.F3, N.Bb3], [N.D3, N.G3, N.Bb3], [N.Cs4 - 12, N.E3, N.A3]][bar % 4]; pad(ch, t, s * 8, 0.03 + bar * 0.003); bass(ch[0] - 12, t, s * 7, 0.11); }
-        square((bar % 2 ? N.A4 : N.D5) + (k === 7 ? 1 : 0), t, s * 0.25, 0.008, 2400);
-      }
-    },
-    // пепел: гул пожара, далёкие сирены, редкие ноты
-    ashes: {
-      bpm: 50, div: 1, len: 32, rain: 0,
-      play(i, t, s) {
-        if (i % 8 === 0) { pad([N.D3, N.A3, N.F4], t, s * 8, 0.03); bass(N.D3 - 12, t, s * 8, 0.09); }
-        if (i % 8 === 4) pad([N.Bb2, N.F3, N.D4], t, s * 4, 0.022);
-        { const h = noiseHit(t, s * 1.1, 300, 0.03, 'lowpass'); out(h.g); h.s.start(t); }
-        if (Math.random() < 0.5) { const h = noiseHit(t + Math.random() * s, 0.03, 2600, 0.03); out(h.g); h.s.start(t); }
-        if (i % 16 === 6) { const o = ctx.createOscillator(); o.type = 'sine'; const g = ctx.createGain(); for (let r = 0; r < 4; r++) { o.frequency.setValueAtTime(r % 2 ? 610 : 820, t + r * 0.55); } env(g, t, 0.4, 0.012, 0, 1.8, 0.6); o.connect(g); out(g, 0.9); o.start(t); o.stop(t + 3); }
-        if (Math.random() < 0.2) piano([N.D5, N.F5, N.A4, N.E5][Math.floor(Math.random() * 4)], t, 0.03);
-      }
-    },
-    // Омега: пульс синтезатора, механический ритм
-    omega: {
-      bpm: 140, div: 2, len: 64, rain: 0,
-      play(i, t, s) {
-        const bar = Math.floor(i / 8) % 4, k = i % 8;
-        const ch = [[N.D3, N.F3, N.A3], [N.Bb2, N.D3, N.F3], [N.C3, N.E3, N.G3], [N.A2, N.Cs4 - 12, N.E3]][bar];
-        bass(ch[0] - 12, t, s * 0.6, k % 2 ? 0.08 : 0.16);
-        if (k === 0 || k === 3 || k === 6) kick(t, 0.28);
-        if (k === 4) { const h = noiseHit(t, 0.1, 2000, 0.07, 'bandpass'); out(h.g, 0.2); h.s.start(t); }
-        hat(t, k % 2 ? 0.015 : 0.03);
-        square(ch[(k * 2) % 3] + 24, t, s * 0.5, 0.012, 2600);
-        if (k === 0 && bar === 0) pad(ch.map(n => n + 12), t, s * 16, 0.02);
-      }
-    },
-    // победа: бодрая восьмибитная фанфара
-    cave: {
-      bpm: 132, div: 2, len: 32, rain: 0,
-      play(i, t, s) {
-        const bar = Math.floor(i / 8) % 4, k = i % 8;
-        const ch = [[N.D3, N.Fs5 - 24, N.A3], [N.G2 + 12, N.B4 - 12, N.D4], [N.A2 + 12, N.Cs4, N.E4], [N.D3, N.Fs5 - 24, N.A3]][bar];
-        if (k % 2 === 0) bass(ch[0] - 12, t, s * 0.9, 0.14);
-        square(ch[k % 3] + 12, t, s * 0.7, 0.016, 2200);
-        if (k === 0 || k === 4) kick(t, 0.25);
-        if (k % 2 === 1) hat(t, 0.02);
-        const lead = [[N.D5, N.Fs5, N.A5, N.D6, N.A5, 0, N.Fs5, 0], [N.G5, 0, N.B5, 0, N.G5, N.E5, N.D5, 0], [N.E5, N.Fs5, N.G5, N.A5, N.G5, N.Fs5, N.E5, 0], [N.D5, 0, N.A4, 0, N.D5, 0, 0, 0]][bar][k];
-        if (lead) square(lead, t, s * 0.9, 0.028, 3200);
+        const bar = Math.floor(i / 8) % 4, roots = [N.D3, N.G2, N.B2, N.A2];
+        if (i % 8 === 0) { pad([roots[bar] + 12, roots[bar] + 16, roots[bar] + 19], t, s * 8, 0.03); bass(roots[bar] - 12, t, s * 7, 0.1); }
+        const sc = [N.D4, N.E4, N.Fs4, N.A4, N.B4, N.D5, N.E5, N.Fs5];
+        if (i % 2 === 0) koto(sc[Math.min(7, [0, 2, 3, 5, 4, 3, 2, 1][(i / 2) % 8] + (bar === 1 ? 1 : 0))], t, 0.045);
+        if (i % 32 === 8) [[N.Fs5, 0, 1], [N.E5, 1, 1], [N.D5, 2, 2]].forEach(([n, d, l]) => flute(n, t + d * s * 2, l * s * 2, 0.04));
       }
     }
   };
@@ -317,6 +264,10 @@
       case 'punch': nz(t, 0.08, 500, 0.25, 'lowpass'); tone(80, t, 0.12, 'triangle', 0.2); break;
       case 'flash': nz(t, 0.6, 3000, 0.18); tone(2600, t, 0.5, 'sine', 0.04); break;
       case 'key': nz(t, 0.02, 4000, 0.05); break;
+      case 'step': nz(t, 0.05, 700, 0.03, 'lowpass'); nz(t, 0.03, 3500, 0.012); break;
+      case 'door': nz(t, 0.35, 500, 0.08, 'bandpass'); tone(150, t, 0.2, 'triangle', 0.06); break;
+      case 'slide': nz(t, 0.18, 900, 0.07, 'bandpass'); tone(300, t + 0.12, 0.06, 'triangle', 0.08); break;
+      case 'seal': tone(NOTE(62), t, 0.9, 'sine', 0.1); tone(NOTE(69), t + 0.06, 0.9, 'sine', 0.08); nz(t, 0.4, 5000, 0.05); break;
       case 'zap': { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(1800, t); o.frequency.exponentialRampToValueAtTime(120, t + 0.25); const g = ctx.createGain(); env(g, t, 0.003, 0.06, 0.25); o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 0.3); break; }
     }
   }

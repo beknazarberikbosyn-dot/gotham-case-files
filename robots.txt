@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
+Disallow: /legacy/
 Sitemap: https://beknazarberikbosyn-dot.github.io/gotham-case-files/sitemap.xml

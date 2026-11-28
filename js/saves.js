@@ -1,13 +1,13 @@
 /* База сохранённых игр. Всё хранится в браузере (localStorage), сервер не нужен.
-   «Живой» прогресс игры лежит в обычных ключах gcf_* (лучшие результаты дел, пропуск стажировки, флаги сюжета).
+   «Живой» прогресс игры лежит в обычных ключах hsg_* (лучшие результаты дел и незаконченное дело).
    Каждая игра — снимок этих ключей плюс журнал пройденных дел. Переключение игры = сохранить снимок текущей,
    очистить живые ключи, развернуть снимок выбранной, перезагрузить страницу. */
 (function () {
-  const DB_KEY = 'gcf_db';
-  const KEEP = ['gcf_settings', DB_KEY]; // настройки общие для всех игр
-  const isProgress = k => k && k.indexOf('gcf_') === 0 && KEEP.indexOf(k) < 0;
+  const DB_KEY = 'hsg_db';
+  const KEEP = ['hsg_settings', DB_KEY]; // настройки общие для всех игр
+  const isProgress = k => k && k.indexOf('hsg_') === 0 && KEEP.indexOf(k) < 0;
   let ok = true;
-  try { localStorage.setItem('gcf__t', '1'); localStorage.removeItem('gcf__t'); } catch (_) { ok = false; }
+  try { localStorage.setItem('hsg__t', '1'); localStorage.removeItem('hsg__t'); } catch (_) { ok = false; }
 
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const liveKeys = () => { const a = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (isProgress(k)) a.push(k); } return a; };

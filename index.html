@@ -1,226 +1,175 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="google-site-verification" content="5PAoxoUGBzZ2rbO5xsMJR4VN7jUcFoGY0fCnIGcX7rU" />
-<title>Готэм: Дела стажёра</title>
-<meta name="description" content="Готэм: Дела стажёра — бесплатная браузерная детективная игра про Бэтмена. Ты — новый Робин: осматривай места преступлений, разгадывай улики, шифры и механизмы, допрашивай злодеев Аркхема.">
-<meta name="keywords" content="Готэм, Дела стажёра, Бэтмен, Робин, детектив, браузерная игра, головоломки, Аркхем">
-<link rel="canonical" href="https://beknazarberikbosyn-dot.github.io/gotham-case-files/">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://beknazarberikbosyn-dot.github.io/gotham-case-files/">
-<meta property="og:title" content="Готэм: Дела стажёра">
-<meta property="og:description" content="Бесплатная детективная игра в браузере: ты — новый Робин на стажировке у Бэтмена.">
-<meta property="og:locale" content="ru_RU">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Великий Спектр · Дела Хосигавы</title>
+<meta name="description" content="Детективная браузерная игра. Старый сыщик Великий Спектр и его внучатый племянник Сан расследуют дела, до которых героям Хосигавы нет дела.">
+<meta name="theme-color" content="#0c0d1a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&family=Press+Start+2P&family=Russo+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=14">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@500&family=Caveat:wght@600&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&text=%E4%BA%94%E5%85%AD%E4%B8%83%E6%B0%B7%E9%AD%9A%E6%8E%A2%E5%81%B5%E5%A1%A9%E9%9C%8A%E6%98%9F%E5%B7%9D&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=1">
 </head>
 <body>
-
-<!-- общие узоры для комиксной графики -->
+<!-- общие градиенты и узоры для всей графики -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <pattern id="ht" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
-      <circle cx="4" cy="4" r="1.7" fill="#fff"/>
-    </pattern>
-    <pattern id="htk" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
-      <circle cx="3.5" cy="3.5" r="1.6" fill="#000"/>
-    </pattern>
-    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="2.2" height="7" fill="#fff"/>
-    </pattern>
-    <!-- меловой контур вокруг силуэта: кольцо из расширенной альфы + шероховатость -->
-    <filter id="chalk" x="-20%" y="-30%" width="140%" height="160%">
-      <feMorphology in="SourceAlpha" operator="dilate" radius="10" result="o"/>
-      <feMorphology in="SourceAlpha" operator="dilate" radius="7.5" result="i"/>
-      <feComposite in="o" in2="i" operator="out" result="ring"/>
-      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="n"/>
-      <feDisplacementMap in="ring" in2="n" scale="4" result="rough"/>
-      <feComposite in="rough" in2="n" operator="in" result="grain"/>
-      <feFlood flood-color="#fff"/>
-      <feComposite in2="rough" operator="in" result="w"/>
-      <feMerge><feMergeNode in="w"/></feMerge>
-    </filter>
-    <filter id="glowP" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
-    <filter id="glowS" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    <radialGradient id="hotGlow"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".35" stop-color="#e3ffee" stop-opacity=".35"/><stop offset="1" stop-color="#e3ffee" stop-opacity="0"/></radialGradient>
-    <radialGradient id="fireGlow"><stop offset="0" stop-color="#fff4c8" stop-opacity=".55"/><stop offset=".45" stop-color="#d0142c" stop-opacity=".18"/><stop offset="1" stop-color="#d0142c" stop-opacity="0"/></radialGradient>
-    <radialGradient id="frostGlow"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="#bff3ff" stop-opacity=".6"/><stop offset="1" stop-color="#0b1a22" stop-opacity="0"/></radialGradient>
-    <radialGradient id="lampGlow"><stop offset="0" stop-color="#fff4c8" stop-opacity=".5"/><stop offset="1" stop-color="#fff4c8" stop-opacity="0"/></radialGradient>
-    <pattern id="hatchk" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-      <rect width="2.4" height="6" fill="#000"/>
-    </pattern>
+    <linearGradient id="g-coat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c2b493"/><stop offset=".6" stop-color="#a89a7d"/><stop offset="1" stop-color="#7f725a"/></linearGradient>
+    <radialGradient id="g-mask" cx="42%" cy="40%" r="70%"><stop offset="0" stop-color="#fffdf7"/><stop offset=".7" stop-color="#f1ebdf"/><stop offset="1" stop-color="#d3cab9"/></radialGradient>
+    <radialGradient id="g-blush"><stop offset="0" stop-color="#f2879a" stop-opacity=".55"/><stop offset="1" stop-color="#f2879a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="g-hat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#77716a"/><stop offset=".55" stop-color="#57524c"/><stop offset="1" stop-color="#36322e"/></linearGradient>
+    <linearGradient id="g-jacket" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0583f"/><stop offset=".6" stop-color="#c8432f"/><stop offset="1" stop-color="#8f2d1f"/></linearGradient>
+    <linearGradient id="g-skin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d3b4"/><stop offset=".65" stop-color="#e5bd99"/><stop offset="1" stop-color="#c99b78"/></linearGradient>
+    <linearGradient id="g-hair" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2e2c3c"/><stop offset="1" stop-color="#111018"/></linearGradient>
+    <radialGradient id="g-ghostbg" cx="50%" cy="45%" r="65%"><stop offset="0" stop-color="#1e3a44"/><stop offset="1" stop-color="#070b12"/></radialGradient>
+    <pattern id="g-ht" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.3" fill="#000"/></pattern>
+    <pattern id="g-scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.4" fill="#000" opacity=".5"/></pattern>
+    <pattern id="g-grain" width="80" height="80" patternUnits="userSpaceOnUse"></pattern>
+    <filter id="g-soft1"><feGaussianBlur stdDeviation="1"/></filter>
+    <filter id="g-soft2"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <filter id="g-soft3"><feGaussianBlur stdDeviation="4"/></filter>
+    <filter id="g-soft6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+    <filter id="g-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
 </svg>
 
-<!-- ============ ЗАСТАВКА (пиксели) ============ -->
-<section id="intro" class="screen active">
-  <canvas id="road" class="px-canvas" width="320" height="180"></canvas>
-  <div class="intro-ui">
-    <header class="px-head">
-      <h1 class="px-title">ГОТЭМ<span>ДЕЛА СТАЖЁРА</span></h1>
-      <p class="px-sub" id="pxSub">Патруль. Ночь. Дождь.</p>
-    </header>
-    <div id="files" class="files" hidden>
-      <div class="game-bar"><span class="gb-name">ИГРА: <b id="gameName"></b></span><button class="px-btn" id="newGameBtn" type="button">НОВАЯ ИГРА</button><button class="px-btn dim" id="savesBtn" type="button">АРХИВ ИГР</button></div>
-      <p class="px-prompt">ВЫБЕРИ ДЕЛО, РОБИН</p>
-      <div class="stack" id="stack"></div>
+<!-- ============ ТИТУЛ ============ -->
+<section id="title" class="screen active" aria-label="Главное меню">
+  <div class="title-art" id="titleArt" aria-hidden="true"></div>
+  <div class="title-shade"></div>
+  <div class="title-box">
+    <div class="logo">
+      <span class="logo-stamp" aria-hidden="true">探偵</span>
+      <h1>Великий<br>Спектр</h1>
+      <p class="logo-sub">Дела Хосигавы</p>
     </div>
-    <div id="chapter" class="diff chapter-panel" hidden>
-      <p class="px-line" id="chTitle"></p>
-      <p class="ch-intro" id="chIntro"></p>
-      <div class="diff-list" id="chList"></div>
-      <button class="px-btn dim" id="chBack">← К ДЕЛАМ</button>
+    <p class="title-lead">Город героев. Герои ловят тех, кто крушит мосты. А тех, до кого им нет дела, ловит старый сыщик в маске окамэ — и его внучатый племянник, которому это совсем не нравится.</p>
+    <div id="caseList" class="case-list"></div>
+    <div class="game-bar">
+      <span class="gb-name">ИГРА: <b id="gameName">—</b></span>
+      <button type="button" class="btn ghost small" id="newGameBtn">НОВАЯ ИГРА</button>
+      <button type="button" class="btn ghost small" id="savesBtn">СОХРАНЕНИЯ</button>
+      <button type="button" class="btn ghost small set-open" aria-label="Настройки">НАСТРОЙКИ</button>
     </div>
-    <div id="skipAsk" class="diff chapter-panel skip-ask" hidden>
-      <p class="px-line">НАЧАТЬ БЕЗ СТАЖИРОВКИ?</p>
-      <p class="ch-intro" id="skipText"></p>
-      <div class="diff-list">
-        <button class="diff-b" id="skipYes" type="button"><b>ДА, НАЧАТЬ КАМПАНИЮ</b><i>учебные дела останутся открыты — к ним можно вернуться в любой момент</i></button>
-        <button class="diff-b alt" id="skipNo" type="button"><b>НЕТ, СНАЧАЛА СТАЖИРОВКА</b><i>вернуться к учебным делам</i></button>
-      </div>
-    </div>
-    <div id="newGame" class="diff chapter-panel" hidden>
-      <p class="px-line">НОВАЯ ИГРА</p>
-      <p class="ch-intro" id="ngText"></p>
-      <label class="ng-label">Название новой игры<input type="text" id="ngName" maxlength="40" autocomplete="off" spellcheck="false"></label>
-      <div class="diff-list">
-        <button class="diff-b" id="ngYes" type="button"><b>НАЧАТЬ С ЧИСТОГО ЛИСТА</b><i>все дела снова закрыты, стажировка с первого дела</i></button>
-        <button class="diff-b alt" id="ngNo" type="button"><b>ОТМЕНА</b><i>вернуться к делам текущей игры</i></button>
-      </div>
-    </div>
-    <div id="savesPanel" class="diff chapter-panel saves-panel" hidden>
-      <p class="px-line">АРХИВ ИГР</p>
-      <p class="ch-intro">Здесь хранятся все твои игры: прогресс по делам и журнал каждого закрытого дела. Игры сохраняются в этом браузере автоматически.</p>
-      <div class="saves-list" id="savesList"></div>
-      <button class="px-btn dim" id="savesBack" type="button">← К ДЕЛАМ</button>
-    </div>
-    <div id="diff" class="diff" hidden>
-      <p class="px-line" id="diffCase"></p>
-      <p class="px-prompt">ВЫБЕРИ СЛОЖНОСТЬ</p>
-      <div class="diff-list" id="diffList"></div>
-      <button class="px-btn dim" id="diffBack">← К ДЕЛАМ</button>
+  </div>
+  <div class="panel" id="diffPanel" hidden>
+    <div class="panel-card"><h2>Сложность</h2><p class="dim" id="diffCase"></p><div id="diffList" class="diff-list"></div><button type="button" class="btn ghost" id="diffClose">НАЗАД</button></div>
+  </div>
+  <div class="panel" id="newGame" hidden>
+    <div class="panel-card"><h2>Новая игра</h2><p id="ngText" class="note"></p><label class="ng-label">Название<input type="text" id="ngName" maxlength="40" autocomplete="off"></label>
+      <div class="row"><button type="button" class="btn red" id="ngYes">НАЧАТЬ</button><button type="button" class="btn ghost" id="ngNo">ОТМЕНА</button></div></div>
+  </div>
+  <div class="panel" id="savesPanel" hidden>
+    <div class="panel-card wide"><h2>Сохранённые игры</h2><div id="savesList" class="saves-list"></div><button type="button" class="btn ghost" id="savesBack">НАЗАД</button></div>
+  </div>
+</section>
+
+<!-- ============ ПАНЕЛЬ ДЕЛА ============ -->
+<header class="hud" id="hud">
+  <div class="hud-l"><span class="hud-no" id="hudNo">ДЕЛО №1</span><b class="hud-name" id="hudName"></b></div>
+  <div class="hud-r">
+    <span class="hud-stat" title="Найдено улик">УЛИКИ <b id="hudClues">0/0</b></span>
+    <span class="hud-stat" title="Подсказок взято">ПОДСКАЗКИ <b id="hudHints">0</b></span>
+    <span class="hud-stat hud-diff" id="hudDiff">СРЕДНЯЯ</span>
+    <button type="button" class="btn small" id="notesBtn" aria-pressed="false">БЛОКНОТ</button>
+    <button type="button" class="btn small ghost set-open" aria-label="Настройки">⚙</button>
+    <button type="button" class="btn small ghost" id="menuBtn" aria-label="В главное меню">МЕНЮ</button>
+  </div>
+</header>
+
+<!-- ============ УЛИЦА ============ -->
+<section id="street" class="screen" aria-label="Улица Чекпек">
+  <div class="walk-wrap">
+    <canvas id="walkCv" width="320" height="180" aria-label="Улица. Иди влево и вправо, у дверей и людей — действие."></canvas>
+    <div class="prompt" id="prompt" hidden><button type="button" id="promptBtn"></button></div>
+  </div>
+  <div class="pad" aria-label="Управление">
+    <button type="button" class="pad-b" id="padL" aria-label="Идти влево">◀</button>
+    <button type="button" class="pad-b act" id="padAct" aria-label="Действие">▲<small>ДЕЙСТВИЕ</small></button>
+    <button type="button" class="pad-b" id="padR" aria-label="Идти вправо">▶</button>
+  </div>
+  <p class="walk-help">← → или A / D — идти · ↑, E или Enter — войти и говорить · можно просто нажать на улицу</p>
+</section>
+
+<!-- ============ МЕСТО ============ -->
+<section id="sceneScr" class="screen" aria-label="Место преступления">
+  <div class="scene-wrap">
+    <div class="scene-top"><button type="button" class="btn small" id="backBtn">← НА УЛИЦУ</button><span class="loc" id="loc"></span><span class="scene-count" id="sceneCount"></span></div>
+    <div class="scene-pan" id="scenePan"><div class="scene" id="scene"></div></div>
+    <p class="pan-help">← листай картинку пальцем →</p>
+    <p class="narr" id="narr"></p>
+  </div>
+</section>
+
+<!-- ============ ИТОГ ============ -->
+<section id="result" class="screen" aria-label="Дело закрыто">
+  <div class="res-card">
+    <div class="res-face" id="resFace"></div>
+    <div class="res-body">
+      <span class="res-stamp">ДЕЛО ЗАКРЫТО</span>
+      <p class="res-rank">ЗВАНИЕ: <b id="resRank"></b></p>
+      <p class="res-num"><b id="resNum">0</b><span>/ 100</span></p>
+      <p class="res-detail" id="resDetail"></p>
+      <blockquote id="resQuote"></blockquote>
+      <button type="button" class="btn red" id="resBack">В ГЛАВНОЕ МЕНЮ</button>
     </div>
   </div>
 </section>
 
-<!-- ============ ДЕЛО (комикс) ============ -->
-<section id="case" class="screen">
-  <header class="hud">
-    <div class="hud-title"><span id="hudNo">ДЕЛО</span> <b id="hudName"></b></div>
-    <div class="hud-stats">
-      <div class="stat">СЛОЖНОСТЬ <b id="hudDiff"></b></div>
-      <div class="stat">УЛИКИ <b id="hudClues">0/16</b></div>
-      <div class="stat">ПОДСКАЗКИ <b id="hudHints">0</b></div>
-      <button id="detBtn" class="det-btn" aria-pressed="false">◉ РЕЖИМ ДЕТЕКТИВА</button>
-    </div>
-  </header>
-  <nav class="places" id="places" aria-label="Карта дела: места преступления"></nav>
-
-  <main class="stage">
-    <section class="panel-wrap">
-      <div class="loc" id="loc"></div>
-      <div class="scene" id="scene"></div>
-      <div class="narr" id="narr"></div>
-    </section>
-    <aside class="notebook">
-      <h3>БЛОКНОТ СТАЖЁРА</h3>
-      <ol id="notes"></ol>
-      <p class="empty" id="notesEmpty">Пока пусто. Осмотри место преступления: нажимай на предметы, которые кажутся важными.</p>
-      <button id="nextBtn" class="btn red" hidden>СЛЕДУЮЩЕЕ МЕСТО →</button>
-    </aside>
-  </main>
-
-  <!-- загадка -->
-  <div class="modal" id="modal" hidden>
-    <div class="modal-card" role="dialog" aria-modal="true">
-      <header><h2 id="mTitle"></h2><button class="x" id="mClose" aria-label="Закрыть">×</button></header>
-      <div class="m-body">
-        <div id="mExhibit" class="exhibit"></div>
-        <p id="mQuestion" class="question"></p>
-        <div id="mAnswer" class="answer"></div>
-        <p id="mFeedback" class="feedback"></p>
-        <div id="mConclusion" class="conclusion" hidden></div>
-      </div>
-      <footer>
-        <button class="btn ghost" id="mHint">СПРОСИТЬ БЭТМЕНА</button>
-        <button class="btn red" id="mCheck">ПРОВЕРИТЬ</button>
-      </footer>
-    </div>
-  </div>
-
-  <!-- Бэтмен -->
-  <div class="bat" id="bat" hidden>
-    <div class="bat-face" id="batFace"></div>
-    <div class="bat-say"><span class="bat-tag" id="batTag">БЭТМЕН</span><p id="batText"></p><button class="btn red bat-act" id="batAct" hidden></button></div>
-    <button class="x" id="batClose" aria-label="Скрыть">×</button>
-  </div>
-
-  <!-- сюжетные страницы -->
-  <div class="story" id="story" hidden>
-    <div class="story-page">
-      <div class="story-art" id="storyArt"></div>
-      <div class="story-cap" id="storyCap"></div>
-      <div class="story-text" id="storyText"></div>
-      <button class="btn red" id="storyNext">ДАЛЬШЕ →</button>
-    </div>
-  </div>
-</section>
-
-<!-- ============ ПЕЩЕРА (пиксели) ============ -->
-<div id="fight" class="fight" hidden></div>
-<div id="hack" class="fight hack" hidden></div>
-
-<section id="cave" class="screen">
-  <canvas id="caveCanvas" class="px-canvas" width="320" height="180"></canvas>
-  <div class="cave-ui">
-    <h2 class="px-title small">ДЕЛО ЗАКРЫТО</h2>
-    <div class="score-box">
-      <p class="score" id="scoreNum">0</p>
-      <p class="px-line">ОЧКИ СТАЖИРОВКИ</p>
-      <p class="px-line" id="scoreRank"></p>
-      <p class="px-line dim" id="scoreDetail"></p>
-      <p class="px-quote" id="scoreQuote"></p>
-      <button class="px-btn" id="againBtn" style="justify-self:start">К ДЕЛАМ</button>
-    </div>
-  </div>
-</section>
-
-<canvas id="wipe" class="wipe" width="32" height="18"></canvas>
-
-<!-- настройки -->
-<button class="set-btn" id="setBtn" aria-label="Настройки" title="Настройки">⚙</button>
-<div class="settings" id="settings" hidden>
-  <div class="set-card" role="dialog" aria-modal="true" aria-labelledby="setTitle">
-    <header><h2 id="setTitle">НАСТРОЙКИ</h2><button class="x" id="setClose" aria-label="Закрыть">×</button></header>
-    <div class="set-body" id="setBody"></div>
+<!-- ============ СЛОИ ПОВЕРХ ============ -->
+<div class="story" id="story" hidden>
+  <div class="story-card">
+    <div class="story-art" id="storyArt"></div>
+    <div class="story-body"><p class="story-cap" id="storyCap"></p><p class="story-text" id="storyText"></p><button type="button" class="btn red" id="storyNext">ДАЛЬШЕ →</button></div>
   </div>
 </div>
 
-<script src="js/saves.js?v=14"></script>
-<script src="js/audio.js?v=14"></script>
-<script src="js/pixel.js?v=14"></script>
-<script src="js/art.js?v=14"></script>
-<script src="js/art3.js?v=14"></script>
-<script src="js/art4.js?v=14"></script>
-<script src="js/case1.js?v=14"></script>
-<script src="js/case2.js?v=14"></script>
-<script src="js/case3.js?v=14"></script>
-<script src="js/camp1.js?v=14"></script>
-<script src="js/art5.js?v=14"></script>
-<script src="js/camp2.js?v=14"></script>
-<script src="js/art6.js?v=14"></script>
-<script src="js/camp3.js?v=14"></script>
-<script src="js/fight.js?v=14"></script>
-<script src="js/art7.js?v=14"></script>
-<script src="js/camp4.js?v=14"></script>
-<script src="js/hack.js?v=14"></script>
-<script src="js/art8.js?v=14"></script>
-<script src="js/camp5.js?v=14"></script>
-<script src="js/fight2.js?v=14"></script>
-<script src="js/game.js?v=14"></script>
+<div class="dlg" id="dlg" hidden role="dialog" aria-live="polite">
+  <div class="dlg-face" id="dlgFace"></div>
+  <div class="dlg-body"><b class="dlg-name" id="dlgName"></b><p class="dlg-text" id="dlgText"></p><span class="dlg-next" id="dlgNext">▼</span></div>
+</div>
+
+<div class="tip" id="tip" hidden aria-live="polite">
+  <div class="tip-face" id="tipFace"></div>
+  <div class="tip-body"><b class="tip-tag" id="tipTag"></b><p class="tip-text" id="tipText"></p><button type="button" class="btn small red" id="tipAct" hidden></button></div>
+  <button type="button" class="tip-x" id="tipClose" aria-label="Закрыть">×</button>
+</div>
+
+<aside class="notebook" id="notebook" hidden aria-label="Блокнот Сана">
+  <header><h3>Блокнот Сана</h3><button type="button" class="btn small ghost" id="notesClose">×</button></header>
+  <p class="dim" id="notesEmpty">Пока пусто. Найденные улики Сан записывает сюда — их можно предъявлять на допросе.</p>
+  <ol id="notes"></ol>
+</aside>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <header><h2 id="mTitle"></h2><button type="button" class="btn small ghost" id="mClose" aria-label="Закрыть">×</button></header>
+    <div class="m-body">
+      <div id="mExhibit"></div>
+      <p class="m-q" id="mQuestion"></p>
+      <div id="mAnswer"></div>
+      <p class="m-fb" id="mFeedback" aria-live="polite"></p>
+      <p class="m-done" id="mConclusion" hidden></p>
+    </div>
+    <footer><button type="button" class="btn ghost" id="mHint">СПРОСИТЬ СПЕКТРА</button><button type="button" class="btn red" id="mCheck">ПРОВЕРИТЬ</button></footer>
+  </div>
+</div>
+
+<div class="panel" id="settings" hidden>
+  <div class="panel-card"><header class="set-top"><h2>Настройки</h2><button type="button" class="btn small ghost" id="setClose">×</button></header><div id="setBody"></div></div>
+</div>
+
+<div class="wipe" id="wipe" aria-hidden="true"></div>
+
+<script src="js/saves.js?v=1"></script>
+<script src="js/audio.js?v=1"></script>
+<script src="js/art.js?v=1"></script>
+<script src="js/art2.js?v=1"></script>
+<script src="js/art3.js?v=1"></script>
+<script src="js/walk.js?v=1"></script>
+<script src="js/case1.js?v=1"></script>
+<script src="js/game.js?v=1"></script>
 </body>
 </html>
