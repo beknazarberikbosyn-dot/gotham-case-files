@@ -336,7 +336,7 @@
   }
 
   window.Art = window.Art || {};
-  Object.assign(window.Art, { svg, INK, spectre, san, oda, murakami, doris, ken, terada, sayo, zenith, miura, sato, kids });
+  Object.assign(window.Art, { svg, INK, spectreHead, spectre, san, oda, murakami, doris, ken, terada, sayo, zenith, miura, sato, kids });
 })();
 
 /* зерно плёнки для всех картинок */

@@ -523,19 +523,16 @@
     /* поимка Сио-юрей */
     capture(v, A, ctx) {
       const need = v.hits || 3, maxLives = v.lives || 3, sp = v.speed || 1;
-      const Z = { x: 240, y: 176, r: diff === 'easy' ? 52 : 44 };
+      const Z = { x: 196, y: 186, r: diff === 'easy' ? 52 : 44 };
       let hits = 0, lives = maxLives, raf = 0, t0 = 0, last = 0, warnAt = 0, warn = 0, phase = 'idle', flash = 0, gx = 240, gy = 100, pull = 0, dodged = false;
       const wrap = el('div', 'capture');
       wrap.innerHTML = `<svg viewBox="0 0 480 300" class="cp-svg">
         <defs><radialGradient id="cp-beam"><stop offset="0" stop-color="#fff3c8" stop-opacity=".55"/><stop offset="1" stop-color="#fff3c8" stop-opacity="0"/></radialGradient>
         <radialGradient id="cp-g"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".6" stop-color="#d8f2f4" stop-opacity=".5"/><stop offset="1" stop-color="#d8f2f4" stop-opacity="0"/></radialGradient></defs>
-        <rect width="480" height="300" fill="#0b0d1c"/><rect y="200" width="480" height="100" fill="#15161d"/>
-        <rect x="330" y="70" width="110" height="130" fill="#d6d9dc" stroke="#0e0f18" stroke-width="3"/><rect x="342" y="90" width="44" height="34" fill="#ffd36a"/><rect x="394" y="96" width="34" height="104" fill="#aeb3b8" stroke="#0e0f18" stroke-width="2" class="cp-door"/>
-        <path d="M40 200 V80" stroke="#444" stroke-width="5"/><rect x="26" y="68" width="30" height="16" fill="#e6e6e6"/>
+        ${Art.put(Art.inner(Art.harbor({ booth: true, capture: true })), '240 40 640 400', 0, 0, 480, 300)}<rect width="480" height="300" fill="#05060d" opacity=".35"/>
         <g class="cp-salt">${Array.from({ length: 26 }, (_, i) => `<path d="M${30 + i * 17} ${214 + (i * 7) % 60}l3 -3l3 3l-3 3Z" fill="#cfeff2"/>`).join('')}</g>
         <circle cx="${Z.x}" cy="${Z.y}" r="${Z.r + 40}" fill="url(#cp-beam)"/><circle cx="${Z.x}" cy="${Z.y}" r="${Z.r}" fill="none" stroke="#ffe08a" stroke-width="2" stroke-dasharray="6 6" class="cp-zone"/>
-        <g transform="translate(${Z.x} 262)"><rect x="-26" y="-14" width="52" height="28" fill="#7a4a26" stroke="#0e0f18" stroke-width="3"/>${[0, 1, 2, 3].map(i => `<rect x="${-24 + i * 12}" y="-12" width="12" height="24" fill="${['#c9a066', '#5a3418', '#e6cfa0', '#7a4a26'][i]}"/>`).join('')}<path d="M-30 -14 L-18 -34 L34 -30 L26 -14Z" fill="#c9a066" stroke="#0e0f18" stroke-width="2.5"/></g>
-        <g class="cp-ghost"><circle r="46" fill="url(#cp-g)"/><path d="M-20 -26 Q0 -48 20 -26 L24 40 Q10 26 0 46 Q-10 26 -24 40Z" fill="#f4fbfb" opacity=".85"/><path d="M-16 -30 Q0 -40 16 -30 L18 24 L8 2 L2 34 L-6 0 L-14 26Z" fill="#0d1113"/><path d="M4 -16 q6 -3 10 0 q-5 3 -10 0Z" fill="#0b1416"/>
+        <g class="cp-ghost"><circle r="46" fill="url(#cp-g)"/>${Art.put(Art.sayoFull({ noBones: true, noAura: true }), '0 0 260 420', -50, -78, 100, 162)}
           <g class="cp-bones">${Array.from({ length: 6 }, (_, i) => `<path d="M0 -12 L2 0 L0 12 L-2 0Z" fill="#f4efe0" stroke="#7b7262" transform="rotate(${i * 60}) translate(0 -58)"/>`).join('')}</g></g>
         <rect width="480" height="300" fill="#ff3a3a" opacity="0" class="cp-hurt"/><rect width="480" height="300" fill="#fff" opacity="0" class="cp-flash"/>
       </svg>
@@ -559,7 +556,7 @@
         const d = Math.hypot(gx - Z.x, gy - Z.y);
         if (d <= Z.r) {
           hits++; sfx('seal'); fl.setAttribute('opacity', '.6'); setTimeout(() => fl.setAttribute('opacity', '0'), 160); pull = 1; upd();
-          if (hits >= need) { phase = 'won'; stop(); say1('«Сайо». Имя легло на неё, как печать. Шкатулка втянула белую дымку и захлопнулась.'); G.style.transition = 'transform .9s ease-in, opacity .9s'; G.setAttribute('transform', `translate(${Z.x} 250) scale(.05)`); G.style.opacity = '0'; setTimeout(() => ctx.solve(), 1100); return; }
+          if (hits >= need) { phase = 'won'; stop(); say1('«Сайо». Имя легло на неё, как печать. Шкатулка втянула белую дымку и захлопнулась.'); G.style.transition = 'transform .9s ease-in, opacity .9s'; G.setAttribute('transform', `translate(186 262) scale(.05)`); G.style.opacity = '0'; setTimeout(() => ctx.solve(), 1100); return; }
           say1(['Она дёрнулась к шкатулке! Ещё!', 'Кипарис скрипнул. Она слабеет.'][hits - 1] || 'Ещё!');
         } else lose('Мимо — она не в свете. Имя ушло в пустоту, и одна печать сгорела.');
       };

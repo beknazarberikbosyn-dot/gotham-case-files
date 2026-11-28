@@ -14,6 +14,7 @@
     for (let i = 0; i < n; i++) { const px = x + rnd() * w, py = y + rnd() * h, l = 8 + rnd() * 18; s += `M${px.toFixed(1)} ${py.toFixed(1)}l${(-l * 0.25).toFixed(1)} ${l.toFixed(1)}`; }
     return `<path d="${s}" stroke="${col || '#9fb4d8'}" stroke-width="1.2" opacity=".45"/>`;
   };
+  const place = (svgStr, x, y, w, h) => Art.put(Art.inner(svgStr), (/viewBox="([^"]+)"/.exec(svgStr) || [0, '0 0 240 300'])[1], x, y, w, h);
   const marker = (x, y, n) => `<g transform="translate(${x} ${y})"><path d="M-14 0 L0 -22 L14 0Z" fill="#f2c522" stroke="${INK}" stroke-width="2"/><path d="M-14 0 L-8 6 L8 6 L14 0" fill="#b58f12" stroke="${INK}" stroke-width="2"/><text y="-4" text-anchor="middle" font-family="Oswald, sans-serif" font-size="13" font-weight="700" fill="${INK}">${n}</text></g>`;
   const vignette = id => `<radialGradient id="${id}" cx="50%" cy="45%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".75"/></radialGradient>`;
   const salt = (pts) => pts.map(([x, y, r]) => `<path d="M${x} ${y - r}L${x + r} ${y}L${x} ${y + r * 0.8}L${x - r} ${y}Z" fill="#fbfbf5" opacity=".9"/>`).join('');
@@ -94,9 +95,9 @@
       <path d="M0 330 H720 L960 540 H0Z" fill="url(#k-floor)"/>
       <g stroke="#2a1a10" stroke-width="2">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `<path d="M${i * 72} 330 L${i * 96 - 48} 540"/>`).join('')}</g>
       <path d="M0 380 H760M0 450 H840" stroke="#2a1a10" stroke-width="1.5" opacity=".6"/>
-      <!-- меловой контур -->
-      <path d="M60 520 Q84 470 140 462 Q170 440 196 452 Q214 440 232 456 Q262 456 300 476 Q330 490 336 540" fill="none" stroke="#f2efe6" stroke-width="4" stroke-dasharray="14 6" opacity=".85"/>
-      <path d="M188 452 Q196 426 214 430 Q228 438 222 454" fill="none" stroke="#f2efe6" stroke-width="4" stroke-dasharray="10 5" opacity=".85"/>
+      <!-- меловой контур: человек упал на бок, рука вытянута к столу -->
+      <path d="M44 540 Q52 512 70 500 Q66 488 72 478 Q84 466 98 474 Q106 482 104 494 Q122 490 140 484 L196 472 Q210 466 224 470 L262 476 Q276 478 278 486 Q276 494 262 494 L222 492 Q208 498 196 504 Q222 512 250 520 Q290 528 316 540" fill="none" stroke="#f2efe6" stroke-width="4" stroke-dasharray="12 6" stroke-linecap="round" opacity=".85"/>
+      <path d="M112 540 Q130 520 160 516 Q190 516 210 530 Q222 538 226 540" fill="none" stroke="#f2efe6" stroke-width="4" stroke-dasharray="12 6" opacity=".7"/>
       <!-- свет лампы -->
       <path d="M470 0 V64" stroke="#111" stroke-width="3"/>
       <path d="M436 66 Q470 54 504 66 L516 108 Q470 120 424 108Z" fill="#f4e7c8" stroke="${INK}" stroke-width="3"/>
@@ -130,7 +131,25 @@
   /* ================= РЫБНАЯ ЛАВКА МУРАКАМИ ================= */
   function fishshop(sol) {
     sol = sol || {};
-    const fish = (x, y, l, col, flip) => `<g transform="translate(${x} ${y})${flip ? ' scale(-1 1)' : ''}"><path d="M${-l / 2} 0 Q0 ${-l * 0.22} ${l / 2} 0 Q0 ${l * 0.22} ${-l / 2} 0Z" fill="${col}" stroke="${INK}" stroke-width="2"/><path d="M${l / 2} 0 L${l / 2 + 14} -9 L${l / 2 + 10} 0 L${l / 2 + 14} 9Z" fill="${col}" stroke="${INK}" stroke-width="2"/><circle cx="${-l / 2 + 9}" cy="-2" r="3" fill="#111"/><path d="M${-l / 2 + 16} -8 Q${-l / 2 + 20} 0 ${-l / 2 + 16} 8" stroke="${INK}" stroke-width="1.5" fill="none"/><path d="M${-l / 4} -3 Q0 -8 ${l / 4} -3" stroke="#fff" stroke-width="2" opacity=".5" fill="none"/></g>`;
+    // рыба: тупая голова, хвостовой стебель, вильчатый хвост, плавники, жаберная крышка, чешуя
+    const fish = (x, y, l, col, flip, dark) => {
+      const h = l * 0.24, hl = l / 2, d = dark || '#3a4a5a';
+      let sc = ''; for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) sc += `<path d="M${(-hl * 0.35 + i * l * 0.13).toFixed(1)} ${(-h * 0.25 + j * h * 0.45).toFixed(1)} q${(l * 0.04).toFixed(1)} ${(h * 0.18).toFixed(1)} 0 ${(h * 0.36).toFixed(1)}" stroke="${d}" stroke-width=".9" fill="none" opacity=".45"/>`;
+      return `<g transform="translate(${x} ${y})${flip ? ' scale(-1 1)' : ''}">
+        <path d="M${-hl * 0.1} ${-h * 0.95} Q${hl * 0.15} ${-h * 1.6} ${hl * 0.45} ${-h * 0.7}Z" fill="${col}" stroke="${INK}" stroke-width="1.5"/>
+        <path d="M${hl * 0.15} ${h * 0.8} Q${hl * 0.35} ${h * 1.35} ${hl * 0.55} ${h * 0.55}Z" fill="${col}" stroke="${INK}" stroke-width="1.5"/>
+        <path d="M${hl * 0.72} ${-h * 0.25} L${hl + 16} ${-h * 1.1} Q${hl + 8} 0 ${hl + 16} ${h * 1.1} L${hl * 0.72} ${h * 0.25}Z" fill="${col}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M${hl * 0.8} 0 L${hl + 12} ${-h * 0.7}M${hl * 0.8} 0 L${hl + 12} ${h * 0.7}M${hl * 0.8} 0 L${hl + 10} 0" stroke="${d}" stroke-width=".8" opacity=".6"/>
+        <path d="M${-hl} 0 Q${-hl + 2} ${-h * 0.95} ${-hl * 0.3} ${-h} Q${hl * 0.4} ${-h * 0.95} ${hl * 0.78} ${-h * 0.25} L${hl * 0.78} ${h * 0.25} Q${hl * 0.4} ${h * 0.9} ${-hl * 0.3} ${h * 0.95} Q${-hl + 2} ${h * 0.9} ${-hl} 0Z" fill="${col}" stroke="${INK}" stroke-width="2"/>
+        <path d="M${-hl * 0.85} ${h * 0.35} Q${-hl * 0.2} ${h * 0.95} ${hl * 0.6} ${h * 0.25}" fill="#f4f6f2" opacity=".55"/>
+        <path d="M${-hl * 0.7} ${-h * 0.45} Q0 ${-h * 0.85} ${hl * 0.6} ${-h * 0.2}" stroke="#fff" stroke-width="2" fill="none" opacity=".45"/>
+        ${sc}
+        <path d="M${-hl * 0.42} 0 Q${-hl * 0.1} ${-h * 0.08} ${hl * 0.7} 0" stroke="${d}" stroke-width="1" fill="none" opacity=".55"/>
+        <path d="M${-hl * 0.55} ${-h * 0.8} Q${-hl * 0.4} 0 ${-hl * 0.55} ${h * 0.8}" stroke="${INK}" stroke-width="1.6" fill="none"/>
+        <path d="M${-hl * 0.45} ${h * 0.15} Q${-hl * 0.2} ${h * 0.4} ${-hl * 0.15} ${h * 0.75} Q${-hl * 0.35} ${h * 0.5} ${-hl * 0.45} ${h * 0.15}Z" fill="${col}" stroke="${INK}" stroke-width="1.2"/>
+        <circle cx="${-hl * 0.76}" cy="${-h * 0.28}" r="${Math.max(2.6, h * 0.2)}" fill="#e9e3c8" stroke="${INK}" stroke-width="1.2"/><circle cx="${-hl * 0.76}" cy="${-h * 0.28}" r="${Math.max(1.4, h * 0.11)}" fill="#111"/><circle cx="${-hl * 0.78}" cy="${-h * 0.32}" r=".9" fill="#fff"/>
+        <path d="M${-hl} ${h * 0.05} Q${-hl * 0.9} ${h * 0.18} ${-hl * 0.8} ${h * 0.12}" stroke="${INK}" stroke-width="1.3" fill="none"/></g>`;
+    };
     const barrel = (x, y, w, h, num, open) => `<g>
       <path d="M${x} ${y} Q${x - 8} ${y + h / 2} ${x} ${y + h} L${x + w} ${y + h} Q${x + w + 8} ${y + h / 2} ${x + w} ${y}Z" fill="#7a5532" stroke="${INK}" stroke-width="3"/>
       ${[0.1, 0.5, 0.9].map(t => `<path d="M${x - (t === 0.5 ? 8 : 4)} ${y + h * t} H${x + w + (t === 0.5 ? 8 : 4)}" stroke="#2b2b2b" stroke-width="6"/>`).join('')}
@@ -178,21 +197,15 @@
       <path d="M560 0 V150" stroke="#777" stroke-width="2"/><circle cx="560" cy="176" r="26" fill="#e8e1cf" stroke="${INK}" stroke-width="3"/><path d="M560 176 L572 160" stroke="#c8302a" stroke-width="3"/>
       <path d="M538 210 Q560 232 582 210Z" fill="#9aa2a3" stroke="${INK}" stroke-width="2"/><path d="M546 202 L538 210M574 202 L582 210" stroke="#777" stroke-width="2"/>
       <!-- Мураками за прилавком -->
-      <g transform="translate(640 0)">
-        <path d="M-60 300 L-52 226 Q-30 208 0 206 Q30 208 52 226 L60 300Z" fill="#f0eee8" stroke="${INK}" stroke-width="3"/>
-        <path d="M-34 300 L-28 232 Q0 246 28 232 L34 300Z" fill="#2e5143" stroke="${INK}" stroke-width="3"/>
-        <path d="M-16 196 L-16 212 Q0 218 16 212 L16 196Z" fill="#b98763" stroke="${INK}" stroke-width="2"/>
-        <path d="M-30 156 C-30 132 -16 120 0 120 C16 120 30 132 30 156 C30 182 20 198 0 200 C-20 198 -30 182 -30 156Z" fill="#d6a47c" stroke="${INK}" stroke-width="3"/>
-        <path d="M-32 140 Q0 128 32 140 L32 150 Q0 138 -32 150Z" fill="#e9eef2" stroke="${INK}" stroke-width="2"/>
-        <path d="M-20 158 L-6 157M6 157 L20 158" stroke="#1d1a18" stroke-width="5" stroke-linecap="round"/><circle cx="-12" cy="166" r="2.4" fill="#111"/><circle cx="12" cy="166" r="2.4" fill="#111"/>
-        <path d="M-10 186 Q0 182 10 186" stroke="#6e3a2c" stroke-width="3" fill="none"/>
-        <path d="M-52 240 Q-74 262 -60 290 L-42 286 Q-52 264 -38 250Z" fill="#f0eee8" stroke="${INK}" stroke-width="2.5"/></g>
+      ${place(Art.murakami(), 552, 86, 176, 220)}
+      <!-- постер Сумоиста: Мураками — болельщик -->
+      <g transform="rotate(2 910 100)">${place(Art.posterSumo(), 866, 34, 84, 123)}<rect x="866" y="34" width="84" height="123" fill="none" stroke="#1a1008" stroke-width="2"/><circle cx="908" cy="38" r="3" fill="#c9a066"/></g>
       <!-- прилавок-витрина -->
       <path d="M100 288 H760 L770 312 H90Z" fill="#c9d1d4" stroke="${INK}" stroke-width="3"/>
       <rect x="96" y="312" width="670" height="110" fill="#2b3a40" stroke="${INK}" stroke-width="3"/>
       <rect x="106" y="320" width="650" height="92" fill="#e9f6f8"/>
       <g fill="#ffffff" stroke="#c9e6ec" stroke-width="1">${Array.from({ length: 46 }, (_, i) => `<path d="M${110 + (i * 47) % 640} ${390 + (i * 13) % 20} l10 -6 l10 6 l-10 6Z"/>`).join('')}</g>
-      ${fish(170, 360, 90, '#8aa3b8')}${fish(290, 368, 80, '#6f8fa8', true)}${fish(410, 356, 96, '#9db2c4')}${fish(520, 370, 70, '#c9584a')}
+      ${fish(170, 360, 90, '#8aa3b8')}${fish(290, 368, 80, '#6f8fa8', true)}${fish(410, 356, 96, '#9db2c4')}${fish(520, 370, 70, '#c9584a', false, '#7a2a24')}
       <path d="M600 352 h90 v30 h-90Z" fill="#a8243a" stroke="${INK}" stroke-width="2"/><path d="M600 362 h90M600 372 h90" stroke="#d65a6a" stroke-width="2"/>
       <path d="M706 380 q14 -36 30 0 q-4 10 -15 8 q-11 2 -15 -8Z" fill="#e8b8c8" stroke="${INK}" stroke-width="2"/>
       <rect x="106" y="320" width="650" height="92" fill="url(#f-glass)"/>
@@ -250,21 +263,14 @@
       <rect x="570" y="142" width="176" height="100" fill="#3a3028"/><path d="M570 142 H746" stroke="#ff9a3a" stroke-width="8" opacity=".55" filter="url(#g-soft3)"/>
       <path d="M600 150 H716" stroke="#777" stroke-width="3"/>${[620, 650, 690].map(x => `<rect x="${x}" y="150" width="18" height="26" fill="#f6f1e2" stroke="#333" stroke-width="1"/>`).join('')}
       <!-- Кэн за стойкой -->
-      <g transform="translate(628 0)">
-        <path d="M-52 300 L-46 232 Q-26 214 0 212 Q26 214 46 232 L52 300Z" fill="#f4f4f0" stroke="${INK}" stroke-width="3"/>
-        <g fill="#2a2a2a"><circle cx="-10" cy="250" r="3"/><circle cx="-10" cy="270" r="3"/><circle cx="10" cy="250" r="3"/><circle cx="10" cy="270" r="3"/></g>
-        <path d="M-14 200 L-14 216 Q0 222 14 216 L14 200Z" fill="#d1a280" stroke="${INK}" stroke-width="2"/>
-        <path d="M-26 172 C-26 150 -14 140 0 140 C14 140 26 150 26 172 C26 192 16 204 0 206 C-16 204 -26 192 -26 172Z" fill="#e8c3a0" stroke="${INK}" stroke-width="3"/>
-        <path d="M-28 150 L28 150 L24 122 Q18 110 0 110 Q-18 110 -24 122Z" fill="#fbfbf8" stroke="${INK}" stroke-width="2.5"/>
-        <circle cx="-9" cy="170" r="2.4" fill="#111"/><circle cx="11" cy="170" r="2.4" fill="#111"/><path d="M-8 186 Q0 183 8 186" stroke="#2a2020" stroke-width="2"/><path d="M-6 192 Q0 195 6 192" stroke="#7d3f33" stroke-width="2" fill="none"/>
-        <path d="M24 160 q4 8 1 12 q-4 -4 -1 -12Z" fill="#9fd7ff" stroke="#3a7aa8" stroke-width="1"/>
-        <path d="M-46 240 Q-60 262 -40 284 L-28 274 Q-40 260 -34 248Z" fill="#f4f4f0" stroke="${INK}" stroke-width="2.5"/><path d="M-40 284 L-14 290" stroke="#c9c9c2" stroke-width="10" stroke-linecap="round"/></g>
+      ${place(Art.ken(), 548, 98, 160, 200)}
       <!-- старое фото на правой стене -->
       <rect x="760" y="120" width="102" height="90" fill="#3a2414" stroke="${INK}" stroke-width="3"/><rect x="768" y="128" width="86" height="64" fill="#c9ab7a"/>
       <path d="M768 176 H854 V192 H768Z" fill="#a8885a"/><path d="M776 172 L790 150 L800 172M806 172 L822 140 L838 172" fill="#8a6a42"/><path d="M776 160 h10M814 150 h14" stroke="#6a4a2a" stroke-width="2"/>
       <rect x="768" y="128" width="86" height="64" fill="url(#g-ht)" opacity=".2"/><path d="M768 198 H854" stroke="#c9ab7a" stroke-width="3"/>
-      <!-- плакат героя -->
-      <rect x="880" y="96" width="70" height="104" fill="#1b3a8a" stroke="${INK}" stroke-width="3"/><circle cx="915" cy="132" r="18" fill="#f2cd52"/><path d="M890 190 L915 150 L940 190Z" fill="#efe9d8"/><text x="915" y="112" text-anchor="middle" font-family="Oswald, sans-serif" font-size="11" fill="#f2cd52">ЗЕНИТ</text>
+      <!-- плакаты героев -->
+      ${place(Art.posterZenith(), 876, 92, 76, 111)}<rect x="876" y="92" width="76" height="111" fill="none" stroke="#c9d1d6" stroke-width="3"/>
+      <g transform="rotate(-3 70 120)">${place(Art.posterStein(), 26, 60, 84, 123)}<rect x="26" y="60" width="84" height="123" fill="none" stroke="#c9d1d6" stroke-width="3"/></g>
       <!-- задняя стойка: кофемашина, пирог -->
       <rect x="250" y="226" width="84" height="64" fill="#9aa2a8" stroke="${INK}" stroke-width="3"/><rect x="262" y="238" width="60" height="18" fill="#202428"/><path d="M276 256 V276M306 256 V276" stroke="${INK}" stroke-width="4"/>
       <rect x="350" y="250" width="22" height="40" fill="#c8d6e0" stroke="${INK}" stroke-width="2"/>
@@ -336,8 +342,14 @@
       <!-- земля -->
       <path d="M0 320 H960 V540 H0Z" fill="url(#h-ground)"/>
       <ellipse cx="300" cy="460" rx="140" ry="18" fill="#fff3c8" opacity=".1"/><ellipse cx="760" cy="430" rx="120" ry="14" fill="#ffd36a" opacity=".12"/>
+      <!-- забор стройки с плакатами героев -->
+      <rect x="430" y="226" width="190" height="104" fill="#1b2140" stroke="${INK}" stroke-width="3"/>
+      <text x="525" y="242" text-anchor="middle" font-family="Dela Gothic One, Oswald, sans-serif" font-size="10" fill="#f2cd52" textLength="176" lengthAdjust="spacingAndGlyphs">БАШНЯ ГЕРОЕВ · ОТКРЫТИЕ ВЕСНОЙ</text>
+      ${place(Art.posterZenith({ noText: true }), 438, 248, 52, 76)}${place(Art.posterSumo({ noText: true }), 499, 248, 52, 76)}${place(Art.posterStein({ noText: true }), 560, 248, 52, 76)}
+      <path d="M430 300 L620 300" stroke="#000" stroke-width="0" /><rect x="430" y="226" width="190" height="104" fill="url(#g-grain)" opacity=".25"/>
+      <path d="M470 250 L486 318M590 260 L566 320" stroke="#0c0d16" stroke-width="2" opacity=".5"/>
       <!-- обгоревшие столбы склада -->
-      ${[[150, 190, 180], [380, 220, 160], [176, 250, 110]].map(([x, y, h]) => `<path d="M${x} ${y + h} L${x + 4} ${y} L${x + 20} ${y + 10} L${x + 22} ${y + h}Z" fill="#1a1512" stroke="${INK}" stroke-width="2"/><path d="M${x + 6} ${y + 20} l10 6M${x + 6} ${y + 50} l12 4" stroke="#3a2a20" stroke-width="2"/>`).join('')}
+      ${[[150, 190, 180], [394, 236, 140], [176, 250, 110]].map(([x, y, h]) => `<path d="M${x} ${y + h} L${x + 2} ${y + 18} L${x + 5} ${y + 4} L${x + 9} ${y + 14} L${x + 13} ${y} L${x + 17} ${y + 12} L${x + 21} ${y + 6} L${x + 24} ${y + h}Z" fill="#1a1512" stroke="${INK}" stroke-width="2"/><path d="M${x + 4} ${y + 30} l8 3 l6 -2M${x + 3} ${y + 60} l10 4M${x + 6} ${y + 90} l12 -3" stroke="#3a2a20" stroke-width="2" fill="none"/><path d="M${x + 3} ${y + 20} L${x + 5} ${y + h}" stroke="#4a3426" stroke-width="2"/><path d="M${x + 6} ${y + 14} l4 6 l4 -4" stroke="#ff7a3a" stroke-width="1.5" fill="none" opacity=".5"/>`).join('')}
       <!-- стела -->
       <path d="M214 390 L214 196 Q214 160 268 160 Q322 160 322 196 L322 390Z" fill="url(#h-stone)" stroke="${INK}" stroke-width="3"/>
       <path d="M200 390 H336 V404 H200Z" fill="#4a4e4c" stroke="${INK}" stroke-width="2"/>
@@ -345,35 +357,27 @@
       <path d="M210 186 Q268 204 326 186" stroke="#c9b48a" stroke-width="6" fill="none"/><path d="M226 194 l-4 30 l8 -10 l4 14M300 196 l4 26 l-8 -8" stroke="#f2ead2" stroke-width="3" fill="none"/>
       <path d="M250 300 l12 -20 l8 22" stroke="#2a2e2c" stroke-width="2" fill="none"/>
       <!-- Спектр у стелы -->
-      <g transform="translate(372 236) scale(.62)">
-        <ellipse cx="0" cy="384" rx="46" ry="8" fill="#000" opacity=".4"/>
-        <path d="M-14 330 L-16 378 L-30 384 L-6 384 L-4 330ZM6 330 L8 378 L30 384 L4 384 L-2 330Z" fill="#1e1e24" stroke="${INK}" stroke-width="3"/>
-        <path d="M-38 340 L-30 150 Q-20 120 0 118 Q20 120 30 150 L42 342 Q24 334 2 344 Q-20 334 -38 340Z" fill="url(#g-coat)" stroke="${INK}" stroke-width="4"/>
-        <path d="M-26 334 L-20 160M28 336 L18 164M2 344 L0 150" stroke="#6e624b" stroke-width="3"/><path d="M-34 232 L36 232" stroke="#6e624b" stroke-width="9"/><rect x="-4" y="226" width="10" height="12" fill="#3a3128"/>
-        <path d="M-24 130 L-14 160 L0 140 L14 160 L24 130 L10 124 L0 136 L-10 124Z" fill="#b8a988" stroke="${INK}" stroke-width="2.5"/>
-        <path d="M-30 150 Q-48 210 -40 262 L-30 262 Q-34 214 -22 168Z" fill="#9c8d70" stroke="${INK}" stroke-width="3"/><path d="M-42 260 h14 v10 h-14Z" fill="#1a1a1a"/>
-        <path d="M-22 120 Q-28 80 0 78 Q28 80 22 120 Q12 132 0 132 Q-12 132 -22 120Z" fill="url(#g-mask)" stroke="${INK}" stroke-width="3"/>
-        <ellipse cx="-12" cy="116" rx="5" ry="3" fill="url(#g-blush)"/><ellipse cx="12" cy="116" rx="5" ry="3" fill="url(#g-blush)"/>
-        <path d="M-14 104 Q-8 98 -2 104M4 104 Q10 98 16 104" stroke="#18120f" stroke-width="3" fill="none"/><path d="M-4 122 Q0 120 4 122" stroke="#b8322b" stroke-width="3"/>
-        <path d="M-26 86 Q-26 50 0 48 Q26 50 26 86Z" fill="url(#g-hat)" stroke="${INK}" stroke-width="3"/><path d="M-26 78 H26 V86 H-26Z" fill="#151413"/><path d="M-46 90 Q0 72 46 90 Q0 98 -46 90Z" fill="url(#g-hat)" stroke="${INK}" stroke-width="3"/>
-        <path d="M-22 92 Q0 86 22 92 L22 100 Q0 94 -22 100Z" fill="#000" opacity=".35"/>
-        <path d="M30 170 Q52 220 40 260" stroke="#2a2420" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M28 162 Q50 210 38 256" stroke="#a89a7d" stroke-width="16" stroke-linecap="round" fill="none"/><circle cx="38" cy="262" r="7" fill="#1a1a1a"/></g>
+      ${place(Art.svg(Art.spectreFull(), '0 0 240 620'), 330, 232, 96, 248)}
       <!-- будка сторожа -->
       <rect x="640" y="190" width="164" height="190" fill="#e6e8ea" stroke="${INK}" stroke-width="3"/>
       <path d="M630 190 H814 L804 176 H640Z" fill="#9aa2a8" stroke="${INK}" stroke-width="3"/>
       <rect x="656" y="214" width="70" height="56" fill="${sol.booth ? '#ffd36a' : '#ffe08a'}" stroke="${INK}" stroke-width="3"/>
-      ${sol.booth ? `<path d="M664 266 l10 -30 l6 22 l8 -26 l6 30" stroke="#f4efe0" stroke-width="3" fill="none"/>` : `<g><circle cx="690" cy="238" r="10" fill="#dcae86"/><path d="M680 230 Q690 220 700 230" fill="#26324a"/><path d="M676 270 Q690 250 704 270" fill="#d7ef3c"/><path d="M700 248 L716 240" stroke="#c9a66b" stroke-width="2"/></g>`}
+      ${sol.booth ? `<path d="M664 266 l10 -30 l6 22 l8 -26 l6 30" stroke="#f4efe0" stroke-width="3" fill="none"/>` : Art.put(Art.inner(Art.terada()), '50 60 140 112', 657, 215, 68, 54)}
       <rect x="740" y="226" width="50" height="154" fill="#c9cdd1" stroke="${INK}" stroke-width="3"/><circle cx="748" cy="306" r="3.5" fill="#333"/>
       ${sol.booth ? `<path d="M748 250 l30 10M752 280 l26 -6M746 330 l34 8" stroke="#444" stroke-width="2"/><path d="M740 380 Q765 370 790 380" stroke="#e9fbff" stroke-width="5" opacity=".8" filter="url(#g-soft3)"/>` : ''}
-      <text x="722" y="296" text-anchor="middle" font-family="Oswald, sans-serif" font-size="12" fill="#333">ОХРАНА</text>
+      <rect x="664" y="284" width="62" height="18" fill="#f2c522" stroke="${INK}" stroke-width="2"/><text x="695" y="297" text-anchor="middle" font-family="Oswald, sans-serif" font-size="11" fill="#111">ОХРАНА</text>
+      <rect x="656" y="320" width="44" height="30" fill="#c9cdd1" stroke="${INK}" stroke-width="2"/>${[0, 1, 2, 3, 4].map(i => `<path d="M${660 + i * 8} 324 V346" stroke="#8a9096" stroke-width="2"/>`).join('')}
+      <path d="M656 214 H726M691 214 V270M656 242 H726" stroke="#5a5f66" stroke-width="3"/><path d="M640 196 H804" stroke="#b9bec4" stroke-width="3"/>
+      <rect x="752" y="300" width="10" height="5" rx="2" fill="#555"/><path d="M748 238 h34 v20 h-34Z" fill="none" stroke="#9aa0a8" stroke-width="2"/>
       <ellipse cx="722" cy="380" rx="120" ry="14" fill="#000" opacity=".4"/>
-      ${sol.booth ? `<g transform="translate(830 330) scale(.42)"><path d="M-40 120 Q-40 40 0 36 Q40 40 40 120Z" fill="#26324a" stroke="${INK}" stroke-width="4"/><path d="M-30 120 L-26 50 L26 50 L30 120Z" fill="#d7ef3c" stroke="${INK}" stroke-width="3" opacity=".9"/><circle cx="0" cy="16" r="22" fill="#dcae86" stroke="${INK}" stroke-width="3"/><path d="M-24 6 Q0 -18 24 6Z" fill="#1f2a40" stroke="${INK}" stroke-width="3"/></g>` : ''}
+      ${sol.booth ? place(Art.terada(), 810, 282, 76, 95) : ''}
+      <path d="M796 372 H896 V386 H796Z" fill="#8a9096" stroke="${INK}" stroke-width="2.5"/><path d="M806 386 H890 V398 H806Z" fill="#6f757c" stroke="${INK}" stroke-width="2.5"/>
       <!-- призрак над будкой -->
-      ${ghostOn ? `<g opacity=".85"><ellipse cx="596" cy="126" rx="76" ry="70" fill="url(#h-ghost)"/><path d="M570 96 Q596 70 622 96 L626 170 Q610 150 596 176 Q582 150 566 170Z" fill="#f4fbfb" opacity=".8"/>
-        <path d="M576 92 Q596 80 616 92 L618 150 L604 120 L598 160 L590 118 L580 150Z" fill="#0d1113"/><path d="M600 106 q6 -3 10 0 q-5 3 -10 0Z" fill="#0b1416"/>
-        ${Array.from({ length: 7 }, (_, i) => `<path d="M${540 + i * 18} ${200 - (i % 3) * 14} l3 -16 l3 16Z" fill="#f4efe0" stroke="#7b7262" stroke-width="1" transform="rotate(${i * 25 - 60} ${543 + i * 18} ${192 - (i % 3) * 14})"/>`).join('')}</g>` : ''}
+      ${ghostOn ? `<g opacity=".93">${place(Art.svg(Art.sayoFull(), '0 0 260 420'), 532, 18, 124, 200)}</g>` : ''}
       <!-- ящик со шкатулкой -->
-      <path d="M404 404 L560 400 L566 476 L398 480Z" fill="#7a5532" stroke="${INK}" stroke-width="3"/><path d="M402 440 L564 436" stroke="#4e341c" stroke-width="3"/><path d="M450 404 L446 478M512 402 L516 476" stroke="#4e341c" stroke-width="2"/>
+      <path d="M404 404 L560 400 L566 476 L398 480Z" fill="#7a5532" stroke="${INK}" stroke-width="3"/>${[418, 432, 446, 460].map(y => `<path d="M${401 + (y - 404) * -0.08} ${y} L${563 + (y - 404) * 0.08} ${y - 3}" stroke="#5a3d22" stroke-width="1.5"/>`).join('')}
+      <path d="M404 404 L566 476M560 400 L398 480" stroke="#5a3d22" stroke-width="7" opacity=".85"/><path d="M404 404 L560 400 L566 476 L398 480Z" fill="none" stroke="#4e341c" stroke-width="8"/>
+      ${[[408, 408], [554, 404], [404, 474], [560, 470]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#2a2a2a"/>`).join('')}<path d="M412 470 L470 466" stroke="#c9a066" stroke-width="1" opacity=".5"/>
       ${box(484, 392, !!sol.hako)}
       <!-- дождь -->
       ${rainLines(0, 0, 960, 520, 160, '#b9c8ff', 3)}
@@ -412,7 +416,7 @@
       <rect width="960" height="540" fill="url(#b-sky)"/><circle cx="780" cy="110" r="46" fill="#f6efd8"/><circle cx="764" cy="100" r="46" fill="#f6efd8" opacity=".15"/>
       <path d="M200 540 L320 0 H360 L230 540Z" fill="url(#b-beam)"/><path d="M640 540 L560 0 H600 L670 540Z" fill="url(#b-beam)" opacity=".7"/>
       ${skyline(960, 460, '#151a38', 5)}${skyline(960, 540, '#0b0e20', 11)}
-      <rect x="560" y="230" width="150" height="70" fill="#1b3a8a" stroke="#f2cd52" stroke-width="3"/><circle cx="600" cy="265" r="20" fill="#f2cd52"/><text x="660" y="262" text-anchor="middle" font-family="Oswald, sans-serif" font-size="14" fill="#f2cd52">ЗЕНИТ</text><text x="660" y="282" text-anchor="middle" font-family="Oswald, sans-serif" font-size="9" fill="#fff">ХОСИГАВА ПОД ЗАЩИТОЙ</text>
+      <rect x="552" y="150" width="126" height="182" fill="#0c0d16"/>${place(Art.posterZenith(), 556, 154, 118, 174)}<path d="M560 340 L540 380M670 340 L690 380" stroke="#0c0d16" stroke-width="5"/><ellipse cx="615" cy="150" rx="90" ry="14" fill="#fff3c8" opacity=".25"/>
       ${rainLines(0, 0, 960, 540, 150, '#b9c8ff', 5)}`,
     office: () => `<rect width="960" height="540" fill="#2a1f1a"/><rect x="0" y="420" width="960" height="120" fill="#1a120e"/>
       <rect x="560" y="60" width="330" height="260" fill="#0d1230" stroke="#3a2a20" stroke-width="10"/>${Array.from({ length: 12 }, (_, i) => `<rect x="566" y="${66 + i * 21}" width="318" height="9" fill="#c9b48a" opacity=".55"/>`).join('')}
@@ -431,7 +435,7 @@
       ${[140, 480, 820].map(x => `<path d="M${x} 400 V90" stroke="#2a2420" stroke-width="10"/><path d="M${x - 40} 110 H${x + 40}M${x - 30} 130 H${x + 30}" stroke="#2a2420" stroke-width="6"/>`).join('')}
       <path d="M0 120 Q140 150 300 118 Q480 150 640 116 Q820 150 960 120M0 136 Q140 168 300 132 Q480 166 640 132 Q820 166 960 136" stroke="#111" stroke-width="2" fill="none"/>
       ${[260, 380, 600, 720].map(x => `<ellipse cx="${x}" cy="200" rx="16" ry="20" fill="#c8302a"/><ellipse cx="${x}" cy="200" rx="40" ry="40" fill="#ff5a3a" opacity=".15"/>`).join('')}
-      <rect x="40" y="300" width="80" height="90" fill="#d9d9d9" stroke="#111" stroke-width="3"/><rect x="50" y="310" width="60" height="40" fill="#3ab0e0"/><text x="80" y="296" text-anchor="middle" font-family="Oswald, sans-serif" font-size="14" fill="#f2efe6">ЧЕКПЕК</text>
+      ${place(Art.posterSumo(), 660, 236, 74, 108)}${place(Art.posterStein(), 744, 230, 78, 114)}<rect x="40" y="300" width="80" height="90" fill="#d9d9d9" stroke="#111" stroke-width="3"/><rect x="50" y="310" width="60" height="40" fill="#3ab0e0"/><text x="80" y="296" text-anchor="middle" font-family="Oswald, sans-serif" font-size="14" fill="#f2efe6">ЧЕКПЕК</text>
       ${rainLines(0, 0, 960, 540, 130, '#b9c8ff', 13)}`,
     harborNight: () => `<defs><linearGradient id="b-sky3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070a1c"/><stop offset="1" stop-color="#2e2440"/></linearGradient></defs><rect width="960" height="540" fill="url(#b-sky3)"/>
       <path d="M0 300 H960 V540 H0Z" fill="#0f1530"/>${Array.from({ length: 14 }, (_, i) => `<path d="M${i * 70} ${320 + (i % 3) * 30} h40" stroke="#4a5a9a" stroke-width="2" opacity=".5"/>`).join('')}

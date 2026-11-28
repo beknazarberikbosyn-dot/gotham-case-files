@@ -50,6 +50,21 @@
     for (let i = 0; i < n; i++) glyph(x, y + i * 9, col, r);
   }
 
+  /* ---------- постеры героев: векторные картинки, ужатые до пикселей ---------- */
+  const PLACES = [];
+  function poster(layer, key, x, y, w, h) {
+    P(x - 1, y - 1, w + 2, h + 2, '#0c0d16'); P(x, y, w, h, '#2a2d48');
+    PLACES.push({ layer, key, x, y, w, h });
+  }
+  function loadPosters() {
+    if (!window.Art || !Art.POSTERS) return;
+    PLACES.forEach(p => {
+      const img = new Image();
+      img.onload = () => { const c = L[p.layer].getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(img, p.x, p.y, p.w, p.h); c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(p.x, p.y, p.w, 1); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Art.POSTERS[p.key]({ noText: true }));
+    });
+  }
+
   /* ---------- небо ---------- */
   function drawSky() {
     const c = mk(W, H); C = c.getContext('2d');
@@ -111,6 +126,8 @@
       else { P(x - 2, top - 2, bw + 4, 2, '#151830'); P(x + 2, top - 6, bw - 4, 4, '#151830'); }
       x += bw + 2 + Math.floor(r() * 6);
     }
+    // рекламные щиты героев на крышах
+    [[150, 10, 'zenith'], [430, 16, 'sumo'], [610, 12, 'stein']].forEach(([x, y, k]) => { P(x + 6, y + 44, 2, 40, '#2a2d48'); P(x + 22, y + 44, 2, 40, '#2a2d48'); P(x + 2, y + 84, 26, 2, '#2a2d48'); poster('mid', k, x, y, 30, 44); });
     // стройка башни героев и кран
     const fx = seaX - 120;
     for (let y = 30; y < 140; y += 12) P(fx, y, 60, 2, '#3a4262');
@@ -167,7 +184,8 @@
     P(120, 126, 14, 24, '#d8dde4'); P(121, 128, 12, 12, '#3ab0e0'); for (let k = 0; k < 4; k++) P(122 + k * 3, 142, 2, 2, ['#c8302a', '#ffd34a', '#2fae5a', '#fff'][k]); P(120, 126, 14, 1, '#fff'); // автомат
     /* 250–340: проулок */
     P(250, 56, 90, 94, '#16131e'); P(256, 60, 36, 90, '#211c2a'); P(300, 74, 40, 76, '#1e1a28');
-    neonColumn(262, 66, 4, '#ff4f8a', 301); neonColumn(310, 80, 3, '#33e0d0', 302);
+    neonColumn(262, 66, 4, '#ff4f8a', 301); neonColumn(318, 60, 3, '#33e0d0', 302);
+    poster('street', 'sumo', 298, 92, 28, 41);
     P(270, 138, 16, 12, '#4a3a2e'); P(270, 138, 16, 1, '#6a5a4e'); P(276, 132, 6, 6, '#1a1a1a'); P(277, 131, 1, 1, '#1a1a1a'); P(280, 131, 1, 1, '#1a1a1a'); P(277, 134, 1, 1, '#d8e84a'); P(280, 134, 1, 1, '#d8e84a'); // кот
     P(292, 140, 10, 10, '#1a1c24'); P(296, 142, 10, 8, '#24262e');
     P(330, 118, 6, 8, '#c8302a'); P(331, 116, 4, 2, '#111'); P(331, 126, 4, 1, '#111');
@@ -211,9 +229,7 @@
     for (let k = 0; k < 6; k++) { P(kx + 8 + k * 21, 114, 16, 20, ['#f2c46b', '#e98a7a', '#9ad0f0', '#f2c46b', '#c9e89a', '#e98a7a'][k]); P(kx + 8 + k * 21, 116, 16, 1, '#fff'); }
     P(kx + 54, 120, 26, 30, '#c9d6de'); P(kx + 66, 120, 1, 30, '#8a9aa4');
     P(kx - 6, 34, 148, 60, '#0e1230'); P(kx - 4, 36, 144, 56, '#1b3a8a'); // билборд
-    for (let y = -11; y <= 11; y++) { const ww = Math.round(Math.sqrt(121 - y * y)); P(kx + 26 - ww, 62 + y, ww * 2, 1, '#e8c3a0'); }
-    P(kx + 14, 50, 24, 8, '#f2cd52'); P(kx + 12, 54, 6, 6, '#f2cd52'); P(kx + 16, 60, 20, 4, '#ffd21f'); P(kx + 20, 70, 12, 2, '#fff');
-    P(kx + 8, 74, 36, 18, '#efe9d8'); P(kx + 22, 78, 8, 8, '#d8a632');
+    poster('street', 'zenith', kx - 2, 37, 37, 54);
     text('КАПИТАН', kx + 54, 46, '#f2cd52', 2); text('ЗЕНИТ', kx + 60, 60, '#f2cd52', 2); text('ХОСИГАВА ПОД ЗАЩИТОЙ!', kx + 50, 78, '#ffffff');
     P(kx + 10, 94, 2, 4, '#555'); P(kx + 126, 94, 2, 4, '#555');
     /* 920–1080: мостик через канал, лестница вниз, фонарь */
@@ -222,9 +238,15 @@
     P(944, 134, 6, 16, '#c8302a'); P(943, 132, 8, 3, '#c8302a'); P(942, 140, 10, 2, '#a8222a'); // гидрант
     P(962, 126, 10, 24, '#c8302a'); P(962, 126, 10, 3, '#a8222a'); P(964, 132, 6, 1, '#111'); // почтовый ящик
     P(1040, 70, 2, 80, '#3a3e4c'); P(1034, 66, 14, 5, '#3a3e4c'); P(1036, 71, 10, 3, '#ffe08a');
+    P(940, 96, 3, 32, '#2a2d36'); P(1010, 96, 3, 32, '#2a2d36'); P(922, 32, 112, 66, '#0c0d16'); P(924, 34, 108, 62, '#1a1f36');
+    poster('street', 'stein', 926, 36, 40, 58);
+    text('СТАЛЬНОЙ', 970, 42, '#cfe0ff'); text('ШТАЙН', 970, 50, '#ffffff', 2); text('КЛИНОК', 970, 66, '#6ae4ff'); text('ХОСИГАВЫ', 970, 73, '#6ae4ff');
+    for (let k = 0; k < 4; k++) P(976 + k * 14, 84, 6, 4, ['#6ae4ff', '#cfe0ff', '#6ae4ff', '#cfe0ff'][k]);
     /* 1080–1460: гавань, забор стройки, будка, пирс */
     for (let k = 1086; k < 1310; k++) for (let y = 92; y < 150; y += 1) if (((k + y) % 7 === 0) || ((k - y) % 7 === 0)) P(k, y, 1, 1, '#6a7480');
     P(1086, 90, 224, 2, '#8a929c'); for (let k = 1086; k <= 1310; k += 32) P(k, 88, 2, 62, '#7a828c');
+    P(1088, 92, 90, 58, '#141a34'); P(1088, 92, 90, 1, '#3a4262'); text('БАШНЯ ГЕРОЕВ', 1110, 95, '#f2cd52');
+    poster('street', 'sumo', 1094, 103, 32, 46); poster('street', 'stein', 1138, 103, 32, 46);
     P(1180, 94, 26, 56, '#6a6f6c'); P(1182, 90, 22, 4, '#6a6f6c'); P(1184, 88, 18, 2, '#6a6f6c'); for (let y = 100; y < 144; y += 6) { P(1186, y, 4, 3, '#c8402c'); P(1196, y + 2, 4, 3, '#c8402c'); } // стела за забором
     P(1236, 108, 30, 42, '#2a2d36'); P(1238, 110, 26, 40, '#8a929c'); for (let k = 1238; k < 1264; k += 4) P(k, 110, 1, 40, '#5a626c'); // ворота
     P(1251 - Math.round((textW('ОХРАНА') + 6) / 2), 96, textW('ОХРАНА') + 6, 10, '#f2c522'); text('ОХРАНА', 1254 - Math.round((textW('ОХРАНА') + 6) / 2), 99, '#111');
@@ -395,7 +417,7 @@
     start(canvas, cfg) {
       cv = canvas; g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
       VW = cfg.viewW || W; cv.width = VW; cv.height = H; g.imageSmoothingEnabled = false;
-      if (!L.sky) { L.sky = drawSky(); L.far = drawFar(); L.mid = drawMid(); L.street = drawStreet(); L.fore = drawFore(); }
+      if (!L.sky) { L.sky = drawSky(); L.far = drawFar(); L.mid = drawMid(); L.street = drawStreet(); L.fore = drawFore(); loadPosters(); }
       const x = cfg.x != null ? cfg.x : (cfg.start || 40);
       S = { cfg, items: cfg.items || [], x, sx: x - 20, dir: cfg.dir || 1, sdir: cfg.dir || 1, ph: 0, sph: 0, lastStep: 0, cam: Math.max(0, Math.min(WORLD - VW, x - VW * 0.42)), near: undefined, paused: false, walkTo: null, rain: cfg.rain !== false,
         drops: Array.from({ length: Math.round(110 * VW / W) }, () => ({ x: Math.random() * (VW + 40), y: Math.random() * H, v: 0.16 + Math.random() * 0.1, floor: GROUND + 2 + Math.random() * 26 })) };

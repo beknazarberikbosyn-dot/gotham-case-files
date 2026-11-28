@@ -2,7 +2,7 @@
 :root{
   --ink:#0c0d16;--night:#131733;--night2:#1c2044;--paper:#f2ead8;--washi:#f7f1e3;--red:#e0402c;--red2:#a82c1e;
   --gold:#e8b84a;--teal:#2bb3a3;--muted:#8f93a8;--line:#3a3f62;
-  --head:"Oswald","Arial Narrow",sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--hand:"Caveat","Comic Sans MS",cursive;--px:"Press Start 2P",monospace;--jp:"Noto Serif JP",serif;
+  --display:"Dela Gothic One","Arial Black",sans-serif;--head:"Zen Kaku Gothic New","Oswald",sans-serif;--body:"Zen Kaku Gothic New",system-ui,sans-serif;--serif:"Zen Old Mincho","Georgia",serif;--label:"Oswald","Arial Narrow",sans-serif;--hand:"Caveat","Comic Sans MS",cursive;--px:"DotGothic16",monospace;--jp:"Noto Serif JP",serif;
   --bright:1;--contrast:1;
 }
 *{box-sizing:border-box}
@@ -399,3 +399,21 @@ blockquote{margin:14px 0 18px;padding:10px 14px;border-left:4px solid var(--red)
 .order-row .strip{clip-path:none;font-family:var(--head);letter-spacing:1px;padding:10px 14px;border:2px solid #0c0d16}
 .old-photo{max-width:420px;margin:0 auto 4px;border:8px solid #f1e6cf;box-shadow:4px 4px 0 #000;line-height:0}
 .old-photo svg{width:100%;display:block;filter:sepia(.9) contrast(.9)}
+
+/* ---------- шрифты: плакатный заголовок, минтё для повествования, точечный для улицы ---------- */
+.btn{font-weight:900;letter-spacing:1.5px}
+.logo h1{font-family:var(--display);font-weight:400;letter-spacing:1px;line-height:1.02;text-shadow:4px 4px 0 var(--red2),8px 8px 0 rgba(0,0,0,.35)}
+.logo-sub{font-family:var(--serif);font-weight:900;letter-spacing:8px}
+.case-card b,.panel-card h2,.modal-card h2,.res-rank b,.sv-name,.hud-name{font-family:var(--display);font-weight:400;letter-spacing:1px}
+.res-num b,.story-title{font-family:var(--display);font-weight:400}
+.modal-card h2::before{font-family:var(--label)}
+.cc-no,.hud-no,.hud-stat,.order-h,.spot-count,.set-h,.story-cap,.dlg-name,.tip-tag,.scene-count,.res-detail,.res-stamp,.cp-hud,.qt-top,.i-step,.aid>b,.doc-h,.spot figcaption,.gb-name,.slider,.seg-row,.seg-b,.bin-h,.loc{font-family:var(--label)}
+.loc{font-weight:600;letter-spacing:2px}
+.title-lead,.story-text,.dlg-text,.narr,.tip-text,blockquote,.i-line,.i-rep,.m-done,.lore-ok,.doc p,.case-card i,.qt-text,.cp-msg{font-family:var(--serif)}
+.story-text,.dlg-text{font-size:1.06rem;line-height:1.6}
+.dlg-name{font-weight:600;letter-spacing:2px}
+.m-q{font-family:var(--body);font-weight:700}
+.prompt button,.pad-b small,.walk-help,.pan-help{font-family:var(--px)}
+.prompt button{font-size:13px}
+.walk-help,.pan-help{font-size:11px}
+.pad-b small{font-size:10px}

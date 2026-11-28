@@ -105,10 +105,23 @@
   function frame(letter) {
     const [h, m, ev] = FRAMES[letter];
     const ha = ((h % 12) + m / 60) * 30, ma = m * 6;
+    const L = (...a) => Art.limb(...a);
     const woman = (x, y, pose) => {
-      const arm = { sit: '', eat: `<path d="M${x + 8} ${y + 22} L${x + 30} ${y + 14}" stroke="#bbb" stroke-width="5" stroke-linecap="round"/>`, grab: `<path d="M${x + 6} ${y + 22} Q${x + 12} ${y + 30} ${x} ${y + 30}" stroke="#bbb" stroke-width="5" fill="none" stroke-linecap="round"/>`, mist: '', salt: `<path d="M${x + 8} ${y + 22} L${x + 26} ${y + 26}" stroke="#bbb" stroke-width="5" stroke-linecap="round"/>`, serve: '' }[pose] || '';
       const slump = pose === 'grab' || pose === 'mist';
-      return `<g transform="${slump ? `rotate(18 ${x} ${y + 40})` : ''}"><circle cx="${x}" cy="${y}" r="9" fill="#cfcfcf"/><path d="M${x - 12} ${y + 50} L${x - 10} ${y + 14} Q${x} ${y + 8} ${x + 10} ${y + 14} L${x + 12} ${y + 50}Z" fill="#9a9a9a"/><path d="M${x - 9} ${y - 2} Q${x} ${y - 14} ${x + 9} ${y - 2} L${x + 10} ${y + 10} L${x - 10} ${y + 10}Z" fill="#555"/>${arm}</g>`;
+      const arm = {
+        sit: L(x + 9, y + 15, x + 13, y + 34, 6, 5, 1) + L(x + 13, y + 34, x + 22, y + 38, 5, 4, 0),
+        eat: L(x + 9, y + 15, x + 16, y + 30, 6, 5, 1) + L(x + 16, y + 30, x + 30, y + 16, 5, 4, 0),
+        grab: L(x + 9, y + 15, x + 6, y + 30, 6, 5, 1) + L(x + 6, y + 30, x - 2, y + 20, 5, 4, 0),
+        salt: L(x + 9, y + 15, x + 16, y + 30, 6, 5, 1) + L(x + 16, y + 30, x + 28, y + 28, 5, 4, 0),
+        mist: L(x + 9, y + 15, x + 8, y + 32, 6, 5, 1) + L(x + 8, y + 32, x + 14, y + 46, 5, 4, 0),
+        serve: ''
+      }[pose] || '';
+      return `<g transform="${slump ? `rotate(${pose === 'mist' ? 26 : 16} ${x} ${y + 44})` : ''}">
+        <path d="M${x - 13} ${y + 52} Q${x - 15} ${y + 26} ${x - 10} ${y + 14} Q${x} ${y + 9} ${x + 10} ${y + 14} Q${x + 15} ${y + 26} ${x + 13} ${y + 52}Z" fill="#9c9c9c"/>
+        <path d="M${x - 4} ${y + 6} L${x - 4} ${y + 12} L${x + 4} ${y + 12} L${x + 4} ${y + 6}Z" fill="#bdbdbd"/>
+        <ellipse cx="${x}" cy="${y}" rx="7.5" ry="9" fill="#cfcfcf"/>
+        <path d="M${x - 8} ${y + 1} Q${x - 9} ${y - 10} ${x} ${y - 10} Q${x + 9} ${y - 10} ${x + 8} ${y - 1} Q${x + 4} ${y - 6} ${x - 8} ${y + 1}Z" fill="#4a4a4a"/><circle cx="${x - 5}" cy="${y - 9}" r="4.5" fill="#4a4a4a"/>
+        <path d="${arm}" fill="#b4b4b4"/></g>`;
     };
     let s = `<rect width="200" height="130" fill="#262626"/>
       <rect x="0" y="0" width="200" height="60" fill="#3a3a3a"/><path d="M0 60 H200" stroke="#555" stroke-width="2"/>
@@ -121,7 +134,9 @@
     if (ev === 'sit') s += woman(48, 52, 'sit').replace('rotate', 'rotate') + `<rect x="78" y="86" width="14" height="6" fill="#ccc"/>`;
     else s += woman(44, 62, ev);
     if (ev !== 'sit') s += `<ellipse cx="96" cy="94" rx="16" ry="5" fill="#ddd"/>`;
-    if (ev === 'serve') s += `<g><circle cx="118" cy="44" r="9" fill="#cfcfcf"/><path d="M106 96 L108 56 Q118 50 128 56 L130 96Z" fill="#eee"/><path d="M110 40 H126 L124 32 H112Z" fill="#fff"/><path d="M106 62 L92 74" stroke="#eee" stroke-width="5"/><ellipse cx="90" cy="76" rx="12" ry="4" fill="#fff"/></g>`;
+    if (ev === 'serve') s += `<g><ellipse cx="118" cy="44" rx="7.5" ry="9" fill="#cfcfcf"/><path d="M110 38 L126 38 L124 26 Q118 22 112 26Z" fill="#fff"/>
+      <path d="M104 98 Q103 66 108 56 Q118 50 128 56 Q133 66 132 98Z" fill="#ececec"/><path d="${Art.limb(108, 58, 98, 70, 6, 5, 1)}${Art.limb(98, 70, 88, 74, 5, 4, 0)}" fill="#dedede"/>
+      <ellipse cx="88" cy="76" rx="12" ry="3.5" fill="#fff"/><path d="M82 74 q6 -4 12 0" stroke="#bbb" stroke-width="2" fill="none"/></g>`;
     if (ev === 'salt' || ev === 'grab') s += `<path d="M132 98 L122 96 L112 95 L104 94" stroke="#fff" stroke-width="3" stroke-dasharray="3 3"/><rect x="132" y="92" width="7" height="10" fill="#ddd" transform="rotate(${ev === 'salt' ? 80 : 80} 135 97)"/>`;
     else s += `<rect x="130" y="88" width="6" height="10" fill="#ddd"/>`;
     if (ev === 'mist') s += `<path d="M40 40 Q60 10 90 24 Q120 8 150 30 Q180 40 198 70" stroke="#fff" stroke-width="10" fill="none" opacity=".55" filter="url(#g-soft3)"/><path d="M70 30 Q80 14 92 26" stroke="#fff" stroke-width="4" fill="none" opacity=".8"/>`;
