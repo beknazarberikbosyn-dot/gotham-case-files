@@ -1,9 +1,12 @@
-/* Улица Чекпек: пиксельный город, по которому можно идти только вперёд и назад.
+/* Пиксельные улицы Хосигавы: по ним можно идти только вперёд и назад.
    Холст 320×180, слои с параллаксом рисуются один раз, в кадре — дождь, неон, люди.
-   Walk.start(canvas, cfg) — cfg: { start, items: [{x, kind:'door'|'npc'|'lore', label, id, sprite}], onAct(item), onPrompt(item|null), marks() } */
+   Каждый район (Чекпек здесь, Тэцумити в walk2.js) регистрирует свои слои через Walk.district(имя, описание).
+   Walk.start(canvas, cfg) — cfg: { district, start, items: [{x, kind:'door'|'npc'|'lore', label, id, sprite}], onAct(item), onPrompt(item|null), marks() } */
 (function () {
-  const W = 320, H = 180, GROUND = 150, WORLD = 1460;
+  const W = 320, H = 180, GROUND = 150;
   const PAR = { far: 0.2, mid: 0.48, fore: 1.3 };
+  const DIST = {}, CACHE = {};
+  let WORLD = 1460; // длина текущего района
   let cv, g, L = {}, S = null, raf = 0, last = 0, VW = W; // VW — ширина окна в пикселях мира (на телефоне уже, крупнее)
   const keys = { left: false, right: false };
 
@@ -51,16 +54,16 @@
   }
 
   /* ---------- постеры героев: векторные картинки, ужатые до пикселей ---------- */
-  const PLACES = [];
+  let PLACES = [];
   function poster(layer, key, x, y, w, h) {
     P(x - 1, y - 1, w + 2, h + 2, '#0c0d16'); P(x, y, w, h, '#2a2d48');
     PLACES.push({ layer, key, x, y, w, h });
   }
-  function loadPosters() {
+  function loadPosters(list, layers) {
     if (!window.Art || !Art.POSTERS) return;
-    PLACES.forEach(p => {
+    list.forEach(p => {
       const img = new Image();
-      img.onload = () => { const c = L[p.layer].getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(img, p.x, p.y, p.w, p.h); c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(p.x, p.y, p.w, 1); };
+      img.onload = () => { const c = layers[p.layer].getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(img, p.x, p.y, p.w, p.h); c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(p.x, p.y, p.w, 1); };
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Art.POSTERS[p.key]({ noText: true }));
     });
   }
@@ -279,6 +282,61 @@
     return c;
   }
 
+  /* ---------- Чекпек: живые детали кадра ---------- */
+  DIST.chekpek = {
+    world: 1460, sky: drawSky, far: drawFar, mid: drawMid, street: drawStreet, fore: drawFore,
+    under(g, t, cam) {
+      // прожектор штаба героев
+      const hx = 209 - Math.round(cam * PAR.far), ang = Math.sin(t / 2400) * 0.5 - 1.57;
+      g.save(); g.globalAlpha = 0.12; g.fillStyle = '#fff3c8'; g.beginPath(); g.moveTo(hx, 14); g.lineTo(hx + Math.cos(ang - 0.06) * 260, 14 + Math.sin(ang - 0.06) * 260); g.lineTo(hx + Math.cos(ang + 0.06) * 260, 14 + Math.sin(ang + 0.06) * 260); g.fill(); g.restore();
+    },
+    live(g, t, cam) {
+      // мигалки полиции у дома Кавабаты
+      const blink = Math.floor(t / 260) % 2;
+      const pc = 214 - cam;
+      P(pc, 156, 50, 9, '#f2f2f2'); P(pc, 161, 50, 4, '#111'); P(pc + 7, 150, 32, 7, '#f2f2f2'); P(pc + 10, 151, 11, 5, '#1c2a44'); P(pc + 24, 151, 11, 5, '#1c2a44');
+      P(pc + 18, 148, 5, 2, blink ? '#ff2a2a' : '#601010'); P(pc + 23, 148, 5, 2, blink ? '#202060' : '#2a6aff');
+      P(pc + 4, 164, 7, 4, '#111'); P(pc + 39, 164, 7, 4, '#111'); text('ПОЛИЦИЯ', pc + 11, 156, '#1b2f57');
+      if (blink) { g.save(); g.globalAlpha = 0.08; g.fillStyle = '#ff2a2a'; g.fillRect(150 - cam, 100, 100, 60); g.restore(); }
+      // жёлтое такси у закусочной
+      const tx = 606 - cam;
+      P(tx, 156, 46, 9, '#f2c522'); P(tx + 7, 150, 30, 7, '#f2c522'); P(tx + 10, 151, 11, 5, '#1c2a44'); P(tx + 24, 151, 11, 5, '#1c2a44'); P(tx + 17, 148, 9, 2, '#111'); P(tx + 4, 164, 7, 4, '#111'); P(tx + 35, 164, 7, 4, '#111');
+      for (let k = 0; k < 11; k++) P(tx + k * 4 + 1, 160, 2, 1, k % 2 ? '#111' : '#f2c522');
+      // неон мигает
+      if (Math.floor(t / 1700) % 5 === 0) P(572 + 22 - cam, 50, 108, 22, 'rgba(0,0,0,.45)');
+      // пар из люка
+      for (let k = 0; k < 4; k++) { const sy = ((t / 30 + k * 12) % 48); g.globalAlpha = 0.16 * (1 - sy / 48); P(560 - cam + Math.sin((t / 400) + k) * 3, GROUND + 6 - sy, 8, 4, '#d8dde8'); }
+      g.globalAlpha = 1;
+      // море бликует
+      for (let k = 0; k < 10; k++) if (Math.sin(t / 300 + k * 1.7) > 0.6) P(1376 + k * 9 - cam, 166 + (k % 3) * 4, 3, 1, '#7a8ad8');
+    }
+  };
+
+  /* ---------- тот, кто смотрит с крыш: еле заметный силуэт, гаснет, когда подходишь ---------- */
+  // w: [{x, y, layer:'mid'|'far', from}] — x в координатах слоя; from — с какого шага дела он появляется
+  function watchers(list, t, cam) {
+    list.forEach((w, i) => {
+      if (w.when && !w.when()) return;
+      const k = w.layer === 'far' ? PAR.far : PAR.mid;
+      const sx = Math.round(w.x - cam * k);
+      if (sx < -8 || sx > VW + 8) return;
+      // герой под ним — силуэт уходит за край крыши
+      const under = Math.abs((S.x - cam) - sx) < (w.shy || 34);
+      w.a = Math.max(0, Math.min(1, (w.a == null ? 1 : w.a) + (under ? -0.04 : 0.006)));
+      if (w.a <= 0.01) return;
+      g.save(); g.globalAlpha = w.a * (w.alpha || 0.85);
+      const c = w.col || '#0a0b16', y = w.y, s = w.s || 1;
+      if (s === 1) {
+        P(sx - 1, y - 9, 3, 3, c); P(sx - 2, y - 6, 5, 4, c); P(sx - 2, y - 2, 2, 3, c); P(sx + 1, y - 2, 2, 3, c); P(sx + 3, y - 6, 1, 3, c);
+        if (Math.sin(t / 900 + i * 2.1) > 0.93) P(sx, y - 8, 1, 1, w.glint || '#5a2a32');
+      } else {
+        P(sx - 1, y - 13, 4, 4, c); P(sx - 3, y - 9, 7, 6, c); P(sx - 2, y - 3, 2, 4, c); P(sx + 1, y - 3, 2, 4, c); P(sx - 4, y - 8, 1, 4, c); P(sx + 4, y - 8, 1, 4, c);
+        if (Math.sin(t / 900 + i * 2.1) > 0.93) P(sx, y - 12, 2, 1, w.glint || '#5a2a32');
+      }
+      g.restore();
+    });
+  }
+
   /* ---------- люди ---------- */
   function drawSan(x, y, dir, ph, moving) {
     C.save(); C.translate(Math.round(x), Math.round(y)); if (dir < 0) C.scale(-1, 1);
@@ -346,30 +404,15 @@
     C = g;
     g.drawImage(L.sky, VW - W, 0);
     const cam = Math.round(S.cam);
-    // прожектор штаба героев
-    const hx = 209 - Math.round(cam * PAR.far), ang = Math.sin(t / 2400) * 0.5 - 1.57;
-    g.save(); g.globalAlpha = 0.12; g.fillStyle = '#fff3c8'; g.beginPath(); g.moveTo(hx, 14); g.lineTo(hx + Math.cos(ang - 0.06) * 260, 14 + Math.sin(ang - 0.06) * 260); g.lineTo(hx + Math.cos(ang + 0.06) * 260, 14 + Math.sin(ang + 0.06) * 260); g.fill(); g.restore();
+    const D = S.def;
+    if (D.under) D.under(g, t, cam);
     g.drawImage(L.far, -Math.round(cam * PAR.far), 0);
+    if (D.midUnder) D.midUnder(g, t, cam);
     g.drawImage(L.mid, -Math.round(cam * PAR.mid), 0);
+    if (D.midOver) D.midOver(g, t, cam);
+    if (D.watcher) watchers(D.watcher, t, cam);
     g.drawImage(L.street, -cam, 0);
-    // мигалки полиции у дома Кавабаты
-    const blink = Math.floor(t / 260) % 2;
-    const pc = 214 - cam;
-    P(pc, 156, 50, 9, '#f2f2f2'); P(pc, 161, 50, 4, '#111'); P(pc + 7, 150, 32, 7, '#f2f2f2'); P(pc + 10, 151, 11, 5, '#1c2a44'); P(pc + 24, 151, 11, 5, '#1c2a44');
-    P(pc + 18, 148, 5, 2, blink ? '#ff2a2a' : '#601010'); P(pc + 23, 148, 5, 2, blink ? '#202060' : '#2a6aff');
-    P(pc + 4, 164, 7, 4, '#111'); P(pc + 39, 164, 7, 4, '#111'); text('ПОЛИЦИЯ', pc + 11, 156, '#1b2f57');
-    if (blink) { g.save(); g.globalAlpha = 0.08; g.fillStyle = '#ff2a2a'; g.fillRect(150 - cam, 100, 100, 60); g.restore(); }
-    // жёлтое такси у закусочной
-    const tx = 606 - cam;
-    P(tx, 156, 46, 9, '#f2c522'); P(tx + 7, 150, 30, 7, '#f2c522'); P(tx + 10, 151, 11, 5, '#1c2a44'); P(tx + 24, 151, 11, 5, '#1c2a44'); P(tx + 17, 148, 9, 2, '#111'); P(tx + 4, 164, 7, 4, '#111'); P(tx + 35, 164, 7, 4, '#111');
-    for (let k = 0; k < 11; k++) P(tx + k * 4 + 1, 160, 2, 1, k % 2 ? '#111' : '#f2c522');
-    // неон мигает
-    if (Math.floor(t / 1700) % 5 === 0) P(572 + 22 - cam, 50, 108, 22, 'rgba(0,0,0,.45)');
-    // пар из люка
-    for (let k = 0; k < 4; k++) { const sy = ((t / 30 + k * 12) % 48); g.globalAlpha = 0.16 * (1 - sy / 48); P(560 - cam + Math.sin((t / 400) + k) * 3, GROUND + 6 - sy, 8, 4, '#d8dde8'); }
-    g.globalAlpha = 1;
-    // море бликует
-    for (let k = 0; k < 10; k++) if (Math.sin(t / 300 + k * 1.7) > 0.6) P(1376 + k * 9 - cam, 166 + (k % 3) * 4, 3, 1, '#7a8ad8');
+    if (D.live) D.live(g, t, cam);
     // метки над дверями
     (S.cfg.marks ? S.cfg.marks() : []).forEach(m => {
       const mx = Math.round(m.x - cam), my = 112 + Math.round(Math.sin(t / 260) * 2);
@@ -413,13 +456,23 @@
   }
 
   window.Walk = {
-    WORLD,
+    get WORLD() { return WORLD; },
+    // для районов в других файлах: регистрация и инструменты рисования
+    district(name, def) { DIST[name] = def; },
+    kit: { W, H, GROUND, PAR, mk, rng, P, text, textW, glyph, neonColumn, poster, windowLit, tape, NPC, get world() { return WORLD; }, get vw() { return VW; }, set ctx(c) { C = c; }, get ctx() { return C; } },
     start(canvas, cfg) {
       cv = canvas; g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
       VW = cfg.viewW || W; cv.width = VW; cv.height = H; g.imageSmoothingEnabled = false;
-      if (!L.sky) { L.sky = drawSky(); L.far = drawFar(); L.mid = drawMid(); L.street = drawStreet(); L.fore = drawFore(); loadPosters(); }
+      const name = DIST[cfg.district] ? cfg.district : 'chekpek', def = DIST[name];
+      WORLD = def.world;
+      if (!CACHE[name]) {
+        PLACES = [];
+        const Lx = { sky: def.sky(), far: def.far(), mid: def.mid(), street: def.street(), fore: def.fore() };
+        loadPosters(PLACES, Lx); CACHE[name] = Lx;
+      }
+      L = CACHE[name];
       const x = cfg.x != null ? cfg.x : (cfg.start || 40);
-      S = { cfg, items: cfg.items || [], x, sx: x - 20, dir: cfg.dir || 1, sdir: cfg.dir || 1, ph: 0, sph: 0, lastStep: 0, cam: Math.max(0, Math.min(WORLD - VW, x - VW * 0.42)), near: undefined, paused: false, walkTo: null, rain: cfg.rain !== false,
+      S = { cfg, def, items: cfg.items || [], x, sx: x - 20, dir: cfg.dir || 1, sdir: cfg.dir || 1, ph: 0, sph: 0, lastStep: 0, cam: Math.max(0, Math.min(WORLD - VW, x - VW * 0.42)), near: undefined, paused: false, walkTo: null, rain: cfg.rain !== false,
         drops: Array.from({ length: Math.round(110 * VW / W) }, () => ({ x: Math.random() * (VW + 40), y: Math.random() * H, v: 0.16 + Math.random() * 0.1, floor: GROUND + 2 + Math.random() * 26 })) };
       keys.left = keys.right = false;
       if (!raf) { last = 0; raf = requestAnimationFrame(frame); }

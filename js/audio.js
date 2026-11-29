@@ -198,6 +198,34 @@
         if (i % 32 === 18) flute(N.Eb5, t, s * 6, 0.04, true);
       }
     },
+    // Тэцумити: ночной вокзальный джаз — шагающий бас, щётки, фортепиано септаккордами, перестук колёс
+    station: {
+      bpm: 92, div: 2, len: 64, rain: 0.05,
+      play(i, t, s) {
+        const k = i % 16, bar = Math.floor(i / 16) % 4;
+        const roots = [N.D2, N.G2, N.C2 + 12, N.A2 - 12]; // Dm7 · G7 · Cmaj7 · A7
+        const ch = [[N.F3, N.A3, N.C4, N.E4], [N.F3, N.B3, N.D4, N.G4], [N.E3, N.G3, N.B3, N.D4], [N.Cs4, N.E4, N.G4, N.Bb4 - 12 + 12]][bar];
+        if (k % 2 === 0) bass(roots[bar] + 12 + [0, 3, 7, 10, 12, 10, 7, 5][k / 2], t, s * 1.7, 0.11);
+        if (k % 2 === 1) hat(t + s * 0.15, 0.016);
+        if (k % 4 === 2) { const h = noiseHit(t, 0.16, 2500, 0.03, 'bandpass'); out(h.g, 0.2); h.s.start(t); }
+        if (k === 3 || k === 10) ch.forEach((n, j) => piano(n, t + j * 0.012, 0.035));
+        // перестук колёс: два удара, пауза
+        if (i % 64 === 32 || i % 64 === 33 || i % 64 === 36 || i % 64 === 37) { const h = noiseHit(t, 0.06, 900, 0.05, 'bandpass'); out(h.g, 0.1); h.s.start(t); }
+        if (bar === 3 && k === 8) [[N.A4, 0], [N.G4, 1], [N.E4, 2]].forEach(([n, d]) => celesta(n + 12, t + d * s, 0.03));
+      }
+    },
+    // старая линия метро: гул, металл, тайко, тревожный щипок
+    tunnel: {
+      bpm: 96, div: 2, len: 32, rain: 0,
+      play(i, t, s) {
+        const k = i % 16;
+        if (i % 32 === 0) { pad([N.D2 + 12, N.Eb3, N.A3], t, s * 32, 0.03); bass(N.D2, t, s * 30, 0.1); }
+        if (k === 0 || k === 6 || k === 10) taiko(t, k === 0 ? 0.3 : 0.16);
+        if (k % 2 === 0) pluck([N.D4, N.D4, N.Eb4, N.D4, N.A3, N.D4, N.Bb3, N.A3][(k / 2) % 8], t, 0.06);
+        if (k === 13) { const h = noiseHit(t, 0.3, 3200, 0.025, 'bandpass'); out(h.g, 0.6); h.s.start(t); }
+        if (i % 64 === 40) flute(N.Eb5, t, s * 5, 0.035, true);
+      }
+    },
     // финал: тёплый лад, кото и флейта
     end: {
       bpm: 76, div: 2, len: 32, rain: 0.02,

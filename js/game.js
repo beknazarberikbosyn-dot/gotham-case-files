@@ -1,7 +1,7 @@
 /* Движок «Дел Великого Спектра»: титул → брифинг → улица (ходьба) → места (вид от первого лица) → улики → финал. */
 (function () {
   const $ = id => document.getElementById(id);
-  const CASES = [window.CASE1].filter(Boolean);
+  const CASES = [window.CASE1, window.CASE2].filter(Boolean);
   const DIFFS = {
     easy: { name: 'ЛЁГКАЯ', note: 'Справочник Спектра под рукой, часть ответов — на выбор' },
     medium: { name: 'СРЕДНЯЯ', note: 'Справочник под рукой, отвечаешь сам' },
@@ -9,6 +9,7 @@
   };
   const DIFF_RANK = { easy: 0, medium: 1, hard: 2 };
   const NAMES = { spectre: 'ВЕЛИКИЙ СПЕКТР', san: 'САН', oda: 'ИНСПЕКТОР ОДА', murakami: 'МУРАКАМИ', doris: 'ДОРИС', ken: 'ПОВАР КЭН', terada: 'СТОРОЖ ТЭРАДА', sayo: 'СИО-ЮРЕЙ', zenith: 'КАПИТАН ЗЕНИТ', miura: 'ПАТРУЛЬНЫЙ МИУРА', sato: 'БАБУШКА САТО', kids: 'ДЕТИ', narr: '' };
+  const nameOf = who => (C && C.names && C.names[who]) || NAMES[who] || '';
   const PREFIX = 'hsg_';
   let C, TOTAL, st, diff = 'medium', current = null, mode = 'title';
   const sfx = n => { if (window.Sound) Sound.sfx(n); };
@@ -76,7 +77,7 @@
     box.classList.toggle('narr', who === 'narr');
     box.classList.toggle('right', who !== 'spectre' && who !== 'narr' && who !== 'san');
     $('dlgFace').innerHTML = who === 'narr' ? '' : face(who, mood || (who === 'san' ? 'annoyed' : undefined));
-    $('dlgName').textContent = NAMES[who] || '';
+    $('dlgName').textContent = nameOf(who);
     type($('dlgText'), text, 13);
     $('dlgNext').textContent = dlg.i === dlg.lines.length - 1 ? '■' : '▼';
   }
@@ -178,11 +179,11 @@
     mode = 'street'; st.inScene = null;
     tipHide();
     show('street');
-    music('street');
+    music(C.music || 'street');
     const narrow = window.innerWidth < 640 && window.innerHeight > window.innerWidth, viewW = narrow ? 180 : 320;
     $('walkCv').parentNode.style.aspectRatio = viewW + ' / 180';
     $('walkCv').parentNode.classList.toggle('narrow', narrow);
-    Walk.start($('walkCv'), { x: x != null ? x : st.x, dir, viewW, items: streetItems(), onAct, onPrompt: prompt, marks, rain: settings.rain && !settings.calm });
+    Walk.start($('walkCv'), { district: C.district || 'chekpek', x: x != null ? x : st.x, dir, viewW, items: streetItems(), onAct, onPrompt: prompt, marks, rain: settings.rain && !settings.calm });
     hud(); saveRun();
     if (!st.hello) { st.hello = true; setTimeout(() => say(C.street.hello), 500); }
   }
@@ -595,7 +596,7 @@
   function variant(clue) { return Object.assign({}, clue, clue[diff] || {}); }
   function openClue(clue) {
     if (dlg) return;
-    if (clue.needs && !st.solved[clue.needs]) { tip(clue.needsSay || 'Сначала разберись с другой уликой.', NAMES[clue.needsTag] || 'ВЕЛИКИЙ СПЕКТР'); sfx('clunk'); return; }
+    if (clue.needs && !st.solved[clue.needs]) { tip(clue.needsSay || 'Сначала разберись с другой уликой.', nameOf(clue.needsTag) || 'ВЕЛИКИЙ СПЕКТР'); sfx('clunk'); return; }
     if (current) current.cleanup.forEach(f => f());
     const v = variant(clue);
     current = { clue, v, cleanup: [] };
@@ -708,12 +709,8 @@
     show('result'); document.body.classList.remove('in-case');
     const pts = score(), h = Object.keys(st.helped).length;
     const easiest = Object.keys(st.diffs).sort((a, b) => DIFF_RANK[a] - DIFF_RANK[b])[0] || diff;
-    const info = {
-      100: ['ВЕЛИКИЙ ДЕТЕКТИВ', '«Ни одного вопроса. Знаешь, Сан, я в твои годы спрашивал чаще. Завтра в шесть — учу тебя читать людей по ботинкам».'],
-      75: ['ДЕТЕКТИВ', '«Пару раз ты упёрся. Но спросил вовремя и дальше пошёл сам. Так и работают вдвоём. Ну, втроём, если считать шкатулку».'],
-      50: ['УЧЕНИК', '«Половину дела ты раскрыл сам. Вторую — запомни. Следующее дело покажет, запомнил ли».'],
-      25: ['НОВИЧОК', '«Ты дошёл до конца, и все живы. Это главное. Думать самому — научишься. Я же научился. Почти».']
-    }[pts];
+    const RANKS = { 100: 'ВЕЛИКИЙ ДЕТЕКТИВ', 75: 'ДЕТЕКТИВ', 50: 'УЧЕНИК', 25: 'НОВИЧОК' };
+    const info = [RANKS[pts], (C.result || {})[pts] || '«Дело закрыто. Иди спать, Сан».'];
     $('resRank').textContent = info[0];
     $('resDetail').textContent = `СЛОЖНОСТЬ: ${DIFFS[easiest].name}${Object.keys(st.diffs).length > 1 ? ' (менялась)' : ''} · С ПОДСКАЗКОЙ: ${h} ИЗ ${TOTAL}`;
     $('resQuote').textContent = info[1];
@@ -764,7 +761,7 @@
       else row.append(btn('btn red', best ? 'СЫГРАТЬ ЕЩЁ РАЗ' : 'НАЧАТЬ ДЕЛО', () => askDiff(cs, true)));
       b.appendChild(row); box.appendChild(b);
     });
-    box.appendChild(el('div', 'case-card soon', '<span class="cc-no">ДЕЛО №2</span><b>Скоро</b><i>На полке ещё одиннадцать запертых шкатулок.</i>'));
+    box.appendChild(el('div', 'case-card soon', `<span class="cc-no">ДЕЛО №${CASES.length + 1}</span><b>Скоро</b><i>${CASES.length > 1 ? 'Глава I только начинается. Кто-то смотрит на город с крыш.' : 'На полке ещё одиннадцать запертых шкатулок.'}</i>`));
   }
   function askDiff(cs, fresh) {
     sfx('click');
