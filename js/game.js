@@ -375,9 +375,9 @@
           bins.appendChild(box);
         });
         tray.replaceChildren(...v.items.filter(i => !where[i.id]).map(i => btn('chip' + (pick === i.id ? ' sel' : ''), i.label, () => { pick = pick === i.id ? null : i.id; sfx('click'); render(); })));
-        if (!tray.children.length) tray.appendChild(el('span', 'dim', 'Всё разложено. Нажми на запись в бочке, чтобы вернуть её.'));
+        if (!tray.children.length) tray.appendChild(el('span', 'dim', v.trayDone || 'Всё разложено. Нажми на запись в бочке, чтобы вернуть её.'));
       };
-      A.append(el('div', 'order-h', 'ЗАКАЗЫ: НАЖМИ НА ЗАПИСЬ, ПОТОМ НА БОЧКУ'), tray, bins);
+      A.append(el('div', 'order-h', v.trayLabel || 'ЗАКАЗЫ: НАЖМИ НА ЗАПИСЬ, ПОТОМ НА БОЧКУ'), tray, bins);
       render();
       return { empty: () => !Object.keys(where).length, check: () => { if (Object.keys(where).length < v.items.length) return 'Разложи все записи.'; const ok = v.items.filter(i => where[i.id] === i.bin).length; return ok === v.items.length ? true : `Верно лежат ${ok} из ${v.items.length}.`; } };
     },
@@ -520,6 +520,111 @@
       });
       A.appendChild(wrap); draw();
       return { noCheck: true, empty: () => true, check: () => done };
+    },
+
+    /* путь по схеме: нажимать на соседние точки, уложиться в лимит минут */
+    route(v, A, ctx) {
+      const VW = 760, VH = 440, X = n => 40 + n.x / 100 * (VW - 140), Y = n => 34 + n.y / 100 * (VH - 80);
+      const node = id => v.nodes.find(n => n.id === id);
+      const LAYER = { 'улица': '#f2cd52', 'Мукаси-гай': '#d9925a', 'метро': '#5a9ae8', 'Линия Ноль': '#8a8f98' };
+      const edgeCol = e => { const a = node(e.a).layer, b = node(e.b).layer; if (a === 'Линия Ноль' || b === 'Линия Ноль') return '#8a8f98'; if (a === 'метро' && b === 'метро') return '#5a9ae8'; if (a === 'улица' && b === 'улица') return '#f2cd52'; return '#c9b48a'; };
+      const mark = v.markClosed !== false;
+      let path = [v.start], mins = 0, done = false;
+      const wrap = el('div', 'route');
+      const find = (a, b) => v.edges.find(e => (e.a === a && e.b === b) || (e.a === b && e.b === a));
+      const draw = () => {
+        let h = `<rect width="${VW}" height="${VH}" rx="10" fill="#f1ead6"/><rect x="6" y="6" width="${VW - 12}" height="${VH - 12}" rx="8" fill="none" stroke="#2a2a2a" stroke-width="2"/>`;
+        // серая заливка поверх Линии Ноль: «линию когда-то закрасили»
+        v.edges.forEach(e => {
+          const A1 = node(e.a), B1 = node(e.b), on = path.some((p, i) => i && ((path[i - 1] === e.a && p === e.b) || (path[i - 1] === e.b && p === e.a)));
+          const col = edgeCol(e), x1 = X(A1), y1 = Y(A1), x2 = X(B1), y2 = Y(B1), mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+          h += `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#2a2a2a" stroke-width="${on ? 11 : 9}" stroke-linecap="round"/>`;
+          h += `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${on ? '#e8402c' : col}" stroke-width="${on ? 7 : 5}" stroke-linecap="round"${e.closed && mark ? ' stroke-dasharray="8 7"' : ''}/>`;
+          if (col === '#8a8f98' && !on) h += `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#d8d2c0" stroke-width="5" opacity=".45" stroke-dasharray="2 5"/>`;
+          h += `<circle cx="${mx}" cy="${my}" r="11" fill="#fff" stroke="#2a2a2a" stroke-width="1.6"/><text x="${mx}" y="${my + 4}" text-anchor="middle" font-family="Oswald, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">${e.min}</text>`;
+          if (e.closed && mark) h += `<path d="M${mx + 10} ${my - 18} l8 8 m0 -8 l-8 8" stroke="#c8302a" stroke-width="2.6"/>`;
+          if (e.label) { const L = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / L, ny = (x2 - x1) / L, sg = ny < 0 ? -1 : 1; h += `<text x="${(mx + nx * 20 * sg).toFixed(1)}" y="${(my + ny * 20 * sg + 3).toFixed(1)}" text-anchor="middle" font-family="Zen Kaku Gothic New, sans-serif" font-size="9" fill="#5a5444" paint-order="stroke" stroke="#f1ead6" stroke-width="3">${e.label}</text>`; }
+        });
+        v.nodes.forEach(n => {
+          const x = X(n), y = Y(n), cur = path[path.length - 1] === n.id, inP = path.includes(n.id), adj = !done && !!find(path[path.length - 1], n.id) && !inP;
+          h += `<g class="rt-n${adj ? ' adj' : ''}" data-id="${n.id}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${cur ? 13 : 10}" fill="${inP ? '#e8402c' : '#fff'}" stroke="${LAYER[n.layer] ? '#1a1a1a' : '#555'}" stroke-width="3"/>`;
+          h += `<circle cx="${x}" cy="${y}" r="5" fill="${LAYER[n.layer] || '#999'}"/><circle cx="${x}" cy="${y}" r="22" fill="transparent"/>`;
+          const lp = n.lp || (n.y < 30 ? 't' : n.y > 70 ? 'b' : n.x < 50 ? 'l' : 'r');
+          const [lx, ly, an] = { t: [x, y - 20, 'middle'], b: [x, y + 28, 'middle'], l: [x - 18, y + 4, 'end'], r: [x + 18, y + 4, 'start'] }[lp];
+          h += `<text x="${lx}" y="${ly}" text-anchor="${an}" font-family="Zen Kaku Gothic New, sans-serif" font-size="11" font-weight="700" fill="#1a1a1a" paint-order="stroke" stroke="#f1ead6" stroke-width="4">${n.label}</text></g>`;
+        });
+        // легенда слоёв
+        Object.entries(LAYER).forEach(([k, c], i) => { h += `<circle cx="${VW - 110}" cy="${VH - 78 + i * 15}" r="5" fill="${c}" stroke="#1a1a1a"/><text x="${VW - 100}" y="${VH - 74 + i * 15}" font-family="Zen Kaku Gothic New, sans-serif" font-size="10.5" fill="#3a3a3a">${k}</text>`; });
+        wrap.querySelector('svg').innerHTML = h;
+        wrap.querySelector('.rt-cnt').innerHTML = `В ПУТИ: <b>${mins}</b> ${v.unit || 'мин'} из ${v.limit}`;
+      };
+      wrap.innerHTML = `<div class="mech-scroll"><svg viewBox="0 0 ${VW} ${VH}" class="rt-svg"></svg></div><p class="spot-count rt-cnt"></p>`;
+      const row = el('div', 'mech-row');
+      row.appendChild(btn('btn ghost', 'СБРОС', () => { if (done) return; path = [v.start]; mins = 0; sfx('scrape'); $('mFeedback').textContent = ''; draw(); }));
+      wrap.appendChild(row);
+      wrap.addEventListener('click', e => {
+        const g = e.target.closest('.rt-n'); if (!g || done) return;
+        const id = g.dataset.id, last = path[path.length - 1];
+        if (id === last && path.length > 1) { path.pop(); mins -= find(path[path.length - 1], id).min; sfx('click'); draw(); return; }
+        const ed = find(last, id);
+        if (!ed || path.includes(id)) { sfx('clunk'); return; }
+        if (ed.closed) { wrong(ed.note); $('mFeedback').textContent = ed.note || 'Этот перегон закрыт.'; return; }
+        path.push(id); mins += ed.min; sfx('tick'); $('mFeedback').textContent = '';
+        if (id === v.end) {
+          if (mins <= v.limit) { done = true; draw(); setTimeout(() => ctx.solve(), 500); return; }
+          const m = `Вышло ${mins} ${v.unit || 'мин'}, а у него было ${v.limit === 11 ? 'одиннадцать' : v.limit}.`;
+          wrong(m); $('mFeedback').textContent = m; path = [v.start]; mins = 0;
+        }
+        draw();
+      });
+      A.appendChild(wrap); draw();
+      return { noCheck: true, empty: () => true, check: () => done };
+    },
+    /* стрелочный пост: перевести рычаги так, чтобы путь с платформы кончился в нужном тупике */
+    switches(v, A, ctx) {
+      const pos = {}; v.levers.forEach(l => { pos[l] = 'прямо'; });
+      const show = v.showPath !== false, L = v.layout;
+      let done = false;
+      const trace = () => { const seq = [v.start]; let cur = v.start, k = 0; while (v.graph[cur] && k++ < 20) { const g = v.graph[cur]; cur = g.next || g[pos[cur]]; seq.push(cur); } return seq; };
+      const wrap = el('div', 'switches');
+      const draw = () => {
+        const seq = trace(), end = seq[seq.length - 1], lit = new Set(seq.slice(1).map((n, i) => seq[i] + '>' + n));
+        let h = `<rect width="600" height="270" rx="10" fill="#10131a"/>`;
+        const seg = (a, b, on, dim) => { const [x1, y1] = L[a], [x2, y2] = L[b], mid = L[a + '>' + b]; const d = mid ? `M${x1} ${y1} L${mid[0]} ${mid[1]} L${x2} ${y2}` : `M${x1} ${y1} L${x2} ${y2}`; return `<path d="${d}" stroke="#05060a" stroke-width="12" fill="none" stroke-linejoin="round"/><path d="${d}" stroke="${on && show ? '#ffd34a' : dim ? '#3a3f4c' : '#8a90a0'}" stroke-width="${on && show ? 6 : 4}" fill="none" stroke-linejoin="round"/>`; };
+        Object.entries(v.graph).forEach(([n, g]) => {
+          if (g.next) h += seg(n, g.next, lit.has(n + '>' + g.next));
+          else ['прямо', 'отвод'].forEach(k => { h += seg(n, g[k], lit.has(n + '>' + g[k]), pos[n] !== k); });
+        });
+        // завал на прямом пути
+        if (L.rubbleBlock) { const [x, y] = L.rubbleBlock; h += `<path d="M${x - 16} ${y + 12} L${x - 8} ${y - 14} L${x + 4} ${y - 6} L${x + 16} ${y - 16} L${x + 20} ${y + 12}Z" fill="#5a4a3a" stroke="#000" stroke-width="2"/>`; }
+        // стрелки: перо показывает выбранное направление
+        v.levers.forEach(n => {
+          const [x, y] = L[n], to = L[v.graph[n][pos[n]]], via = L[n + '>' + v.graph[n][pos[n]]] || to, dx = via[0] - x, dy = via[1] - y, d = Math.hypot(dx, dy) || 1;
+          h += `<path d="M${x} ${y} L${(x + dx / d * 26).toFixed(1)} ${(y + dy / d * 26).toFixed(1)}" stroke="#f2efe6" stroke-width="5" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="6" fill="#c8302a" stroke="#000" stroke-width="2"/>`;
+          h += `<text x="${x}" y="${y + (y > 150 ? 28 : -14)}" text-anchor="middle" font-family="Oswald, sans-serif" font-size="14" font-weight="600" fill="#f2efe6">${n}</text>`;
+        });
+        const [px, py] = L[v.start];
+        h += `<rect x="${px - 30}" y="${py + 10}" width="60" height="14" fill="#c9c2a8" stroke="#000"/><text x="${px}" y="${py + 21}" text-anchor="middle" font-family="Oswald, sans-serif" font-size="10" fill="#1a1a1a">ПЛАТФОРМА</text>`;
+        h += `<path d="M${px - 8} ${py - 8} h16 v10 h-16Z" fill="#d9a84a" stroke="#000" stroke-width="1.5"/>`;
+        Object.entries(v.ends).forEach(([id, e]) => {
+          const [x, y] = L[id], on = show && end === id;
+          h += `<path d="M${x - 6} ${y - 10} V${y + 10} M${x - 6} ${y - 10} H${x + 4} M${x - 6} ${y + 10} H${x + 4}" stroke="${on ? '#ffd34a' : '#c9c2b0'}" stroke-width="3" fill="none"/>`;
+          h += `<text x="${x + (L[id + ':lx'] || 0)}" y="${y + (L[id + ':ly'] || -16)}" text-anchor="${L[id + ':a'] || 'middle'}" font-family="Zen Kaku Gothic New, sans-serif" font-size="12" font-weight="700" fill="${on ? '#ffd34a' : id === 'line2' ? '#ff8a7a' : '#d8d2c0'}">${e.label}</text>`;
+        });
+        wrap.querySelector('svg').innerHTML = h;
+        wrap.querySelector('.sw-levers').replaceChildren(...v.levers.map(n => {
+          const b = btn('sw-lever' + (pos[n] === 'отвод' ? ' rev' : ''), '', () => { if (done) return; pos[n] = pos[n] === 'прямо' ? 'отвод' : 'прямо'; sfx('slide'); draw(); });
+          b.innerHTML = `<i></i><b>${n}</b><span>${pos[n] === 'прямо' ? '定 прямо' : '反 отвод'}</span>`;
+          return b;
+        }));
+        const info = wrap.querySelector('.sw-info');
+        if (show) { const e = v.ends[end]; info.textContent = `Дрезина уйдёт: ${e ? e.label : '—'}.${e && e.msg ? ' ' + e.msg : ''}`; }
+        else info.textContent = 'Подсветки нет. Проследи путь по схеме сам и нажми «ПРОВЕРИТЬ».';
+        if (show && end === v.target && !done) { done = true; info.textContent = `Дрезина уйдёт: ${v.ends[end].label}.`; setTimeout(() => { sfx('clunk'); ctx.solve(); }, 600); }
+      };
+      wrap.innerHTML = `<div class="mech-scroll"><svg viewBox="0 0 600 270" class="sw-svg"></svg></div><div class="sw-levers"></div><p class="spot-count sw-info"></p>`;
+      A.appendChild(wrap); draw();
+      return { noCheck: show, empty: () => false, check: () => { const seq = trace(), end = seq[seq.length - 1]; if (end === v.target) return true; return (v.ends[end] && v.ends[end].msg) || false; } };
     },
     /* поимка Сио-юрей */
     capture(v, A, ctx) {

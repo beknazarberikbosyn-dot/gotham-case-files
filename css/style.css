@@ -417,3 +417,31 @@ blockquote{margin:14px 0 18px;padding:10px 14px;border-left:4px solid var(--red)
 .prompt button{font-size:13px}
 .walk-help,.pan-help{font-size:11px}
 .pad-b small{font-size:10px}
+
+/* ---------- дело №2: путь по схеме и стрелочный пост ---------- */
+.route, .switches { display: flex; flex-direction: column; gap: 8px; }
+.rt-svg, .sw-svg { width: 100%; max-width: 760px; height: auto; display: block; margin: 0 auto; border-radius: 10px; touch-action: manipulation; }
+.rt-n.adj circle:first-child { stroke: #e8402c; stroke-width: 4; }
+.rt-n:hover circle:first-child { filter: brightness(1.15); }
+.rt-cnt b { color: #e8402c; font-size: 1.15em; }
+.sw-levers { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.sw-lever { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 86px; padding: 10px 10px 8px; background: #1c1f28; color: #f2efe6; border: 2px solid #0a0b10; border-radius: 8px; cursor: pointer; font-family: var(--label); }
+.sw-lever i { width: 8px; height: 38px; background: linear-gradient(#c8302a 0 22%, #8a90a0 22%); border-radius: 4px; transform: rotate(-18deg); transform-origin: 50% 100%; transition: transform .2s; }
+.sw-lever.rev i { transform: rotate(18deg); }
+.sw-lever b { font-size: 16px; letter-spacing: .05em; }
+.sw-lever span { font-size: 13px; color: #ffd34a; }
+.sw-lever.rev span { color: #ff8a7a; }
+.sw-info { min-height: 1.4em; text-align: center; }
+.suspects { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.suspects figure { margin: 0; text-align: center; font-size: 12px; font-family: var(--label); }
+.suspects svg { width: 100%; height: auto; display: block; background: #e9e2cf; border: 2px solid #1a1a1a; }
+.suspects .silh { grid-column: 1 / -1; max-width: 160px; margin: 6px auto 0; }
+@media (max-width: 520px) { .suspects { grid-template-columns: repeat(3, 1fr); } .sw-lever { min-width: 70px; } }
+.camgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 8px; }
+.camgrid .camf { margin: 0; }
+.camgrid figcaption { font-family: var(--label); font-size: 12px; letter-spacing: .06em; color: #c9c2b0; }
+.camgrid svg, .frameE svg { width: 100%; height: auto; display: block; border: 2px solid #0e0f18; }
+.frameE { max-width: 560px; margin: 0 auto 8px; }
+@media (max-width: 520px) { .camgrid { grid-template-columns: repeat(2, 1fr); } }
+.mech-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 700px) { .rt-svg { min-width: 640px; } .sw-svg { min-width: 520px; } .mech-scroll::after { content: "← листай схему →"; display: block; text-align: center; font-size: 11px; color: #8f8a7e; padding-top: 4px; } }
