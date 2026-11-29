@@ -1,8 +1,8 @@
 /* Rig: живые люди в 3D-местах.
    Скелет в метрах (таз, позвоночник, плечи, локти, кисти с пальцами, колени, стопы, шея, голова),
    руки и ноги ставятся через IK по двум костям, походка — цикл шагов с перекатом стопы.
-   Конечности рисуются сплошными «капсулами» с круглыми суставами, поэтому между частями нет щелей.
-   Лицо строится точками на сфере головы: глаза моргают и смотрят, брови ходят, губы говорят и улыбаются.
+   У каждого героя свои длины костей, толщина торса и манера ходить — они приходят из модели (js/figure3d.js),
+   которая и рисует людей. Плоское рисование ниже (капсулы и эллипсы) — запасное, для браузеров без WebGL2.
    Мир: x вправо, y вверх, z от зрителя. Локально у человека: x — его правая рука, y — вверх, z — куда он смотрит. */
 (function () {
   const K = window.Kit, INK = K.INK;
@@ -80,47 +80,80 @@
     granny: { h: 1.5, top: '#7a5a8a', coat: 'thigh', pants: '#3a3040', shoes: '#2a2420', skin: '#e8c4a8', hair: 'bun', hairC: '#d8d4cc', female: true, old: true, stoop: 0.25 }
   };
 
+  /* ================= ТЕЛОСЛОЖЕНИЕ ================= */
+  // запасной «стандартный» скелет: все длины от роста
+  const standardBody = (s, L) => {
+    const bulk = L.bulk || 1;
+    return {
+      pel: 0.93 * s, T: 0.49 * s, stoop: 0, ankle: 0.07 * s, stance: 0.105 * s,
+      sh: [0.19 * s * bulk, 0.49 * s, -0.01 * s], chest: [0, 0.3 * s, 0], neck: [0, 0.52 * s, 0.005 * s], head: [0, 0.15 * s, 0],
+      hip: [0.095 * s * bulk, -0.03 * s, 0], ua: 0.29 * s, fa: 0.27 * s, th: 0.42 * s, sn: 0.41 * s,
+      toe: [0.02 * s, -0.045 * s, 0.169 * s], hand: 0.055 * s, armR: 0.05 * s, prof: null, gait: {}
+    };
+  };
+  // позы кистей и стоп записаны для стандартного тела — растягиваем их под конкретное
+  const fitOf = (B, s) => B.name
+    ? { x: B.sh[0] / (0.19 * s), y: B.T / (0.49 * s), z: (B.ua + B.fa) / (0.56 * s), foot: B.stance / (0.105 * s), leg: (B.th + B.sn) / (0.83 * s) }
+    : { x: 1, y: 1, z: 1, foot: 1, leg: 1 };
+  // кисть не проходит сквозь живот и грудь: выталкиваем её за поверхность торса
+  function clearTorso(B, v) {
+    const P = B.prof; if (!P) return v;
+    const y = B.pel + v[1]; if (y < P[0][0] || y > P[P.length - 1][0]) return v;
+    let i = 0; while (i < P.length - 2 && y > P[i + 1][0]) i++;
+    const t = (y - P[i][0]) / (P[i + 1][0] - P[i][0]), at = k => lerp(P[i][k], P[i + 1][k], t);
+    const m = B.armR * 0.7 + 0.012, ex = at(1) + m, ez = (v[2] >= 0 ? at(2) : at(3)) + m, q = Math.hypot(v[0] / ex, v[2] / ez);
+    if (q >= 1) return v;
+    return q < 0.05 ? [v[0], v[1], ez] : [v[0] / q, v[1], v[2] / q];
+  }
+
   /* ================= ПОЗА → СУСТАВЫ ================= */
   // pose: { bob, sway, roll, lean, twist, crouch, sitY, hand:{L,R}, curl:{L,R}, foot:{L,R}, head:{yaw,pitch,tilt}, shrug }
   function solve(a, pose) {
-    const L = a.look, s = a.s, ps = pose;
+    const L = a.look, B = a.body, s = a.s, ps = pose, fit = a.fit;
     const yaw = a.yaw, f = [Math.sin(yaw), 0, Math.cos(yaw)], r = [Math.cos(yaw), 0, -Math.sin(yaw)], up = [0, 1, 0];
     const W = l => [a.x + r[0] * l[0] + f[0] * l[2], (a.y || 0) + l[1], a.z + r[2] * l[0] + f[2] * l[2]];
     const Wd = l => [r[0] * l[0] + f[0] * l[2], l[1], r[2] * l[0] + f[2] * l[2]];
-    const bulk = L.bulk || 1;
-    const hipY = ps.sitY != null ? ps.sitY : (0.93 - ps.crouch * 0.36) * s + ps.bob;
+    const hipY = ps.sitY != null ? ps.sitY : B.pel * (1 - ps.crouch * 0.36 / 0.93) + ps.bob;
     const pel = [ps.sway, hipY, ps.crouch * -0.05 * s];
-    const lean = ps.lean + (L.stoop || 0) + ps.crouch * 0.35, tw = ps.twist;
+    const foot = side => { const f = ps.foot[side < 0 ? 'L' : 'R']; return [f[0] * fit.foot, B.ankle + (f[1] - 0.07 * s) * fit.leg, f[2] * fit.leg, f[3]]; };
+    // на широком шаге таз чуть опускается: стопа всегда достаёт до пола, колени не «замирают»
+    if (ps.sitY == null) [-1, 1].forEach(side => {
+      const f = foot(side), dx = f[0] - pel[0] - side * B.hip[0], dz = f[2] - pel[2], max = (B.th + B.sn) * 0.996, d2 = max * max - dx * dx - dz * dz;
+      if (d2 > 0) pel[1] = Math.min(pel[1], f[1] + Math.sqrt(d2) - B.hip[1]);
+    });
+    const stoop = (L.stoop || 0) + (B.stoop || 0);
+    const lean = ps.lean + stoop + ps.crouch * 0.35, tw = ps.twist;
     const U = v => add(pel, rotY(rotX(rotZ(v, ps.roll * 0.5), lean), tw));
     const Ud = v => rotY(rotX(rotZ(v, ps.roll * 0.5), lean), tw);
-    const hip = side => add(pel, rotZ([side * 0.095 * s * bulk, -0.03 * s, 0], ps.roll));
-    const J = { s, f, r, up, W, Wd };
+    const hip = side => add(pel, rotZ([side * B.hip[0], B.hip[1], 0], ps.roll));
+    const J = { s, f, r, up, W, Wd, roll: ps.roll };
     J.pel = pel; J.hipL = hip(-1); J.hipR = hip(1);
-    J.chest = U([0, 0.3 * s, 0]);
-    J.shL = U([-0.19 * s * bulk, (0.49 + (ps.shrugL || 0)) * s, -0.01 * s]);
-    J.shR = U([0.19 * s * bulk, (0.49 + (ps.shrugR || 0)) * s, -0.01 * s]);
-    J.neck = U([0, 0.52 * s, 0.005 * s]);
+    J.chest = U(B.chest);
+    J.shL = U([-B.sh[0], B.sh[1] + (ps.shrugL || 0) * s, B.sh[2]]);
+    J.shR = U([B.sh[0], B.sh[1] + (ps.shrugR || 0) * s, B.sh[2]]);
+    J.neck = U(B.neck);
     J.uf = Ud([0, 0, 1]); J.uu = Ud([0, 1, 0]); J.ur = Ud([1, 0, 0]);
     // голова: наклоны вокруг шеи
-    const hrot = v => Ud(rotY(rotX(rotZ(v, ps.head.tilt), ps.head.pitch), ps.head.yaw));
+    // сутулый держит лицо прямо: голова компенсирует наклон спины
+    const hrot = v => Ud(rotY(rotX(rotZ(v, ps.head.tilt), ps.head.pitch - stoop * 0.7), ps.head.yaw));
     J.hf = hrot([0, 0, 1]); J.hu = hrot([0, 1, 0]); J.hr = hrot([1, 0, 0]);
-    J.head = add(J.neck, mul(J.hu, 0.15 * s));
+    J.head = add(J.neck, hrot(B.head));
     // руки: цель кисти в системе верха тела
     const arm = side => {
       const sh = side < 0 ? J.shL : J.shR, tgt = ps.hand[side < 0 ? 'L' : 'R'];
-      const T = U(tgt), pole = add(Ud([side * 0.5, -0.4, -0.8]), [0, 0, 0]);
-      const k = ik2(sh, T, 0.29 * s, 0.27 * s, ps.elbowPole ? Ud(ps.elbowPole(side)) : pole);
+      const T = U(clearTorso(B, [tgt[0] * fit.x, tgt[1] * fit.y, tgt[2] * fit.z]));
+      const pole = Ud([side * (0.5 + Math.max(0, B.armR - 0.05 * s) * 9), -0.4, -0.8]);
+      const k = ik2(sh, T, B.ua, B.fa, ps.elbowPole ? Ud(ps.elbowPole(side)) : pole);
       const dir = norm(sub(k.end, k.mid));
-      return { sh, el: k.mid, wr: k.end, hand: add(k.end, mul(dir, 0.055 * s)), dir, curl: ps.curl[side < 0 ? 'L' : 'R'], side };
+      return { sh, el: k.mid, wr: k.end, hand: add(k.end, mul(dir, B.hand)), dir, curl: ps.curl[side < 0 ? 'L' : 'R'], side };
     };
     J.armL = arm(-1); J.armR = arm(1);
     // ноги: цели лодыжек в системе корня (не наклоняются вместе с верхом)
     const leg = side => {
-      const hp = side < 0 ? J.hipL : J.hipR, ft = ps.foot[side < 0 ? 'L' : 'R'];
-      const T = [ft[0], ft[1], ft[2]];
-      const k = ik2(hp, T, 0.42 * s, 0.41 * s, [side * 0.08, 0, 1]);
-      const toeDir = norm([side * 0.12, 0, 1]);
-      const toe = add(add(k.end, mul(toeDir, 0.17 * s * (ft[3] != null ? Math.cos(ft[3]) : 1))), [0, -0.045 * s + (ft[3] ? Math.sin(ft[3]) * 0.12 * s : 0), 0]);
+      const hp = side < 0 ? J.hipL : J.hipR, ft = foot(side);
+      const k = ik2(hp, [ft[0], ft[1], ft[2]], B.th, B.sn, [side * 0.08, 0, 1]);
+      const pitch = ft[3] || 0, c = Math.cos(pitch);
+      const toe = add(k.end, [side * B.toe[0] * c, B.toe[1] + Math.sin(pitch) * B.toe[2] * 0.7, B.toe[2] * c]);
       return { hip: hp, knee: k.mid, ank: k.end, toe, side };
     };
     J.legL = leg(-1); J.legR = leg(1);
@@ -469,21 +502,24 @@
   function Actor(def, cam) {
     const L = typeof def.look === 'string' ? LOOKS[def.look] : def.look;
     const a = Object.assign({ yaw: 0 }, def);
-    a.look = L; a.s = (def.h || L.h) / 1.75; a.cam = cam;
+    const name = typeof def.look === 'string' ? def.look : null;
+    const model = name && window.Fig3D && Fig3D.ok ? Fig3D.body(name, def.h) : null;
+    a.look = L; a.s = (model ? model.h : def.h || L.h) / 1.75; a.cam = cam;
+    a.body = model || standardBody(a.s, L); a.fit = fitOf(a.body, a.s);
     a.yaw = ((def.yaw != null ? def.yaw : 180) * Math.PI / 180);
     a.speed = 0; a.phase = Math.random() * 6; a.step = 0; a.stepT = 0;
     a.cur = null; a.blinkT = 1 + Math.random() * 3; a.blink = 0; a.gaze = [0, 0]; a.gazeT = 0; a.seed = Math.random() * 100;
     a.mouth = 0; a.talkT = 0;
     a.script = (def.greet ? [{ look: 'cam', t: 0.6 }, { wave: 1 }] : []).concat(def.script || [{ wait: 4 }]);
     a.loopFrom = def.greet ? 2 : 0;
-    a.sm = { hand: { L: [-0.22, 0.04, 0.03], R: [0.22, 0.04, 0.03] }, curl: { L: 0.5, R: 0.5 }, head: { yaw: 0, pitch: 0, tilt: 0 }, lean: 0, twist: 0, crouch: 0, sitY: null, smile: 0, brow: 0, knit: 0 };
+    a.sm = { hand: { L: [-0.24, -0.08, 0.03], R: [0.24, -0.08, 0.03] }, curl: { L: 0.5, R: 0.5 }, head: { yaw: 0, pitch: 0, tilt: 0 }, lean: 0, twist: 0, crouch: 0, sitY: null, smile: 0, brow: 0, knit: 0 };
     return a;
   }
   const cycleAt = (a, k) => a.script[k];
 
   function headToward(a, target) {
     // угол поворота головы к точке мира в системе корпуса
-    const s = a.s, hx = a.x, hz = a.z, dy = target[1] - (1.6 * s + (a.y || 0));
+    const B = a.body, hx = a.x, hz = a.z, dy = target[1] - (B.pel + B.neck[1] + B.head[1] + (a.y || 0));
     const dx = target[0] - hx, dz = target[2] - hz;
     let yaw = Math.atan2(dx, dz) - a.yaw; while (yaw > Math.PI) yaw -= 2 * Math.PI; while (yaw < -Math.PI) yaw += 2 * Math.PI;
     const pitch = -Math.atan2(dy, Math.hypot(dx, dz));
@@ -492,7 +528,9 @@
 
   function update(a, t, dt, ctx) {
     const s = a.s, step = a.script[a.step];
-    const T = { hand: { L: [-0.21 - Math.sin(t * 0.9 + a.seed) * 0.01, -0.03, 0.04], R: [0.21 + Math.sin(t * 0.8 + a.seed) * 0.01, -0.03, 0.04] }, curl: { L: 0.55, R: 0.55 }, head: { yaw: 0, pitch: 0.05, tilt: 0 }, lean: 0, twist: 0, crouch: 0, sitY: null, smile: a.mood === 'happy' ? 0.6 : a.mood === 'grumpy' ? -0.3 : 0.1, brow: a.mood === 'scared' ? 0.6 : 0, knit: a.mood === 'grumpy' || a.mood === 'nervous' ? 0.6 : 0 };
+    // опущенные руки: почти выпрямлены и чуть в стороне от тела (в единицах стандартного тела)
+    const B = a.body, restY = (B.sh[1] - (B.ua + B.fa + B.hand) * 0.968) / a.fit.y / s, restX = (B.sh[0] + 0.052 * s) / a.fit.x / s;
+    const T = { hand: { L: [-restX - Math.sin(t * 0.9 + a.seed) * 0.008, restY, 0.04], R: [restX + Math.sin(t * 0.8 + a.seed) * 0.008, restY, 0.04] }, curl: { L: 0.55, R: 0.55 }, head: { yaw: 0, pitch: 0.05, tilt: 0 }, lean: 0, twist: 0, crouch: 0, sitY: null, smile: a.mood === 'happy' ? 0.6 : a.mood === 'grumpy' ? -0.3 : 0.1, brow: a.mood === 'scared' ? 0.6 : 0, knit: a.mood === 'grumpy' || a.mood === 'nervous' ? 0.6 : 0 };
     // в системе верха тела кисти задаются от таза: x — вбок, y — от таза вверх, z — вперёд
     const hy = v => v * s;
     T.hand.L = [T.hand.L[0] * s, hy(T.hand.L[1]), T.hand.L[2] * s]; T.hand.R = [T.hand.R[0] * s, hy(T.hand.R[1]), T.hand.R[2] * s];
@@ -515,6 +553,7 @@
         let dy = want - a.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI;
         a.yaw += dy * Math.min(1, dt * 3.5);
         if (Math.abs(dy) > 0.15) { walking = true; a.speed = lerp(a.speed, 0.35, dt * 4); a.turning = true; }
+        else a.speed = lerp(a.speed, 0, Math.min(1, dt * 6));
         if (Math.abs(dy) < 0.03 || a.stepT > 3) next();
       } else {
         const tt = step.t != null ? step.t : 2.5;
@@ -525,10 +564,10 @@
           const k = step.anim, u = a.stepT;
           if (k === 'wipe') { T.hand.R = [(0.08 + Math.sin(u * 3.2) * 0.14) * s, (step.y != null ? step.y : 0.12) * s, (0.38 + Math.cos(u * 3.2) * 0.06) * s]; T.curl.R = 0.4; T.lean = 0.25; T.head.pitch = 0.45; T.hand.L = [-0.14 * s, 0.14 * s, 0.32 * s]; T.curl.L = 0.3; }
           else if (k === 'write') { T.hand.L = [-0.06 * s, 0.32 * s, 0.3 * s]; T.hand.R = [(0.03 + Math.sin(u * 7) * 0.015) * s, (0.33 + Math.sin(u * 13) * 0.008) * s, 0.31 * s]; T.curl.R = 0.8; T.curl.L = 0.2; T.head.pitch = 0.5; }
-          else if (k === 'cross') { T.hand.L = [0.1 * s, 0.32 * s, 0.17 * s]; T.hand.R = [-0.1 * s, 0.3 * s, 0.19 * s]; T.curl.L = T.curl.R = 0.9; }
+          else if (k === 'cross') { T.hand.L = [0.13 * s, 0.31 * s, 0.17 * s]; T.hand.R = [-0.13 * s, 0.27 * s, 0.2 * s]; T.curl.L = T.curl.R = 0.75; }
           else if (k === 'hips') { T.hand.L = [-0.27 * s, 0.05 * s, 0.02 * s]; T.hand.R = [0.27 * s, 0.05 * s, 0.02 * s]; T.curl.L = T.curl.R = 0.9; }
-          else if (k === 'crouch') { T.crouch = smooth(Math.min(1, u / 0.8)) * (u < tt - 0.8 ? 1 : smooth(Math.max(0, (tt - u) / 0.8))); T.head.pitch = 0.55; T.hand.R = [0.12 * s, -0.25 * s, 0.38 * s]; T.hand.L = [-0.16 * s, 0.0 * s, 0.3 * s]; T.curl.R = 0.2; }
-          else if (k === 'scratch') { T.hand.R = [0.1 * s, 0.66 * s, 0.02 * s]; T.hand.R[1] += Math.sin(u * 14) * 0.01 * s; T.curl.R = 0.7; T.head.tilt = -0.15; T.head.pitch = -0.1; }
+          else if (k === 'crouch') { T.crouch = smooth(Math.min(1, u / 0.8)) * (u < tt - 0.8 ? 1 : smooth(Math.max(0, (tt - u) / 0.8))); T.head.pitch = a.body.name ? 0.28 : 0.55; T.hand.R = [0.12 * s, -0.25 * s, 0.38 * s]; T.hand.L = [-0.16 * s, 0.0 * s, 0.3 * s]; T.curl.R = 0.2; }
+          else if (k === 'scratch') { T.hand.R = [0.19 * s, 0.68 * s, 0.04 * s]; T.hand.R[1] += Math.sin(u * 14) * 0.01 * s; T.curl.R = 0.7; T.head.tilt = -0.15; T.head.pitch = -0.1; }
           else if (k === 'point') { T.hand.R = [0.26 * s, 0.42 * s, 0.5 * s]; T.curl.R = 0.75; look = step.at || look; }
           else if (k === 'nod') { T.head.pitch = 0.1 + Math.max(0, Math.sin(u * 7)) * 0.2; }
           else if (k === 'shrug') { const q = Math.max(0, Math.sin(u * 2.5)); a.shr = q * 0.05; T.hand.L = [-0.3 * s, (0.15 + q * 0.12) * s, 0.2 * s]; T.hand.R = [0.3 * s, (0.15 + q * 0.12) * s, 0.2 * s]; T.curl.L = T.curl.R = 0.1; T.head.tilt = q * 0.15; T.brow = q; }
@@ -569,39 +608,52 @@
     a.blink = Math.max(0, a.blink - dt);
     // походка
     const sm = a.sm, k = 1 - Math.exp(-dt * 7), kh = 1 - Math.exp(-dt * 5);
-    const L2 = 0.62 * s * clamp(a.speed / 1.1, 0.35, 1.2);
+    // у каждого своя походка: длина шага, подъём стопы, пружинистость, мах рук, раскачка
+    const g = Object.assign({ stride: 1, lift: 1, bounce: 1, swing: 1, sway: 1, stand: 1, roll: 1 }, a.body.gait);
+    const L2 = 0.58 * s * g.stride * clamp(a.speed / 1.1, 0.35, 1.2);
     if (a.speed > 0.02) {
-      const dir = [Math.sin(a.yaw), Math.cos(a.yaw)];
-      a.x += dir[0] * a.speed * dt; a.z += dir[1] * a.speed * dt;
-      a.phase += Math.PI * a.speed / Math.max(0.1, L2) * dt;
+      // поворачиваясь на месте, человек переступает, но не уезжает вперёд
+      if (!a.turning) { a.x += Math.sin(a.yaw) * a.speed * dt; a.z += Math.cos(a.yaw) * a.speed * dt; }
+      a.phase += Math.PI * a.speed / Math.max(0.1, L2 * a.fit.leg) * dt;
     }
-    const wk = clamp(a.speed / 0.5, 0, 1);
+    a.turning = false;
+    const wk = clamp(a.speed / 0.16, 0, 1);
     const footAt = (side, ph) => {
       const q = ((ph % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
       let z, y, pitch = 0;
-      if (q < Math.PI) { z = L2 / 2 - L2 * (q / Math.PI); y = 0.07 * s; pitch = q > Math.PI * 0.75 ? -(q - Math.PI * 0.75) * 0.9 : 0; }
-      else { const u = (q - Math.PI) / Math.PI; z = -L2 / 2 + L2 * smooth(u); y = 0.07 * s + 0.12 * s * Math.sin(Math.PI * u); pitch = (0.5 - u) * 0.4; }
-      return [side * 0.1 * s, y, z * wk, pitch * wk];
+      // толчок: пятка поднимается, носок остаётся на полу; в переносе стопа выравнивается
+      const push = Math.PI * 0.25 * 0.7;
+      if (q < Math.PI) { z = L2 / 2 - L2 * (q / Math.PI); pitch = q > Math.PI * 0.75 ? -(q - Math.PI * 0.75) * 0.7 : 0; y = 0.07 * s - pitch * 0.13 * s; }
+      else { const u = (q - Math.PI) / Math.PI; z = -L2 / 2 + L2 * smooth(u); y = 0.07 * s + 0.13 * s * push * (1 - smooth(u)) + 0.1 * s * g.lift * Math.sin(Math.PI * u); pitch = -push * (1 - smooth(u * 2)) + Math.sin(Math.PI * u) * Math.max(0, u - 0.4) * 0.5; }
+      return [side * 0.095 * s, y, z, pitch];
     };
     const fL = footAt(-1, a.phase + Math.PI), fR = footAt(1, a.phase);
     const idleW = Math.sin(t * 0.45 + a.seed) * 0.012 * s;
-    // в стойке ноги на месте; при приседании/сидении — шире и вперёд
-    let footL = [fL[0], fL[1], fL[2], fL[3]], footR = [fR[0], fR[1], fR[2], fR[3]];
-    if (wk < 0.05) { footL = [-0.11 * s, 0.07 * s, -0.01 * s, 0]; footR = [0.11 * s, 0.07 * s, 0.02 * s, 0]; }
+    // стойка, шаг, сидение и присед плавно перетекают друг в друга — стопы не телепортируются
     const sitY = T.sitY;
-    if (sitY != null) { footL = [-0.12 * s, 0.07 * s + 0.12, 0.42 * s, 0.2]; footR = [0.12 * s, 0.07 * s + 0.12, 0.44 * s, 0.2]; }
-    if (T.crouch > 0.01) { footL = [-0.16 * s, 0.07 * s, 0.05 * s, 0]; footR = [0.16 * s, 0.07 * s, -0.12 * s, 0]; }
+    const ease = (v, to, rate) => v == null ? to : lerp(v, to, 1 - Math.exp(-dt * rate));
+    a.walkW = ease(a.walkW, wk, 9); a.sitW = ease(a.sitW, sitY != null ? 1 : 0, 7);
+    const blendF = (p, q, k) => [0, 1, 2, 3].map(i => lerp(p[i], q[i], k));
+    const crW = clamp(sm.crouch * 1.4, 0, 1);
+    const feetOf = (side, walk) => {
+      let v = blendF([side * 0.11 * s * g.stand, 0.07 * s, side > 0 ? 0.02 * s : -0.01 * s, 0], walk, a.walkW);
+      v = blendF(v, [side * 0.12 * s, 0.07 * s + 0.12, (side > 0 ? 0.44 : 0.42) * s, 0.2], a.sitW);
+      return blendF(v, [side * 0.16 * s, 0.07 * s, (side > 0 ? -0.12 : 0.05) * s, 0], crW);
+    };
+    const footL = feetOf(-1, fL), footR = feetOf(1, fR);
     // руки качаются против ног
     if (wk > 0.05 && !(step && (step.wave || step.anim)) ) {
-      const sw = Math.sin(a.phase) * 0.18 * s * wk;
+      const sw = Math.cos(a.phase) * 0.21 * s * wk * g.swing, rise = (restY + 0.012) * s + Math.abs(Math.cos(a.phase)) * 0.04 * s * g.swing;
       const held = a.prop && (a.prop.kind === 'umbrella' || a.prop.kind === 'lantern' || a.prop.kind === 'flashlight') ? (a.prop.side || 1) : 0;
-      if (held !== -1) T.hand.L = [-0.2 * s, -0.02 * s, sw + 0.03 * s];
-      if (held !== 1) T.hand.R = [0.2 * s, -0.02 * s, -sw * (a.prop && a.prop.kind === 'briefcase' ? 0.4 : 1) + 0.03 * s];
+      if (held !== -1) T.hand.L = [-restX * s, rise, sw + 0.03 * s];
+      if (held !== 1) T.hand.R = [restX * s, rise, -sw * (a.prop && a.prop.kind === 'briefcase' ? 0.4 : 1) + 0.03 * s];
       T.lean += 0.06 * wk; T.head.pitch += 0.02;
     }
     // сглаживание всех целей: переходы между действиями без рывков
     if (!a.inited) { sm.hand.L = T.hand.L.slice(); sm.hand.R = T.hand.R.slice(); a.inited = true; }
-    ['L', 'R'].forEach(h => { sm.hand[h] = lerp3(sm.hand[h], T.hand[h], k); sm.curl[h] = lerp(sm.curl[h], T.curl[h], k); });
+    // на ходу руки следуют за шагом без запаздывания, в жестах — мягко
+    const kArm = lerp(k, 1 - Math.exp(-dt * 22), a.walkW);
+    ['L', 'R'].forEach(h => { sm.hand[h] = lerp3(sm.hand[h], T.hand[h], kArm); sm.curl[h] = lerp(sm.curl[h], T.curl[h], k); });
     ['yaw', 'pitch', 'tilt'].forEach(q => { sm.head[q] = lerp(sm.head[q], T.head[q], kh); });
     ['lean', 'twist', 'crouch', 'smile', 'brow', 'knit'].forEach(q => { sm[q] = lerp(sm[q], T[q], k); });
     sm.sitY = sitY != null ? (sm.sitY == null ? sitY : lerp(sm.sitY, sitY, k)) : null;
@@ -609,21 +661,54 @@
     a.mouth = lerp(a.mouth, a.mouthTarget || 0, 1 - Math.exp(-dt * 22));
     const breath = Math.sin(t * 1.7 + a.seed) * 0.006 * s;
     const pose = {
-      bob: (wk > 0.05 ? -Math.abs(Math.cos(a.phase)) * 0.03 * s * wk + 0.015 * s * wk : 0) + breath * 0.3,
-      sway: wk > 0.05 ? Math.sin(a.phase) * 0.02 * s * wk : idleW,
-      roll: wk > 0.05 ? Math.sin(a.phase) * 0.05 * wk : idleW * 2,
-      lean: sm.lean, twist: sm.twist + (wk > 0.05 ? Math.sin(a.phase) * 0.12 * wk : 0), crouch: sm.crouch, sitY: sm.sitY,
+      bob: (0.5 - Math.abs(Math.cos(a.phase))) * 0.028 * s * g.bounce * a.walkW + breath * 0.3,
+      sway: lerp(idleW, Math.sin(a.phase) * 0.018 * s * g.sway, a.walkW),
+      roll: lerp(idleW * 2, Math.sin(a.phase) * 0.035 * g.sway * g.roll, a.walkW),
+      lean: sm.lean, twist: sm.twist + Math.cos(a.phase) * 0.09 * g.swing * a.walkW, crouch: sm.crouch, sitY: sm.sitY,
       shrugL: breath / s + sm.shr, shrugR: breath / s + sm.shr,
       hand: sm.hand, curl: sm.curl, foot: { L: footL, R: footR },
       head: { yaw: sm.head.yaw, pitch: sm.head.pitch + Math.sin(t * 0.6 + a.seed) * 0.02, tilt: sm.head.tilt + Math.sin(t * 0.37 + a.seed) * 0.025 }
     };
-    const face = { open: a.blink > 0 ? 0.05 : (a.mood === 'scared' ? 1.15 : a.look.old ? 0.8 : 1), gx: a.gaze[0], gy: a.gaze[1], brow: sm.brow, knit: sm.knit, mouth: a.mouth, smile: sm.smile };
+    const face = { open: a.blink > 0 ? 0.05 : (a.mood === 'scared' ? 1.15 : a.look.old ? (a.body.name ? 0.95 : 0.8) : 1), gx: a.gaze[0], gy: a.gaze[1], brow: sm.brow, knit: sm.knit, mouth: a.mouth, smile: sm.smile };
     a.pose = pose; a.face = face;
   }
 
-  function render(a, t) {
-    const J = solve(a, a.pose);
-    return draw(a.cam, a, J, a.face, t);
+  // пол под человеком
+  function shadow(cam, a) {
+    const s = a.s, c = [a.x, (a.y || 0) + 0.003, a.z], wide = Math.max(0.34 * s, a.body.sh[0] + 0.15), pts = [];
+    for (let i = 0; i < 14; i++) { const an = i / 14 * Math.PI * 2; pts.push(cam.P([c[0] + Math.cos(an) * wide, c[1], c[2] + Math.sin(an) * 0.23 * s])); }
+    return `<path d="${polyD(pts)}" fill="url(#rig-shadow)" opacity="${a.shadowOp != null ? a.shadowOp / 0.42 : 1}"/>`;
+  }
+  // свет поверх модели: фонарь, луч фонарика, мерцание маски Фонарщика
+  function glows(a, J, P, t) {
+    const cam = a.cam, glow = (at, r, id, op) => { const p = cam.P(at), R = cam.px(at, r); return `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(R)}" fill="url(#${id})" opacity="${f1(op)}" style="mix-blend-mode:screen"/>`; };
+    let o = '';
+    const f = P.prop, kind = a.prop && a.prop.kind;
+    if (f && kind === 'lantern') o += glow(add(f.at, mul(f.R[1], -0.18 * a.s)), 0.34 * a.s, 'rig-glowR', 0.75 + 0.25 * Math.sin(t * 17) * Math.sin(t * 7.3));
+    if (f && kind === 'flashlight') {
+      const e = add(f.at, mul(f.R[1], -0.13 * a.s)), far = add(e, mul(f.R[1], -3)), p = cam.P(e), q = cam.P(far), w = cam.px(far, 0.5);
+      o += `<path d="M${pt(p)}L${f1(q[0] - w)} ${f1(q[1])}L${f1(q[0] + w)} ${f1(q[1])}Z" fill="#fff6d0" opacity=".12" style="mix-blend-mode:screen"/>` + glow(e, 0.09 * a.s, 'rig-glowG', 0.9);
+    }
+    if (a.look.mask === 'blank') o += glow(J.W(J.head), a.body.headR * 1.9, 'rig-glowG', 0.5 + 0.2 * Math.sin(t * 3));
+    return o;
+  }
+  // нарисовать актёра и вернуть его узел SVG; k — пикселей холста на единицу сцены
+  function paint(a, t, k) {
+    const J = solve(a, a.pose), solid = !!a.body.name;
+    if (!a.fig) a.fig = solid ? Fig3D.layer() : { node: document.createElementNS('http://www.w3.org/2000/svg', 'g') };
+    const G = a.fig;
+    if (!solid) {
+      const html = draw(a.cam, a, J, a.face, t);
+      if (G.html !== html) { G.node.innerHTML = html; G.html = html; }
+      return G.node;
+    }
+    const P = Fig3D.paint(a, J, a.face, t, k);
+    if (P) {
+      const sh = shadow(a.cam, a), over = glows(a, J, P, t);
+      if (G.sh !== sh) { G.shadow.innerHTML = sh; G.sh = sh; }
+      if (G.ov !== over) { G.over.innerHTML = over; G.ov = over; }
+    }
+    return G.node;
   }
 
   const DEFS = `<radialGradient id="rig-shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".7" stop-color="#000" stop-opacity=".3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
@@ -631,5 +716,5 @@
     <radialGradient id="rig-glowG"><stop offset="0" stop-color="#9affc8" stop-opacity=".45"/><stop offset="1" stop-color="#9affc8" stop-opacity="0"/></radialGradient>
     <pattern id="rig-dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.3" fill="#3d6fa8"/></pattern>`;
 
-  window.Rig = { LOOKS, Actor, update, render, solve, ik2, hull2, DEFS };
+  window.Rig = { LOOKS, Actor, update, paint, solve, ik2, hull2, DEFS };
 })();

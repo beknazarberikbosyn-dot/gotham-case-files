@@ -78,13 +78,21 @@
       });
       cache[key] = {}; actors.forEach(a => { cache[key][a.id + '|' + (a.variant || '')] = a; });
     }
-    scene = { root, svg, art, actors, slots, fx, def };
+    scene = { root, svg, art, actors, slots, fx, def, n: 0 };
     // первый кадр рисуем сразу, без ожидания
     tick(performance.now(), true);
     start();
   };
   Live.unmountScene = () => { scene = null; };
   const posOf = id => { const a = scene && scene.actors.find(x => x.id === id); return a ? [a.x, (a.y || 0) + 1.6 * a.s, a.z] : [0, 1.6, 0]; };
+
+  // пикселей холста на единицу сцены: по ширине картинки и плотности экрана
+  const density = svg => Math.max(1, Math.min(2.2, (svg.getBoundingClientRect().width / 960 || 1) * (window.devicePixelRatio || 1)));
+  // в слоте остаются ровно эти узлы, в этом порядке; лишние переезды не делаются
+  function arrange(slot, nodes) {
+    nodes.forEach((n, i) => { if (slot.childNodes[i] !== n) slot.insertBefore(n, slot.childNodes[i] || null); });
+    while (slot.childNodes.length > nodes.length) slot.removeChild(slot.lastChild);
+  }
 
   function sceneStep(t, dt) {
     if (!scene) return;
@@ -97,13 +105,19 @@
       const slot = typeof a.slot === 'function' ? a.slot(a) : a.slot;
       (buckets[slot] = buckets[slot] || []).push(a);
     });
+    if (scene.n % 20 === 0) scene.k = density(scene.svg);
+    scene.n++;
     Object.keys(scene.slots).forEach(name => {
       const list = (buckets[name] || []).sort((p, q) => scene.def.cam.depth([q.x, 1, q.z]) - scene.def.cam.depth([p.x, 1, p.z]));
-      const html = list.map(a => Rig.render(a, t)).join('');
-      if (scene.slots[name]._h !== html) { scene.slots[name].innerHTML = html; scene.slots[name]._h = html; }
+      // без анимации кадр рисуется один раз (и заново, если изменился размер картинки)
+      arrange(scene.slots[name], list.map(a => {
+        if (calm && a.fig && a.drawnAt === scene.k) return a.fig.node;
+        a.drawnAt = scene.k;
+        return Rig.paint(a, t, scene.k);
+      }));
     });
     // свет мигает с частотой ~10 раз в секунду — глазу хватает, а перерисовок втрое меньше; качание и стрелки — каждый кадр
-    if (!calm) { scene.n = (scene.n || 0) + 1; scene.fx.forEach(e => { const k = e.dataset.fx; if (k === 'sway' || k === 'bob' || k === 'spin' || k === 'drift' || scene.n % 3 === 0) fxStep(e, t); }); }
+    if (!calm) { scene.fx.forEach(e => { const k = e.dataset.fx; if (k === 'sway' || k === 'bob' || k === 'spin' || k === 'drift' || scene.n % 3 === 0) fxStep(e, t); }); }
   }
 
   /* ================= ПОРТРЕТЫ ================= */
