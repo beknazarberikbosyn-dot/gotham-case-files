@@ -774,6 +774,7 @@
       <path d="M${X(24)} ${Y(346)} L${X(58)} ${Y(342)} L${X(60)} ${Y(354)} L${X(26)} ${Y(360)}Z" fill="#3a3e46" stroke="${INK}" stroke-width="1.6"/>
       ${Art.put(Art.inner(Art.kumagai()), '0 0 240 290', x, y, w, w * 290 / 240)}</g>`;
   }
+  window.Art.tKumagaiStanding = kumagaiStanding;
   function garage(sol) {
     sol = sol || {};
     const pillar = (x, w, n) => `<rect x="${x}" y="0" width="${w}" height="470" fill="url(#t-pil)" stroke="${INK}" stroke-width="2.4"/><path d="M${x} 300 H${x + w}" stroke="#f2c522" stroke-width="10" stroke-dasharray="14 14"/><text x="${x + w / 2}" y="120" text-anchor="middle" font-family="Oswald, sans-serif" font-size="${w * 0.4}" fill="#2a2c34">${n}</text>`;
@@ -1014,18 +1015,23 @@
 
   /* ---------- план «Гранд-терминал»: вид сверху ---------- */
   function mukashiPlan() {
-    const col = i => 60 + i * 72;
-    return uniq(svg(`<defs><pattern id="t-ph" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0 V10" stroke="#c8302a" stroke-width="3"/></pattern></defs>
+    // нечётные лавки — верхний ряд, чётные — нижний, ряды сдвинуты на полмодуля; ворота Б справа
+    const W = 66, odd = k => 34 + (k - 1) / 2 * W, even = n => 34 + W * 0.55 + (n - 2) / 2 * W;
+    const cell = (x, y, n) => `<rect x="${x}" y="${y}" width="${W - 4}" height="66" fill="#fff" stroke="#2a2a2a" stroke-width="1.6"/><text x="${x + (W - 4) / 2}" y="${y + 40}" text-anchor="middle" font-family="Oswald, sans-serif" font-size="15" fill="#1a1a1a">№${n}</text>`;
+    let cells = '';
+    for (let k = 1; k <= 13; k += 2) cells += cell(odd(k), 60, k);
+    for (let n = 2; n <= 14; n += 2) cells += cell(even(n), 174, n);
+    // переход: косая полоса через №5–№9 сверху и №6–№10 снизу
+    const hx0 = odd(5) - 4, hx1 = odd(9) + W, lx0 = even(6) - 4, lx1 = even(10) + W;
+    return Art.tUniq(Art.svg(`<defs><pattern id="t-ph" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0 V10" stroke="#c8302a" stroke-width="3"/></pattern></defs>
       <rect width="600" height="320" fill="#e8e2d0"/><rect x="8" y="8" width="584" height="304" fill="none" stroke="#2a2a2a" stroke-width="2"/>
-      <text x="20" y="32" font-family="Oswald, sans-serif" font-size="15" fill="#1a1a1a">МУКАСИ-ГАЙ · ПРОЕКТ «ГРАНД-ТЕРМИНАЛ»</text>
-      ${Array.from({ length: 7 }, (_, i) => `<rect x="${col(i) - 30}" y="60" width="60" height="70" fill="#fff" stroke="#2a2a2a" stroke-width="1.6"/><text x="${col(i)}" y="100" text-anchor="middle" font-family="Oswald, sans-serif" font-size="16" fill="#1a1a1a">№${i * 2 + 1}</text>`).join('')}
-      <rect x="30" y="134" width="504" height="40" fill="#d8d0bc"/><text x="282" y="160" text-anchor="middle" font-family="Zen Kaku Gothic New, sans-serif" font-size="12" fill="#5a5040">проход</text>
-      ${Array.from({ length: 7 }, (_, i) => `<rect x="${col(i) - 30}" y="178" width="60" height="70" fill="#fff" stroke="#2a2a2a" stroke-width="1.6"/><text x="${col(i)}" y="218" text-anchor="middle" font-family="Oswald, sans-serif" font-size="16" fill="#1a1a1a">№${i * 2 + 2}</text>`).join('')}
-      <path d="M${col(2) - 34} 52 L${col(4) + 30} 52 L${col(4) + 36} 256 L${col(2) - 26} 256Z" fill="url(#t-ph)" opacity=".55" stroke="#c8302a" stroke-width="2.4"/>
-      <text x="${col(3) + 2}" y="270" text-anchor="middle" font-family="Oswald, sans-serif" font-size="12" fill="#c8302a">ПЕРЕХОД К ЛИНИИ 0</text>
-      <path d="M536 154 L580 154" stroke="#2a2a2a" stroke-width="3"/><text x="560" y="146" text-anchor="middle" font-family="Oswald, sans-serif" font-size="11" fill="#1a1a1a">ворота Б</text>
-      <g transform="rotate(-5 450 288)"><rect x="330" y="270" width="240" height="38" fill="none" stroke="#1d4a8a" stroke-width="2.4"/><text x="450" y="284" text-anchor="middle" font-family="Oswald, sans-serif" font-size="10" fill="#1d4a8a">СЕКРЕТНО · 3 ЭКЗ.</text><text x="450" y="299" text-anchor="middle" font-family="Zen Kaku Gothic New, sans-serif" font-size="8" fill="#1d4a8a">1 — С. Рюто · 2 — служба безопасности · 3 — служба пути</text></g>
-      <path d="M560 8 L592 8 L592 40 Q576 30 560 40Z" fill="#3a3a3a" opacity=".85"/><text x="576" y="26" text-anchor="middle" font-family="Oswald, sans-serif" font-size="8" fill="#e8e2d0">№ ✂</text>`, '0 0 600 320'));
+      <text x="20" y="34" font-family="Oswald, sans-serif" font-size="15" fill="#1a1a1a">МУКАСИ-ГАЙ · ПРОЕКТ «ГРАНД-ТЕРМИНАЛ»</text>
+      <rect x="28" y="130" width="${even(14) + W - 26}" height="40" fill="#d8d0bc"/><text x="300" y="155" text-anchor="middle" font-family="Zen Kaku Gothic New, sans-serif" font-size="12" fill="#5a5040">проход</text>
+      ${cells}
+      <path d="M${hx0} 52 L${hx1} 52 L${lx1} 248 L${lx0} 248Z" fill="url(#t-ph)" opacity=".55" stroke="#c8302a" stroke-width="2.4"/>
+      <text x="${(lx0 + lx1) / 2}" y="266" text-anchor="middle" font-family="Oswald, sans-serif" font-size="12" fill="#c8302a">ПЕРЕХОД К ЛИНИИ 0</text>
+      <path d="M${even(14) + W + 2} 150 L586 150" stroke="#2a2a2a" stroke-width="4"/><text x="${(even(14) + W + 586) / 2}" y="124" text-anchor="middle" font-family="Oswald, sans-serif" font-size="11" fill="#1a1a1a">ворота Б</text>
+      <g transform="rotate(-4 450 282)"><rect x="300" y="264" width="280" height="34" fill="none" stroke="#1d4a8a" stroke-width="2.4"/><text x="440" y="278" text-anchor="middle" font-family="Oswald, sans-serif" font-size="10" fill="#1d4a8a">СЕКРЕТНО · 3 ЭКЗ.</text><text x="440" y="292" text-anchor="middle" font-family="Zen Kaku Gothic New, sans-serif" font-size="8" fill="#1d4a8a">1 — С. Рюто · 2 — служба безопасности · 3 — служба пути</text></g>`, '0 0 600 320'));
   }
 
   Object.assign(window.Art, { tArcade: arcade, tMukashiPlan: mukashiPlan });
