@@ -296,7 +296,8 @@
     student(x, y, t) { const b = Math.round(Math.sin(t / 700)); P(x - 3, y - 10, 3, 10, '#14141a'); P(x + 1, y - 10, 3, 10, '#14141a'); P(x - 4, y - 1, 4, 1, '#050506'); P(x + 1, y - 1, 4, 1, '#050506');
       P(x - 5, y - 23 - b, 11, 13, '#1a1a22'); P(x - 1, y - 23 - b, 3, 2, '#e8ecf2'); P(x, y - 20 - b, 1, 9, '#c9a24a'); P(x + 2, y - 19 - b, 2, 2, '#f2b8c8');
       P(x - 3, y - 31 - b, 7, 8, '#e0b48e'); P(x - 2, y - 27 - b, 1, 1, '#111'); P(x + 2, y - 27 - b, 1, 1, '#111'); P(x - 2, y - 26 - b, 1, 1, '#e88a8a'); P(x - 4, y - 33 - b, 9, 3, '#1a1416'); P(x - 4, y - 31 - b, 2, 3, '#1a1416');
-      P(x + 6, y - 22 - b, 2, 8, '#1a1a22'); P(x + 7, y - 40, 1, 20, '#c9cdd2'); g_umb(x + 7, y - 41); },
+      P(x + 6, y - 22 - b, 2, 5, '#1a1a22'); P(x + 7, y - 26 - b, 2, 4, '#1a1a22'); P(x + 7, y - 28 - b, 2, 2, '#e0b48e');
+      P(x + 8, y - 44 - b, 1, 22, '#c9cdd2'); P(x + 7, y - 22 - b, 1, 2, '#2a2a30'); g_umb(x + 8, y - 45 - b); },
     // сапожник на ящике: кепка, фартук, щётка
     cobbler(x, y, t) { const s = Math.round(Math.sin(t / 240) * 2); P(x - 6, y - 8, 14, 8, '#6a4a2e'); P(x - 6, y - 8, 14, 1, '#8a6a4a');
       P(x - 4, y - 12, 4, 4, '#3a3a40'); P(x + 2, y - 12, 4, 4, '#3a3a40'); P(x - 5, y - 21, 10, 10, '#5a4a3a'); P(x - 3, y - 20, 6, 9, '#4a3020');
@@ -311,7 +312,7 @@
       P(x + 7, y - 22 - b, 2, 8, '#e8781e'); P(x + 7, y - 14 - b, 2, 2, '#6ae8a0'); }
   });
   // прозрачный зонт студента
-  function g_umb(x, y) { for (let k = -8; k <= 8; k++) { const h = Math.round(4 - Math.abs(k) * 0.4); K.ctx.globalAlpha = 0.55; P(x + k, y - h, 1, h + 1, '#cfe0f0'); K.ctx.globalAlpha = 1; } P(x - 9, y + 1, 19, 1, '#9ab0c8'); }
+  function g_umb(x, y) { const a0 = K.ctx.globalAlpha; for (let k = -8; k <= 8; k++) { const h = Math.round(4 - Math.abs(k) * 0.4); K.ctx.globalAlpha = a0 * 0.55; P(x + k, y - h, 1, h + 1, '#cfe0f0'); K.ctx.globalAlpha = a0; } P(x - 9, y + 1, 19, 1, '#9ab0c8'); }
 
   Walk.district('tetsumichi', {
     world: WORLD, sky, far, mid, street, fore,

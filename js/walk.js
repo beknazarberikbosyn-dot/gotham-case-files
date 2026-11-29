@@ -422,7 +422,7 @@
       else if (m.kind === 'talk') { P(mx - 3, my - 4, 7, 5, '#f2efe6'); P(mx - 1, my + 1, 2, 2, '#f2efe6'); P(mx - 2, my - 2, 1, 1, '#333'); P(mx, my - 2, 1, 1, '#333'); P(mx + 2, my - 2, 1, 1, '#333'); }
     });
     // прохожие
-    S.items.forEach(it => { if (it.kind === 'npc' && NPC[it.sprite] && !(it.hidden && it.hidden())) { C.save(); if (it.x < S.x) { C.translate(Math.round(it.x - cam) * 2, 0); C.scale(-1, 1); } NPC[it.sprite](Math.round(it.x - cam), GROUND, t); C.restore(); } });
+    S.items.forEach(it => { if (it.kind === 'npc' && NPC[it.sprite] && !(it.hidden && it.hidden())) { C.save(); const dx = Math.abs(it.x - S.x); if (dx < 18) C.globalAlpha = 0.25 + 0.75 * dx / 18; /* герои прошли сквозь прохожего: он блекнет, чтобы зонт или флажок не «торчали» из головы */ if (it.x < S.x) { C.translate(Math.round(it.x - cam) * 2, 0); C.scale(-1, 1); } NPC[it.sprite](Math.round(it.x - cam), GROUND, t); C.restore(); } });
     // герои
     const sanFirst = S.dir < 0 ? S.sx < S.x : S.sx > S.x;
     if (sanFirst) drawSan(S.x - cam, GROUND, S.dir, S.ph, !!vx);

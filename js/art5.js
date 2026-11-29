@@ -385,16 +385,18 @@
       <path d="M78 124 L162 124 L162 132 L78 132Z" fill="#2a3a5a" stroke="${INK}" stroke-width="2"/>
       <path d="M74 130 L166 130 L174 142 Q120 134 66 142Z" fill="#1a2238" stroke="${INK}" stroke-width="2.5"/>
       <path d="M112 104 L120 98 L128 104 L126 116 L114 116Z" fill="#a8946a" stroke="${INK}" stroke-width="1.5"/><path d="M116 108 H124" stroke="#6a5a3a" stroke-width="1.4"/>
-      <!-- латунный керосиновый фонарь, держит низко -->
-      <ellipse cx="64" cy="278" rx="50" ry="40" fill="url(#t-hl)"/>
-      <g transform="translate(64 256)">
-        <path d="M-10 -26 Q0 -40 10 -26" stroke="#8a6a2a" stroke-width="3" fill="none"/>
-        <path d="M-14 -24 L14 -24 L12 -18 L-12 -18Z" fill="#c9a24a" stroke="${INK}" stroke-width="2"/>
-        <path d="M-12 -18 L12 -18 L14 18 L-14 18Z" fill="#e8402c" stroke="${INK}" stroke-width="2"/><path d="M-6 -16 L-7 16" stroke="#ffb0a0" stroke-width="2.4" opacity=".7"/>
-        <path d="M-12 -18 L-14 18M12 -18 L14 18M0 -18 V18" stroke="#8a6a2a" stroke-width="2.4"/>
-        <path d="M-16 18 L16 18 L14 26 L-14 26Z" fill="#c9a24a" stroke="${INK}" stroke-width="2"/></g>
-      <!-- рука в белой нитяной перчатке -->
-      <path d="M50 230 Q44 220 52 214 L78 214 Q86 220 80 230Z" fill="#f2f0ea" stroke="${INK}" stroke-width="2.2"/><path d="M56 216 V226M64 216 V228M72 216 V226" stroke="#c9c6be" stroke-width="1.4"/>`));
+      <!-- рука в белой нитяной перчатке держит дужку латунного фонаря; фонарь висит под кулаком -->
+      <ellipse cx="70" cy="278" rx="56" ry="40" fill="url(#t-hl)"/>
+      <path d="M4 300 Q20 270 52 246 L68 262 Q42 280 32 300Z" fill="#6a7a98" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M44 252 L62 238 L72 252 L56 266Z" fill="#5a6a88" stroke="${INK}" stroke-width="2"/>
+      <path d="M62 236 Q70 220 80 238" stroke="#8a6a2a" stroke-width="3" fill="none"/>
+      <g transform="translate(71 262)">
+        <path d="M-12 -24 L12 -24 L10 -19 L-10 -19Z" fill="#c9a24a" stroke="${INK}" stroke-width="2"/>
+        <path d="M-10 -19 L10 -19 L12 14 L-12 14Z" fill="#e8402c" stroke="${INK}" stroke-width="2"/><path d="M-5 -17 L-6 12" stroke="#ffb0a0" stroke-width="2.2" opacity=".7"/>
+        <path d="M-10 -19 L-12 14M10 -19 L12 14M0 -19 V14" stroke="#8a6a2a" stroke-width="2"/>
+        <path d="M-14 14 L14 14 L12 22 L-12 22Z" fill="#c9a24a" stroke="${INK}" stroke-width="2"/></g>
+      <path d="M58 226 Q56 214 66 212 L82 214 Q90 218 86 228 Q80 236 66 236 Q58 234 58 226Z" fill="#f2f0ea" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M64 216 Q70 222 64 230M72 214 Q78 222 72 232M80 216 Q85 222 80 230" stroke="#c9c6be" stroke-width="1.4" fill="none"/>`));
   }
 
   /* ---------- Тиё Мацуока: соба-лавка №8 ---------- */
@@ -435,11 +437,13 @@
   function haru() {
     const cx = 120, top = 70, w = 80, h = 112;
     return uniq(svg(`<defs><radialGradient id="t-hr" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#f0caa8"/><stop offset=".7" stop-color="#d4a682"/><stop offset="1" stop-color="#a87a5a"/></radialGradient></defs>
-      <!-- прозрачный зонт -->
-      <path d="M-10 70 Q120 -30 250 70 Q120 40 -10 70Z" fill="#cfe0f0" opacity=".32" stroke="#9ab0c8" stroke-width="2"/>
-      ${[30, 70, 120, 170, 210].map(x => `<path d="M120 10 Q${x} 30 ${x} 58" stroke="#9ab0c8" stroke-width="1.2" fill="none" opacity=".6"/>`).join('')}
-      <path d="M120 8 V240" stroke="#c9cdd2" stroke-width="3"/>
-      ${Art.rainLines(0, 60, 240, 240, 26, '#b9c8ff', 3)}
+      <!-- прозрачный зонт: купол над головой, трость сбоку от головы, держит правой рукой -->
+      ${Art.rainLines(0, 70, 240, 230, 22, '#b9c8ff', 3)}
+      <g transform="rotate(-9 184 6)">
+        <path d="M10 62 Q184 -52 358 62 Q184 30 10 62Z" fill="#dfe8f0" opacity=".38" stroke="#8aa0b8" stroke-width="2"/>
+        <path d="M10 62 Q32 70 54 58 Q76 68 98 54 Q120 64 142 50 Q164 60 184 46" stroke="#8aa0b8" stroke-width="1.6" fill="none"/>
+        ${[22, 64, 106, 146].map(x => `<path d="M184 4 Q${(184 + x) / 2} ${8 + (184 - x) * 0.06} ${x} ${60 - (184 - x) * 0.02 - (x > 140 ? 6 : 0)}" stroke="#8aa0b8" stroke-width="1.2" fill="none" opacity=".75"/>`).join('')}
+        <path d="M184 -2 V8" stroke="#5a5e66" stroke-width="4" stroke-linecap="round"/></g>
       <!-- чёрный гакуран, ворот расстёгнут -->
       <path d="M8 300 L20 244 Q38 216 88 208 L120 222 L152 208 Q202 216 220 244 L232 300Z" fill="#14141a" stroke="${INK}" stroke-width="3"/>
       <path d="M8 300 L20 244 Q30 228 50 218 L44 300Z" fill="#3a3a46" opacity=".5"/>
@@ -459,7 +463,13 @@
       <!-- мокрые чёрные волосы -->
       <path d="M78 134 C70 88 92 62 122 62 C154 62 170 90 162 134 L156 112 L152 124 L146 100 L138 118 L132 96 L122 116 L112 96 L104 118 L96 100 L90 124 Z" fill="#14121a" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
       <path d="M96 76 Q110 68 126 70M140 78 Q150 88 154 104" stroke="#4a4a62" stroke-width="2" fill="none"/>
-      <path d="M150 104 l2 8M98 110 l-2 8" stroke="#9fd7ff" stroke-width="2" stroke-linecap="round"/>`));
+      <path d="M150 104 l2 8M98 110 l-2 8" stroke="#9fd7ff" stroke-width="2" stroke-linecap="round"/>
+      <!-- трость зонта идёт вдоль правого плеча к кулаку, мимо головы -->
+      <path d="M184 6 L186 262" stroke="#c9cdd2" stroke-width="3.4"/><path d="M182 6 L184 262" stroke="#ffffff" stroke-width="1" opacity=".6"/>
+      <path d="M186 268 Q187 290 176 292 Q166 292 166 282" stroke="#2a2a30" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M236 300 Q226 276 206 262 L190 276 Q206 288 210 300Z" fill="#1c1c24" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M200 252 Q210 248 212 258 L210 272 Q200 280 188 276 Q176 270 176 260 Q178 250 190 248Z" fill="#d4a682" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M180 256 Q186 254 194 256M180 263 Q186 261 194 264M182 270 Q188 269 194 271" stroke="#9a6a4a" stroke-width="1.3" fill="none"/>`));
   }
 
   /* ---------- Гото: сапожник ---------- */
@@ -511,9 +521,16 @@
       <path d="M76 104 Q80 64 120 62 Q160 64 164 104Z" fill="#1d2a4e" stroke="${INK}" stroke-width="3"/><path d="M78 96 L162 96" stroke="#c8302a" stroke-width="4"/>
       <path d="M72 104 L168 104 L176 116 Q120 108 64 116Z" fill="#0e1428" stroke="${INK}" stroke-width="2.5"/>
       <path d="M110 70 L120 64 L130 70 L128 84 L112 84Z" fill="#d9b44a" stroke="${INK}" stroke-width="1.5"/>
-      <!-- мегафон и белая перчатка -->
-      <g transform="translate(58 256) rotate(-18)"><path d="M-6 -12 L30 -26 L30 26 L-6 12Z" fill="#f2f2f2" stroke="${INK}" stroke-width="2.4"/><path d="M30 -26 L34 -28 L34 28 L30 26Z" fill="#c8302a" stroke="${INK}" stroke-width="2"/><rect x="-18" y="-8" width="14" height="16" fill="#e8e8e8" stroke="${INK}" stroke-width="2"/>
-        <path d="M-10 8 L-12 30" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="M-10 8 L-12 30" stroke="#fbfbf8" stroke-width="7" stroke-linecap="round"/></g>`));
+      <!-- мегафон опущен к бедру: рука в белой перчатке держит пистолетную рукоять -->
+      <path d="M2 300 Q14 280 44 266 L60 282 Q34 290 26 300Z" fill="#1d2a4e" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>
+      <g transform="translate(78 250) rotate(14)">
+        <path d="M-4 -8 L-58 -24 L-58 24 L-4 8Z" fill="#f2f2f2" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M-52 -22 L-52 22" stroke="#d8d8d8" stroke-width="2"/>
+        <ellipse cx="-60" cy="0" rx="6" ry="25" fill="#c8302a" stroke="${INK}" stroke-width="2"/><ellipse cx="-61" cy="0" rx="3" ry="19" fill="#5a1410"/>
+        <rect x="-4" y="-9" width="16" height="18" rx="4" fill="#e0e0e0" stroke="${INK}" stroke-width="2"/>
+        <path d="M-14 8 L-10 30 L-2 30 L-4 8Z" fill="#2a2a30" stroke="${INK}" stroke-width="1.8"/></g>
+      <path d="M50 270 Q50 258 60 256 L76 258 Q84 262 82 274 Q78 286 64 286 Q52 284 50 270Z" fill="#fbfbf8" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M58 262 Q64 266 60 274M66 260 Q72 266 68 276M74 262 Q79 268 75 276" stroke="#c9c6be" stroke-width="1.3" fill="none"/>`));
   }
 
   /* ---------- Фонарщик: шинель дежурного 1950-х, светящаяся маска, цепь, красный фонарь ---------- */
@@ -1201,8 +1218,8 @@
       <path d="M0 370 H960 V540 H0Z" fill="${dawn ? '#6a6070' : '#1a1c24'}"/><path d="M0 370 H960" stroke="${dawn ? '#9a90a0' : '#5a6070'}" stroke-width="3"/>
       ${dawn ? Array.from({ length: 7 }, () => `<ellipse cx="${(r() * 960).toFixed(0)}" cy="${(400 + r() * 120).toFixed(0)}" rx="${(30 + r() * 60).toFixed(0)}" ry="${(4 + r() * 6).toFixed(0)}" fill="#f6c8c0" opacity=".55"/>`).join('') : ''}
       <!-- лестница в Мукаси-гай -->
-      <path d="M90 370 L230 370 L214 330 L106 330Z" fill="#22263a" stroke="${INK}" stroke-width="2"/><rect x="96" y="300" width="128" height="26" fill="#e9dcb0" stroke="${INK}" stroke-width="2"/><text x="160" y="318" text-anchor="middle" font-family="Oswald, sans-serif" font-size="13" fill="#2a1a0e">МУКАСИ-ГАЙ · 1952</text>
-      ${Array.from({ length: 5 }, (_, i) => `<path d="M${112 + i * 2} ${336 + i * 7} H${208 - i * 2}" stroke="#3a3f52" stroke-width="3"/>`).join('')}
+      <g transform="translate(300 0)"><path d="M90 370 L230 370 L214 330 L106 330Z" fill="#22263a" stroke="${INK}" stroke-width="2"/><rect x="96" y="300" width="128" height="26" fill="#e9dcb0" stroke="${INK}" stroke-width="2"/><text x="160" y="318" text-anchor="middle" font-family="Oswald, sans-serif" font-size="13" fill="#2a1a0e">МУКАСИ-ГАЙ · 1952</text>
+      ${Array.from({ length: 5 }, (_, i) => `<path d="M${112 + i * 2} ${336 + i * 7} H${208 - i * 2}" stroke="#3a3f52" stroke-width="3"/>`).join('')}</g>
       ${dawn ? '' : [[760, 404, '#f2c522'], [600, 420, '#e9e9ee']].map(([x, y, c]) => `<g transform="translate(${x} ${y})"><path d="M0 30 L10 10 Q20 0 40 0 L80 0 Q96 0 104 10 L118 30Z" fill="${c}" stroke="${INK}" stroke-width="2.5"/><rect x="-6" y="28" width="130" height="22" rx="3" fill="${c}" stroke="${INK}" stroke-width="2.5"/><path d="M22 10 L36 2 H58 V22 H18Z M64 2 H82 L98 22 H64Z" fill="#1c2a44"/></g>`).join('')}
       ${dawn ? '' : [[300, 380, '#c8302a'], [380, 392, '#2a4a8a'], [460, 384, '#e8e2d0'], [880, 390, '#3a3a40']].map(([x, y, c]) => umb(x, y, c)).join('')}
       ${dawn ? '' : rain(0, 0, 960, 540, 140, '#b9c8ff', 47)}`;
