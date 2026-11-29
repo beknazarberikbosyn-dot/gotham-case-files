@@ -22,6 +22,7 @@
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
   const fx = n => (Math.round(n * 10) / 10).toString();
+  const f4 = n => (Math.round(n * 10000) / 10000).toString();
 
   /* ---------- камера ---------- */
   // o: { eye:[x,y,z], pitch (градусы, + вниз), yaw (градусы, + вправо), f, cx, cy, light:[x,y,z] (откуда свет) }
@@ -170,21 +171,25 @@
   function texture(cam, pts, tex, scale) {
     const d = d3(cam, pts); if (!d) return '';
     // сильно сокращённая грань: делим на ячейки, чтобы рисунок шёл по перспективе, а не наискось
-    if (pts.length === 4 && pts.every(p => cam.depth(p) > 0.2)) {
+    const behind = pts.length === 4 && !pts.every(p => cam.depth(p) > 0.2);
+    if (pts.length === 4) {
       const S = pts.map(cam.P), L = (a, b) => Math.hypot(S[a][0] - S[b][0], S[a][1] - S[b][1]) + 0.01;
-      const nu = Math.min(6, Math.max(1, Math.ceil(Math.abs(Math.log(L(0, 3) / L(1, 2))) * 8)));
-      const nv = Math.min(6, Math.max(1, Math.ceil(Math.abs(Math.log(L(0, 1) / L(3, 2))) * 8)));
+      // грань уходит за спину зрителя: режем на мелкие ячейки и рисуем только те, что перед камерой
+      const nu = behind ? 10 : Math.min(6, Math.max(1, Math.ceil(Math.abs(Math.log(L(0, 3) / L(1, 2))) * 8)));
+      const nv = behind ? 10 : Math.min(6, Math.max(1, Math.ceil(Math.abs(Math.log(L(0, 1) / L(3, 2))) * 8)));
       if (nu > 1 || nv > 1) {
         const [su, sv] = scale || [1, 1];
         const Q = (u, v) => [0, 1, 2].map(k => pts[0][k] * (1 - u) * (1 - v) + pts[1][k] * u * (1 - v) + pts[2][k] * u * v + pts[3][k] * (1 - u) * v);
         let out = '';
         for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
           const u0 = i / nu, u1 = (i + 1) / nu, v0 = j / nv, v1 = (j + 1) / nv;
-          const c = [Q(u0, v0), Q(u1, v0), Q(u1, v1), Q(u0, v1)], A = cam.P(c[0]), B = cam.P(c[1]), D = cam.P(c[3]);
+          const c = [Q(u0, v0), Q(u1, v0), Q(u1, v1), Q(u0, v1)];
+          if (behind && !c.every(p => cam.depth(p) > 0.25)) continue;
+          const A = cam.P(c[0]), B = cam.P(c[1]), D = cam.P(c[3]);
           // экранная точка = A + (B-A)·(px/(100su) - u0)·nu + (D-A)·(py/(100sv) - v0)·nv
           const bx = (B[0] - A[0]) * nu, by = (B[1] - A[1]) * nu, dx = (D[0] - A[0]) * nv, dy = (D[1] - A[1]) * nv;
           const id = uid('t');
-          const mm = `matrix(${fx(bx / su / 100)} ${fx(by / su / 100)} ${fx(dx / sv / 100)} ${fx(dy / sv / 100)} ${fx(A[0] - bx * u0 - dx * v0)} ${fx(A[1] - by * u0 - dy * v0)})`;
+          const mm = `matrix(${f4(bx / su / 100)} ${f4(by / su / 100)} ${f4(dx / sv / 100)} ${f4(dy / sv / 100)} ${f4(A[0] - bx * u0 - dx * v0)} ${f4(A[1] - by * u0 - dy * v0)})`;
           out += `<defs><pattern id="${id}" href="#${tex}" patternTransform="${mm}"/></defs><path d="${d3(cam, c)}" fill="url(#${id})" pointer-events="none"/>`;
         }
         return out;
@@ -192,8 +197,8 @@
     }
     const A = cam.P(pts[0]), B = cam.P(pts[1]), D = cam.P(pts[3] || pts[2]);
     const [su, sv] = scale || [1, 1], id = uid('t');
-    const m = affine(A, B, D).replace('matrix(', '').replace(')', '').split(' ').map(Number);
-    const mm = `matrix(${fx(m[0] / su / 100)} ${fx(m[1] / su / 100)} ${fx(m[2] / sv / 100)} ${fx(m[3] / sv / 100)} ${fx(m[4])} ${fx(m[5])})`;
+    const m = [B[0] - A[0], B[1] - A[1], D[0] - A[0], D[1] - A[1], A[0], A[1]];
+    const mm = `matrix(${f4(m[0] / su / 100)} ${f4(m[1] / su / 100)} ${f4(m[2] / sv / 100)} ${f4(m[3] / sv / 100)} ${f4(m[4])} ${f4(m[5])})`;
     return `<defs><pattern id="${id}" href="#${tex}" patternTransform="${mm}"/></defs><path d="${d}" fill="url(#${id})" pointer-events="none"/>`;
   }
 
@@ -210,8 +215,9 @@
     const pad = (o.pad != null ? o.pad : 0.08) * W, padY = (o.padY != null ? o.padY : 0.12) * H;
     const fs = Math.min((o.size || 0.62) * (H - padY * 2) / lines.length, o.max || 999) * (lines.length > 1 ? 1.15 : 1);
     const k = o.wide || 0.56; // средняя ширина глифа в долях кегля
-    const m = `matrix(${fx((B[0] - A[0]) / W)} ${fx((B[1] - A[1]) / W)} ${fx((D[0] - A[0]) / H)} ${fx((D[1] - A[1]) / H)} ${fx(A[0])} ${fx(A[1])})`;
-    const anchor = o.align === 'left' ? 'start' : o.align === 'right' ? 'end' : 'middle', tx = o.align === 'left' ? pad : o.align === 'right' ? W - pad : W / 2;
+    const m = `matrix(${f4((B[0] - A[0]) / W)} ${f4((B[1] - A[1]) / W)} ${f4((D[0] - A[0]) / H)} ${f4((D[1] - A[1]) / H)} ${f4(A[0])} ${f4(A[1])})`;
+    const al = o.align === 'start' ? 'left' : o.align === 'end' ? 'right' : o.align;
+    const anchor = al === 'left' ? 'start' : al === 'right' ? 'end' : 'middle', tx = al === 'left' ? pad : al === 'right' ? W - pad : W / 2;
     const lh = (H - padY * 2) / lines.length;
     return `<g transform="${m}">${lines.map((t, i) => {
       const est = t.length * fs * k + (o.ls || 0) * t.length, avail = W - pad * 2;
@@ -272,10 +278,11 @@
   }
   // плоская картинка на 3D-плоскости (постер, фото, схема): q3 — ЛВ, ПВ, ЛН; art — svg со своим viewBox
   function onPlane(cam, q3, art) {
-    const vb = (/viewBox="([^"]+)"/.exec(art) || [0, '0 0 100 100'])[1].split(/\s+/).map(Number);
+    const vbs = (/viewBox="([^"]+)"/.exec(art) || [0, '0 0 100 100'])[1], vb = vbs.split(/\s+/).map(Number);
     const A = cam.P(q3[0]), B = cam.P(q3[1]), D = cam.P(q3[2]);
-    const m = `matrix(${fx((B[0] - A[0]) / vb[2])} ${fx((B[1] - A[1]) / vb[2])} ${fx((D[0] - A[0]) / vb[3])} ${fx((D[1] - A[1]) / vb[3])} ${fx(A[0] - vb[0] * (B[0] - A[0]) / vb[2])} ${fx(A[1] - vb[1] * (D[1] - A[1]) / vb[3])})`;
-    return `<g transform="${m}">${art.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</g>`;
+    // единичный квадрат картинки → три точки плоскости; вложенный svg обрезает всё, что вылезает за рамку
+    const m = `matrix(${f4((B[0] - A[0]) / vb[2])} ${f4((B[1] - A[1]) / vb[2])} ${f4((D[0] - A[0]) / vb[3])} ${f4((D[1] - A[1]) / vb[3])} ${f4(A[0])} ${f4(A[1])})`;
+    return `<g transform="${m}"><svg width="${vb[2]}" height="${vb[3]}" viewBox="${vbs}" overflow="hidden">${art.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</svg></g>`;
   }
   // перспективная сетка на плоскости (плитка пола, кафель стен): o — origin, u, v — векторы, nu×nv клеток
   function grid(cam, o, u, v, nu, nv, col, sw) {

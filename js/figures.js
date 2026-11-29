@@ -101,5 +101,44 @@
     return svg(s, '0 0 240 620');
   }
 
-  Object.assign(window.Art, { sanFull, lanternFull });
+  /* ---------- Тэрада, сторож стройки: портрет сверху, ниже куртка с жилетом, брюки, ботинки ---------- */
+  // виден целиком; голова и плечи — из портрета, чтобы лицо совпадало с диалогами
+  function teradaFull(o) {
+    o = o || {};
+    const skin = '#dcae86';
+    let s = `<ellipse cx="120" cy="552" rx="96" ry="9" fill="#000" opacity=".4"/>`;
+    // брюки и ботинки
+    s += seg(94, 360, 88, 528, 58, 42, 3, '#26324a', '#141c2c', '#3a4a6a', 2.4) + seg(146, 360, 152, 528, 58, 42, 3, '#222c42', '#121a28', null, 2.4);
+    s += `<path d="M90 380 L86 524M150 380 L154 524" stroke="#3a4a6a" stroke-width="1.4"/>`;
+    s += shoe(84, 546, -1, '#1a1410', '#3a2a1a', 50) + shoe(156, 546, 1, '#16120e', '#3a2a1a', 50);
+    // куртка до бёдер: продолжение портрета, жилет со светоотражающей полосой
+    s += `<path d="M6 290 L234 290 Q226 330 222 372 L18 372 Q14 330 6 290Z" fill="#26324a" stroke="${INK}" stroke-width="2.6"/>
+      <path d="M34 290 L44 370 L104 370 L104 290ZM206 290 L196 370 L136 370 L136 290Z" fill="#d7ef3c" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M40 336 L104 336M200 336 L136 336" stroke="#e6e9ee" stroke-width="7"/><path d="M40 336 L104 336M200 336 L136 336" stroke="#a8acb3" stroke-width="1"/>
+      <path d="M104 290 V370M136 290 V370" stroke="${INK}" stroke-width="1.6"/><path d="M120 290 V372" stroke="#141c2c" stroke-width="2"/>`;
+    // руки вдоль тела: рукава куртки, кисти
+    s += seg(18, 236, 8, 330, 44, 36, 3, '#2e3a54', '#1a2234', '#3e4e6e', 2.4) + seg(8, 330, 18, 392, 36, 30, 2, '#2e3a54', '#1a2234', null, 2.4) + fist(20, 404, skin, 1.5);
+    s += seg(222, 236, 232, 330, 44, 36, 3, '#26324a', '#141c2c', null, 2.4) + seg(232, 330, 222, 392, 36, 30, 2, '#26324a', '#141c2c', null, 2.4) + fist(220, 404, skin, 1.5);
+    s += Art.inner(Art.terada()).replace(/<rect[^>]*fill="url\(#g-ht\)"[^>]*\/>/g, '');
+    return svg(s, '0 0 240 560');
+  }
+
+  /* ---------- любой портрет в полный рост: голова и плечи из портрета, ниже куртка, руки, брюки, обувь ---------- */
+  // o: { jacket, jacketD, pants, pantsD, shoe, skin, apron }
+  function standing(portrait, o) {
+    o = o || {};
+    const J = o.jacket || '#5a5e68', JD = o.jacketD || '#3a3e46', Pn = o.pants || '#2a2c34', PD = o.pantsD || '#16181e', skin = o.skin || '#dcae86';
+    let s = `<ellipse cx="120" cy="552" rx="90" ry="9" fill="#000" opacity=".4"/>`;
+    s += seg(94, 360, 90, 528, 56, 40, 3, Pn, PD, null, 2.4) + seg(146, 360, 150, 528, 56, 40, 3, Pn, PD, null, 2.4);
+    s += shoe(86, 546, -1, o.shoe || '#141416', '#3a3a3a', 48) + shoe(154, 546, 1, o.shoe || '#101012', '#3a3a3a', 48);
+    s += `<path d="M6 290 L234 290 Q226 330 222 376 L18 376 Q14 330 6 290Z" fill="${J}" stroke="${INK}" stroke-width="2.6"/><path d="M160 290 Q214 320 222 376 L170 376Z" fill="${JD}" opacity=".5"/>`;
+    if (o.apron) s += `<path d="M64 300 L176 300 L184 470 Q120 480 56 470Z" fill="${o.apron}" stroke="${INK}" stroke-width="2.2"/><path d="M60 300 Q120 292 180 300" stroke="#c9c9c0" stroke-width="3" fill="none"/>`;
+    else s += `<path d="M120 290 V376" stroke="${JD}" stroke-width="2"/>`;
+    s += seg(18, 236, 8, 330, 44, 36, 3, J, JD, null, 2.4) + seg(8, 330, 18, 392, 36, 30, 2, J, JD, null, 2.4) + fist(20, 404, skin, 1.5);
+    s += seg(222, 236, 232, 330, 44, 36, 3, J, JD, null, 2.4) + seg(232, 330, 222, 392, 36, 30, 2, J, JD, null, 2.4) + fist(220, 404, skin, 1.5);
+    s += Art.inner(portrait).replace(/<rect[^>]*fill="url\(#g-ht\)"[^>]*\/>/g, '');
+    return svg(s, '0 0 240 560');
+  }
+
+  Object.assign(window.Art, { sanFull, lanternFull, teradaFull, standing });
 })();
