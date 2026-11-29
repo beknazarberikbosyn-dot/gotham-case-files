@@ -77,6 +77,7 @@
     box.classList.toggle('narr', who === 'narr');
     box.classList.toggle('right', who !== 'spectre' && who !== 'narr' && who !== 'san');
     $('dlgFace').innerHTML = who === 'narr' ? '' : face(who, mood || (who === 'san' ? 'annoyed' : undefined));
+    if (window.Live) { Live.face($('dlgFace').querySelector('svg'), who, { talk: () => !!$('dlgText')._t }); Live.say(who === 'narr' ? null : who, $('dlgText')); }
     $('dlgName').textContent = nameOf(who);
     type($('dlgText'), text, 13);
     $('dlgNext').textContent = dlg.i === dlg.lines.length - 1 ? '■' : '▼';
@@ -98,6 +99,7 @@
   function tip(text, tag, act) {
     const b = $('tip');
     $('tipFace').innerHTML = $('tipFace').innerHTML || face('spectre');
+    if (window.Live) Live.face($('tipFace').querySelector('svg'), 'spectre');
     $('tipTag').textContent = tag || 'ВЕЛИКИЙ СПЕКТР';
     const a = $('tipAct'); a.hidden = !act; if (act) { a.textContent = act.label; a.onclick = act.fn; }
     b.hidden = false; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
@@ -116,6 +118,7 @@
       $('storyArt').innerHTML = Art.page(p) + (p.title ? `<h1 class="story-title">${p.title}</h1>` : '');
       $('storyCap').textContent = p.cap || '';
       type($('storyText'), p.text, 13);
+      if (window.Live) Live.page($('storyArt'), p, $('storyText'));
       $('storyNext').textContent = i === pages.length - 1 ? (lastLabel || 'ДАЛЬШЕ →') : 'ДАЛЬШЕ →';
       box.scrollTop = 0;
     }
@@ -199,6 +202,7 @@
     $('scene').innerHTML = Art[sc.art](st.solved) + sc.clues.map(c =>
       `<button class="hot${st.solved[c.id] ? ' solved' : ''}${c.needs && !st.solved[c.needs] ? ' later' : ''}" data-id="${c.id}" aria-label="${c.name}" style="left:${c.hot.x}%;top:${c.hot.y}%;width:${c.hot.w}%;height:${c.hot.h}%"><span class="hot-label">${c.name}</span></button>`).join('') +
       (sc.lore || []).map(l => `<button class="hot lore${st.lore[l.id] ? ' seen' : ''}" data-lore="${l.id}" aria-label="Деталь: ${l.name}" style="left:${l.hot.x}%;top:${l.hot.y}%;width:${l.hot.w}%;height:${l.hot.h}%"><span class="hot-label">${l.name}</span></button>`).join('');
+    if (window.Live) Live.mountScene($('scene'), sc.art, st.solved);
     $('scene').querySelectorAll('.hot[data-id]').forEach(b => b.onclick = () => openClue(sc.clues.find(c => c.id === b.dataset.id)));
     $('scene').querySelectorAll('.hot[data-lore]').forEach(b => b.onclick = () => openLore(sc.lore.find(l => l.id === b.dataset.lore), b));
     const done = sc.clues.filter(c => st.solved[c.id]).length;
@@ -390,6 +394,7 @@
       const render = () => {
         const R = v.rounds[r];
         now.innerHTML = `<p class="i-line">${R.line}</p>`;
+        if (window.Live) { const fs = box.querySelector('.i-face svg'); Live.face(fs, v.portrait || 'ken'); Live.faceTalk(fs, Math.min(5, 0.9 + R.line.length / 26)); }
         step.textContent = `${v.stepWord || 'Ложь'} ${r + 1} из ${v.rounds.length}`;
         opts.replaceChildren(...R.options.map((o, i) => btn('opt', o, () => {
           if (R.answer.includes(i)) {
@@ -820,6 +825,7 @@
     $('resDetail').textContent = `СЛОЖНОСТЬ: ${DIFFS[easiest].name}${Object.keys(st.diffs).length > 1 ? ' (менялась)' : ''} · С ПОДСКАЗКОЙ: ${h} ИЗ ${TOTAL}`;
     $('resQuote').textContent = info[1];
     $('resFace').innerHTML = face('spectre');
+    if (window.Live) Live.face($('resFace').querySelector('svg'), 'spectre');
     let n = 0;
     const t = setInterval(() => { n = Math.min(pts, n + 5); $('resNum').textContent = n; if (n >= pts) clearInterval(t); }, 40);
     const best = store.get('best_' + C.id);
@@ -992,6 +998,7 @@
   function init() {
     applySettings(); initSettings(); initSaves(); renderMenu();
     $('titleArt').innerHTML = Art.page({ bg: 'city', left: 'spectre', right: 'san', rightMood: 'annoyed', layout: 'title' });
+    if (window.Live) Live.page($('titleArt'), {}, null);
     const unlock = () => { if (window.Sound) { Sound.unlock(); applySettings(); } };
     document.addEventListener('pointerdown', unlock, { capture: true });
     document.addEventListener('keydown', unlock, { capture: true });

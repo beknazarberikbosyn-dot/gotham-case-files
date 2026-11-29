@@ -449,15 +449,15 @@
 
   // страница истории: фон + портреты слева/справа
   function page(p) {
-    const put = (key, mood, x, flip, k, y) => {
+    const put = (key, mood, x, flip, k, y, side) => {
       if (!key || !Art[key]) return '';
       k = k || 1;
       const inner = Art[key]({ mood }).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
       const w = 330 * k, h = 412 * k;
-      return `<g transform="translate(${x} ${y != null ? y : 540 - h + 22})${flip ? ` translate(${w} 0) scale(-1 1)` : ''}"><svg width="${w}" height="${h}" viewBox="0 0 240 300">${inner}</svg></g>`;
+      return `<g transform="translate(${x} ${y != null ? y : 540 - h + 22})${flip ? ` translate(${w} 0) scale(-1 1)` : ''}"><svg class="pt" data-who="${key}" data-side="${side}" width="${w}" height="${h}" viewBox="0 0 240 300">${inner}</svg></g>`;
     };
     const t = p.layout === 'title';
-    return uniq(svg(`${(BG[p.bg] || BG.city)()}${put(p.left, p.leftMood, t ? 300 : 40, false, t ? 1.22 : 1)}${put(p.right, p.rightMood, t ? 640 : 590, true, t ? 0.98 : 1)}<rect width="960" height="540" fill="url(#g-grain)" opacity=".16"/>`, VB, 'story-svg').replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" '));
+    return uniq(svg(`${(BG[p.bg] || BG.city)()}${put(p.left, p.leftMood, t ? 300 : 40, false, t ? 1.22 : 1, null, 'left')}${put(p.right, p.rightMood, t ? 640 : 590, true, t ? 0.98 : 1, null, 'right')}<rect width="960" height="540" fill="url(#g-grain)" opacity=".16"/>`, VB, 'story-svg').replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" '));
   }
 
   Object.assign(window.Art, { kitchen, fishshop, diner, harbor, box, page, BG, rainLines, marker });

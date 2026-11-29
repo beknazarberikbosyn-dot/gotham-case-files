@@ -85,12 +85,16 @@
       for (let k = -2; k <= 2; k += 2) { const c = [x + ux * L * k / 3, cy + uy * L * k / 3]; s += K.face(C, [[c[0] - ux * 0.09 - nx * w, c[1] - uy * 0.09 - ny * w, zz - 0.003], [c[0] + ux * 0.09 - nx * w, c[1] + uy * 0.09 - ny * w, zz - 0.003], [c[0] + ux * 0.09 + nx * w, c[1] + uy * 0.09 + ny * w, zz - 0.003], [c[0] - ux * 0.09 + nx * w, c[1] - uy * 0.09 + ny * w, zz - 0.003]], '#1a1a1a', { n: [0, 0, -1], sw: 0, two: true }); }
     });
     // перекладина с двумя фонарями и козырьками
+    const lamps = [];
     s += K.box(C, [x - 0.55, 2.42, z - 0.08], [1.1, 0.1, 0.1], { c: '#1a1a1a', sw: 1 });
     [-0.42, 0.42].forEach(dx => {
       s += K.tube(C, [x + dx, 2.47, z - 0.1], [x + dx, 2.47, z - 0.26], 0.16, '#141414', { n: 18, capFill: '#3a0c0a', sw: 1.2 });
       const c = C.P([x + dx, 2.47, z - 0.262]), rr = C.px([x + dx, 2.47, z], 0.1);
       s += `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${rr.toFixed(1)}" fill="#5a1410" stroke="#000" stroke-width=".8"/><circle cx="${(c[0] - rr * 0.3).toFixed(1)}" cy="${(c[1] - rr * 0.3).toFixed(1)}" r="${(rr * 0.25).toFixed(1)}" fill="#c87a70" opacity=".6"/>`;
+      lamps.push([c, rr]);
     });
+    // раз в полминуты где-то вдалеке проходит поезд: фонари мигают попеременно
+    s += Live.FX.blink(lamps.map(([c, rr], i) => Live.FX.blink(`<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${rr.toFixed(1)}" fill="#ff3a2a"/>` + K.glow(c[0], c[1], rr * 6, rr * 6, '#ff3a2a', 0.6), 1, 0.5, i * 0.5)).join(''), 30, 0.25, 3);
     // указатель направления поезда
     s += K.box(C, [x - 0.24, 1.98, z - 0.1], [0.48, 0.22, 0.08], { c: '#1a1a1a', sw: 1 });
     s += K.label(C, [[x - 0.2, 2.17, z - 0.104], [x + 0.2, 2.17, z - 0.104], [x - 0.2, 2.01, z - 0.104]], '◀ ▶', { color: '#5a4a2a', size: 0.8, font: 'sans-serif' });
@@ -115,6 +119,7 @@
     return s;
   }
 
+  (Art.CAM = Art.CAM || {}).crossing = cam;
   function crossing(sol) {
     sol = sol || {};
     const C = cam;
@@ -185,8 +190,7 @@
     s += K.tube(C, [lp[0], 6.1, lp[2]], [lp[0] - 1.6, 6.25, lp[2]], 0.05, '#3a3e46', { n: 8, sw: 1 });
     s += K.box(C, [lp[0] - 2.0, 6.08, lp[2] - 0.18], [0.6, 0.16, 0.36], { c: '#2a2c32', sw: 1.2 });
     const LL = C.P([lp[0] - 1.7, 6.06, lp[2]]), LF = C.P([lp[0] - 1.7, 0, lp[2]]);
-    s += K.cone(C, [lp[0] - 1.7, 6.05, lp[2]], 0.25, 0, 3.2, '#ffe2a8', 0.16);
-    s += K.glow(LL[0], LL[1], 40, 22, '#ffe8b8', 0.8) + K.glow(LF[0], LF[1] + 6, 220, 42, '#ffd890', 0.2);
+    s += Live.FX.flicker(K.cone(C, [lp[0] - 1.7, 6.05, lp[2]], 0.25, 0, 3.2, '#ffe2a8', 0.16) + K.glow(LL[0], LL[1], 40, 22, '#ffe8b8', 0.8) + K.glow(LF[0], LF[1] + 6, 220, 42, '#ffd890', 0.2), 0.3, 1.9);
     // ---------- знак «Переезд» на правой обочине и решётки ливнёвки ----------
     const ws = [3.8, 0, 1.6];
     s += K.cyl(C, ws, 0.035, 2.2, '#9aa0a8', { n: 8 });
@@ -199,6 +203,7 @@
     });
     // ---------- будка дежурного ----------
     s += boothArt(C, sol);
+    s += Live.FX.slot('road');
     // ---------- через дорогу: дзидзо и Хаттори с фонарём ----------
     s += K.floorShadow(C, jz[0] - 0.5, jz[1] - 0.4, hat[0] + 0.5, hat[1] + 0.4, 0.5, 0.01);
     s += K.box(C, [jz[0] - 0.34, 0, jz[1] - 0.26], [0.68, 0.28, 0.52], { c: '#6a6a64', sw: 1.4, tex: { front: 'k-concrete' } });
@@ -206,16 +211,14 @@
     s += K.figure(C, [jz[0], 0.34, jz[1]], 0.78, `<svg viewBox="-32 -22 64 108">${Art.tJizo(0, 0)}</svg>`);
     // огарок и монетки у дзидзо
     s += dot(C, [jz[0] + 0.28, 0.345, jz[1] - 0.2], 0.03, '#c9a24a') + dot(C, [jz[0] + 0.2, 0.345, jz[1] - 0.24], 0.025, '#b0b0a8');
-    s += K.figure(C, [hat[0], 0, hat[1]], 1.56, `<svg viewBox="-34 -22 68 145">${Art.tHattoriSmall(0, 0, 1)}</svg>`);
-    const HL = C.P([hat[0] - 0.17, 0.62, hat[1]]);
-    s += K.glow(HL[0], HL[1], 34, 30, '#ff3a2a', 0.55) + K.glow(HL[0], C.P([hat[0], 0, hat[1]])[1] + 4, 46, 9, '#ff3a2a', 0.4);
-    // красные отблески фонаря Хаттори на мокром асфальте
-    s += `<path d="M${(HL[0] - 3).toFixed(1)} ${(HL[1] + 40).toFixed(1)} l6 0 l14 120 l-30 0Z" fill="#ff3a2a" opacity=".08"/>`;
+    s += Live.FX.slot('hattori');
+    // огонёк свечи у дзидзо
+    { const cd = C.P([jz[0] + 0.28, 0.4, jz[1] - 0.2]); s += Live.FX.flicker(K.glow(cd[0], cd[1], 10, 12, '#ffb04a', 0.7), 0.5, 3); }
     // отражения на мокром асфальте: фонарь тянется к зрителю полосой
     { const R1 = C.P([lp[0] - 1.7, 0, lp[2]]); s += `<path d="M${(R1[0] - 14).toFixed(1)} ${R1[1].toFixed(1)} L${(R1[0] + 14).toFixed(1)} ${R1[1].toFixed(1)} L${(R1[0] + 40).toFixed(1)} 540 L${(R1[0] - 24).toFixed(1)} 540Z" fill="url(#c-refl)" filter="url(#k-blur2)" opacity=".8" style="mix-blend-mode:screen"/>`; }
     // ---------- дождь и туман ----------
     s += `<rect width="960" height="540" fill="url(#c-fog)"/>`;
-    s += K.rain(260, 11, '#b9c8ff', 0.32) + K.rain(90, 23, '#dfe6ff', 0.5, [0, 260, 960, 280]);
+    s += Live.FX.rain(K.rain(260, 11, '#b9c8ff', 0.32), -60, 540, 1.4) + Live.FX.rain(K.rain(90, 23, '#dfe6ff', 0.5, [0, 260, 960, 280]), -40, 280, 1.8);
     s += `<rect width="960" height="540" fill="url(#c-vig)"/>`;
     return svgWrap(s, `<linearGradient id="c-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05070f"/><stop offset=".55" stop-color="#161c36"/><stop offset="1" stop-color="#2a2a40"/></linearGradient>
       <linearGradient id="c-fog" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="#2a3050" stop-opacity="0"/><stop offset=".48" stop-color="#2a3050" stop-opacity=".28"/><stop offset=".62" stop-color="#2a3050" stop-opacity="0"/></linearGradient>
@@ -388,6 +391,7 @@
     };
   })();
 
+  (Art.CAM = Art.CAM || {}).garage = cam;
   function garage(sol) {
     sol = sol || {};
     const C = cam;
@@ -421,12 +425,13 @@
     // ---------- свет над красной машиной ----------
     const lampZ = car.z;
     s += K.box(C, [car.x - 0.7, CEIL - 0.48, lampZ - 0.12], [1.4, 0.07, 0.24], { c: { bottom: '#f6f8ff', front: '#c9ccd6', side: '#c9ccd6' }, sw: 1.2, amb: 0.4 });
-    [-4.6, 3.6].forEach(x => { s += K.box(C, [x - 0.7, CEIL - 0.48, 1.2], [1.4, 0.07, 0.24], { c: { bottom: '#d8dce8', front: '#a9acb6', side: '#a9acb6' }, sw: 1.2 }); });
+    [-4.6, 3.6].forEach((x, i) => { s += K.box(C, [x - 0.7, CEIL - 0.48, 1.2], [1.4, 0.07, 0.24], { c: { bottom: '#d8dce8', front: '#a9acb6', side: '#a9acb6' }, sw: 1.2 }); const G = C.P([x, CEIL - 0.5, 1.32]), F = C.P([x, 0, 1.32]); s += (i ? Live.FX.buzz : Live.FX.flicker)(K.glow(G[0], G[1], 70, 14, '#eef4ff', 0.7) + K.glow(F[0], F[1], 160, 36, '#eef4ff', 0.12), i ? 6 : 0.1); });
     // ---------- красный «Тайфун GT» ----------
     s += `<path d="${K.d3(C, [[car.x - 2.2, 0.002, car.z - 2.6], [car.x + 2.2, 0.002, car.z - 2.6], [car.x + 2.2, 0.002, car.z + 2.4], [car.x - 2.2, 0.002, car.z + 2.4]])}" fill="#f6f8ff" opacity=".1" filter="url(#k-blur2)"/>`;
     const T = carDraw(C, FR, { crush: true });
     s += T.s + typhoonDetails(C, FR, T.S, sol);
-    s += K.cone(C, [car.x, CEIL - 0.5, lampZ], 0.6, 0.0, 2.4, '#f6f8ff', 0.16);
+    s += Live.FX.flicker(K.cone(C, [car.x, CEIL - 0.5, lampZ], 0.6, 0.0, 2.4, '#f6f8ff', 0.16), 0.12, 0.5);
+    s += Live.FX.slot('spec');
     // ---------- левая колонна со щитом ключей ----------
     s += pillar(pilL[0], pilL[1]);
     s += keyBoard(C);
@@ -435,8 +440,7 @@
     // ---------- тележка с инструментами и планшетом ----------
     s += cartArt(C, sol);
     // ---------- Кумагаи ----------
-    s += K.floorShadow(C, kum[0] - 0.45, kum[1] - 0.3, kum[0] + 0.5, kum[1] + 0.4, 0.55, 0.004);
-    s += K.figure(C, [kum[0], 0, kum[1]], 1.95, cutout(`<svg viewBox="0 0 240 556">${Art.tKumagaiStanding(0, 0, 240)}</svg>`), { top: 62, bottom: 546 });
+    s += Live.FX.slot('kumagai');
     s += `<rect width="960" height="540" fill="url(#g-vig)"/>`;
     return svgWrap(s, `<radialGradient id="g-vig" cx="46%" cy="52%" r="72%"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".66"/></radialGradient>`);
   }

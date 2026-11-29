@@ -131,6 +131,10 @@ body:not(.in-case) .in-case-only{display:none!important}
 .scene-count{margin-left:auto;font-family:var(--head);font-size:.78rem;letter-spacing:1px;color:var(--gold)}
 .scene{position:relative;border:2px solid #f2ead8;box-shadow:8px 8px 0 var(--red2);background:#000;line-height:0}
 .scene svg{width:100%;height:auto;display:block}
+.fx-rain{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.scene .fx-rain svg{position:absolute;left:0;top:-100%;width:100%;height:200%;animation:fxrain var(--d,.8s) linear infinite;will-change:transform}
+@keyframes fxrain{from{transform:translate(0,0)}to{transform:translate(var(--dx,-4%),50%)}}
+@media (prefers-reduced-motion:reduce){.scene .fx-rain svg{animation:none}}
 .pan-help{display:none}
 .narr{font-size:.98rem;color:#d6d4e2;margin:14px 2px 0;max-width:80ch;font-style:italic}
 .hot{position:absolute;background:transparent;border:2px dashed transparent;border-radius:4px;cursor:zoom-in;padding:0}

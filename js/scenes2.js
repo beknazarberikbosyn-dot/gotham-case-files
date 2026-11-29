@@ -40,6 +40,7 @@
     menu: hotOf(AR.cam, [[AR.menu.x0, AR.menu.y0, AR.menu.z], [AR.menu.x1, AR.menu.y1, AR.menu.z]], 6)
   };
 
+  (Art.CAM = Art.CAM || {}).arcade = AR.cam;
   function arcade(sol) {
     const { cam: C, X0, X1, CEIL, FAR } = AR;
     let s = '';
@@ -128,22 +129,28 @@
     corr.push({ z: bz, s: beam });
     // часы 1952 на штанге
     const cz = 5.2, cy0 = 2.15, cC = C.P([0, cy0, cz]), cr = C.px([0, cy0, cz], 0.17);
-    corr.push({ z: cz, s: `<path d="${K.line3(C, [0, CEIL, cz], [0, cy0 + 0.17, cz])}" stroke="#2a2a2a" stroke-width="2"/><circle cx="${cC[0]}" cy="${cC[1]}" r="${cr + 2.5}" fill="#3a2a1c" stroke="${INK}" stroke-width="1.6"/><circle cx="${cC[0]}" cy="${cC[1]}" r="${cr}" fill="#f4ead0"/>${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<path d="M${(cC[0] + Math.cos(a) * cr * 0.76).toFixed(1)} ${(cC[1] + Math.sin(a) * cr * 0.76).toFixed(1)} L${(cC[0] + Math.cos(a) * cr * 0.92).toFixed(1)} ${(cC[1] + Math.sin(a) * cr * 0.92).toFixed(1)}" stroke="#2a2018" stroke-width="${i % 3 ? 0.7 : 1.4}"/>`; }).join('')}<path d="M${cC[0]} ${cC[1]} L${cC[0]} ${cC[1] - cr * 0.7} M${cC[0]} ${cC[1]} L${cC[0] + cr * 0.45} ${cC[1] + cr * 0.15}" stroke="#1a1410" stroke-width="1.6" stroke-linecap="round"/>` });
+    corr.push({ z: cz, s: `<path d="${K.line3(C, [0, CEIL, cz], [0, cy0 + 0.17, cz])}" stroke="#2a2a2a" stroke-width="2"/><circle cx="${cC[0]}" cy="${cC[1]}" r="${cr + 2.5}" fill="#3a2a1c" stroke="${INK}" stroke-width="1.6"/><circle cx="${cC[0]}" cy="${cC[1]}" r="${cr}" fill="#f4ead0"/>${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<path d="M${(cC[0] + Math.cos(a) * cr * 0.76).toFixed(1)} ${(cC[1] + Math.sin(a) * cr * 0.76).toFixed(1)} L${(cC[0] + Math.cos(a) * cr * 0.92).toFixed(1)} ${(cC[1] + Math.sin(a) * cr * 0.92).toFixed(1)}" stroke="#2a2018" stroke-width="${i % 3 ? 0.7 : 1.4}"/>`; }).join('')}` + Live.FX.spin(`<path d="M${cC[0]} ${cC[1]} L${cC[0]} ${cC[1] - cr * 0.48}" stroke="#1a1410" stroke-width="1.8" stroke-linecap="round"/>`, cC[0], cC[1], 'h') + Live.FX.spin(`<path d="M${cC[0]} ${cC[1]} L${cC[0]} ${cC[1] - cr * 0.72}" stroke="#1a1410" stroke-width="1.2" stroke-linecap="round"/>`, cC[0], cC[1], 'm') + Live.FX.spin(`<path d="M${cC[0]} ${cC[1] + cr * 0.1} L${cC[0]} ${cC[1] - cr * 0.8}" stroke="#a8241c" stroke-width=".7"/>`, cC[0], cC[1], 's') });
     // светильники
-    [-1.8, 2.4, 5.8, 9.2].forEach(z => {
+    [-1.8, 2.4, 5.8, 9.2].forEach((z, i) => {
+      // третья лампа старая: дрожит и иногда гаснет, вместе с ней — пятно света на полу
+      const fxw = h => i === 2 ? Live.FX.buzz(h, 4) : Live.FX.flicker(h, 0.08, 0.6);
       let l = K.box(C, [-0.36, CEIL - 0.08, z], [0.72, 0.08, 0.2], { c: { bottom: '#fff4d8', front: '#5a5a5a', side: '#5a5a5a', top: '#5a5a5a' }, sw: 1 });
       const T = C.P([0, CEIL - 0.08, z + 0.1]);
-      l += K.glow(T[0], T[1], C.px([0, CEIL, z], 0.9), C.px([0, CEIL, z], 0.3), '#fff2c8', 0.55);
+      l += fxw(K.glow(T[0], T[1], C.px([0, CEIL, z], 0.9), C.px([0, CEIL, z], 0.3), '#fff2c8', 0.55));
       corr.push({ z, s: l });
       const F = C.P([0, 0, z + 0.1]), w = C.px([0, 0, z + 0.1], 1.7);
-      s += K.glow(F[0], F[1], w, w * 0.3, '#ffe2a0', 0.2);
+      s += fxw(K.glow(F[0], F[1], w, w * 0.3, '#ffe2a0', 0.2));
     });
     // лужи с отражением ламп
     [[-0.6, -1.2, 0.8], [0.5, 3.2, 0.6], [-0.4, 7.0, 0.5]].forEach(([x, z, r]) => {
       const d = K.d3(C, Array.from({ length: 18 }, (_, i) => { const a = i / 18 * Math.PI * 2; return [x + Math.cos(a) * r * (1 + 0.22 * Math.sin(a * 3)), 0.004, z + Math.sin(a) * r * 0.62]; }));
       s += `<path d="${d}" fill="#c9d2e0" opacity=".14"/>`;
     });
-    corr.sort((a, b) => b.z - a.z).forEach(c => { s += c.s; });
+    // после каждого предмета прохода — слот для прохожих: человек попадает в тот, что сразу за последним более дальним предметом
+    s += Live.FX.slot('cfar');
+    const zs = [];
+    corr.sort((a, b) => b.z - a.z).forEach((c, i) => { s += c.s + Live.FX.slot('c' + i); zs.push(c.z); });
+    Art.CAM.arcadeZ = zs;
     s += `<rect width="960" height="540" fill="url(#k-vig)"/>`;
     void sol;
     return svgWrap(s, `<radialGradient id="k-vig" cx="50%" cy="46%" r="72%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".62"/></radialGradient>`);
@@ -175,9 +182,9 @@
     o += K.box(C, [2.7, 0, 3.0], [0.5, 0.85, 0.5], { c: '#4a3020', sw: 1.2 });
     o += K.cyl(C, [2.95, 0.85, 3.25], 0.26, 0.32, '#5a5e66', { n: 16, sw: 1.2, capFill: '#2a2e34' });
     const st = C.P([2.95, 1.2, 3.25]);
-    for (let i = 0; i < 4; i++) o += `<path d="M${(st[0] - 12 + i * 8).toFixed(1)} ${st[1].toFixed(1)} q-9 -22 4 -42 q11 -20 -2 -40" stroke="#fff" stroke-width="6" fill="none" opacity=".18" stroke-linecap="round" filter="url(#k-blur2)"/>`;
+    for (let i = 0; i < 4; i++) o += Live.FX.drift(`<path d="M${(st[0] - 12 + i * 8).toFixed(1)} ${st[1].toFixed(1)} q-9 -22 4 -42 q11 -20 -2 -40" stroke="#fff" stroke-width="6" fill="none" opacity=".22" stroke-linecap="round" filter="url(#k-blur2)"/>`, 36, 3.2, i * 0.8);
     // Тиё за стойкой, смотрит в проход
-    o += K.bust(C, [2.5, 0, 2.55], 1.52, cutout(Art.chiyo()), { top: 72, chin: 190, headH: 0.24, clipY: 1.0 });
+    o += Live.FX.slot('soba');
     // стойка
     const cnt = K.box(C, [xw - 0.42, 0, z0 + 0.1], [0.42, 1.02, z1 - z0 - 0.2], { c: { top: '#8a6038', front: '#5a3a22', side: '#4a3020' }, sw: 1.6, tex: { top: 'k-wood', side: 'k-planks', front: 'k-planks' }, ao: 'down' })
       + K.cyl(C, [xw - 0.2, 1.02, 1.45], 0.1, 0.07, '#1d2a4e', { n: 14, sw: 1.1, r2: 0.13, capFill: '#c98a4a' });
@@ -190,7 +197,8 @@
     o += K.label(C, [[xw - 0.02, 2.12, z1 - 0.3], [xw - 0.02, 2.12, z0 + 0.3], [xw - 0.02, 1.72, z1 - 0.3]], 'そば', { color: '#f2efe6', size: 0.8, font: "'Noto Serif JP', serif" });
     // бумажный фонарь-тётин у входа
     const lt = [xw - 0.25, 1.9, z0 + 0.15];
-    const lantern = `<path d="${K.line3(C, [lt[0], 2.2, lt[2]], [lt[0], lt[1] + 0.2, lt[2]])}" stroke="#2a2a2a" stroke-width="1.2"/>` + K.cyl(C, [lt[0], lt[1] - 0.2, lt[2]], 0.12, 0.4, '#e8402c', { n: 14, sw: 1.2, cap: false }) + (() => { const Q = C.P(lt); return K.glow(Q[0], Q[1], 60, 60, '#ff7a4a', 0.35); })();
+    const ltop = C.P([lt[0], 2.2, lt[2]]);
+    const lantern = Live.FX.sway(`<path d="${K.line3(C, [lt[0], 2.2, lt[2]], [lt[0], lt[1] + 0.2, lt[2]])}" stroke="#2a2a2a" stroke-width="1.2"/>` + K.cyl(C, [lt[0], lt[1] - 0.2, lt[2]], 0.12, 0.4, '#e8402c', { n: 14, sw: 1.2, cap: false }) + (() => { const Q = C.P(lt); return Live.FX.flicker(K.glow(Q[0], Q[1], 60, 60, '#ff7a4a', 0.4), 0.3, 1.6); })(), ltop[0], ltop[1], 3, 3.4);
     corr.push({ z: lt[2], s: lantern });
     // меню на подвесе поперёк прохода
     const M = AR.menu;
@@ -242,6 +250,7 @@
     poster77: hotOf(cam, [[colL[0] - 0.22, PL + 1.2, colL[2] - 0.01], [colL[0] + 0.22, PL + 1.85, colL[2] - 0.01]], 4)
   };
 
+  (Art.CAM = Art.CAM || {}).line0 = cam;
   function line0(sol) {
     sol = sol || {};
     const C = cam;
@@ -274,7 +283,7 @@
     const arch = []; for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; arch.push([PORT - 0.002, 1.8 + Math.sin(a) * 1.45, 2.2 - Math.cos(a) * 1.65]); }
     s += K.face(C, [[PORT - 0.002, 0, 0.55], ...arch.slice().reverse().map(p => p), [PORT - 0.002, 0, 3.85]].reverse(), '#040405', { n: [-1, 0, 0], sw: 2.2, lit: false, two: true });
     const RL = C.P([PORT + 3, 1.6, 2.2]);
-    s += K.glow(RL[0], RL[1], 50, 50, '#ff3a2a', 0.55) + `<rect x="${(RL[0] - 4).toFixed(1)}" y="${(RL[1] - 3).toFixed(1)}" width="8" height="6" fill="#ff4a3a"/>`;
+    s += Live.FX.blink(K.glow(RL[0], RL[1], 50, 50, '#ff3a2a', 0.55) + `<rect x="${(RL[0] - 4).toFixed(1)}" y="${(RL[1] - 3).toFixed(1)}" width="8" height="6" fill="#ff4a3a"/>`, 1.4, 0.6);
     [1.68, 2.75].forEach(z => { s += `<path d="${K.line3(C, [PORT - 0.1, 0.26, z], [PORT + 4, 0.26, z])}" stroke="#6a4a34" stroke-width="2"/>`; });
     // ---------- дрезины ----------
     dr.forEach(([x, z, tilt]) => { s += draisine(C, x, z, tilt); });
@@ -311,18 +320,17 @@
     const sg = C.P([-3.15, PL + 0.01, -2.55]), sr = C.px([-3.15, PL, -2.55], 0.14);
     s += `<g transform="translate(${sg[0].toFixed(1)} ${sg[1].toFixed(1)}) scale(1 .45) rotate(-18)"><path d="M${-sr} 0 A${sr} ${sr} 0 0 1 ${sr} 0 L${sr * 0.62} 0 A${sr * 0.62} ${sr * 0.62} 0 0 0 ${-sr * 0.62} 0Z" fill="#121216" stroke="#c9a24a" stroke-width="1.6"/><path d="M0 ${-sr} V${-sr * 0.62}" stroke="#c9a24a" stroke-width="1.4"/></g>`;
     s += K.glow(sg[0], sg[1], 20, 10, '#e8c24a', 0.35);
+    s += Live.FX.slot('platform');
     // ---------- стрелочная рама ----------
     s += switchFrame(C);
     // ---------- после погони: Сан держит Фонарщика у портала ----------
     if (sol.chase) {
-      s += K.floorShadow(C, 4.4, -1.4, 6.0, -0.4, 0.5, PL + 0.004);
-      s += K.figure(C, [5.55, PL, -0.75], 1.78, Art.lanternFull({ pose: 'caught' }));
-      s += K.figure(C, [4.85, PL, -0.95], 1.68, Art.sanFull({ pose: 'grab' }), { ax: 120 });
+      s += Live.FX.slot('chase');
     }
     // свет фонаря Спектра и тёплые пятна ламп
     [[-4.5, 4.2, -2.4], [0.4, 5.0, 0.0], [4.8, 4.3, -1.6]].forEach(([x, y, z], i) => {
       const L = C.P([x, y, z]); s += `<circle cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="4" fill="${i === 1 ? '#5a5a4a' : '#fff0c0'}" stroke="#222"/>`;
-      if (i !== 1) { const F = C.P([x, PL, z - 0.5]); s += K.glow(L[0], L[1], 40, 40, '#ffe8b0', 0.5) + K.glow(F[0], F[1], 150, 50, '#ffe0a0', 0.18); }
+      if (i !== 1) { const F = C.P([x, PL, z - 0.5]); s += (i ? Live.FX.buzz : Live.FX.flicker)(K.glow(L[0], L[1], 40, 40, '#ffe8b0', 0.5) + K.glow(F[0], F[1], 150, 50, '#ffe0a0', 0.18), i ? 5 : 0.2); }
     });
     s += `<rect width="960" height="540" fill="url(#k-beam)" style="mix-blend-mode:screen"/>`;
     s += `<rect width="960" height="540" fill="url(#k-vig0)"/>`;
