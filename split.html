@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Old+Mincho:wght@400;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #0b0c12; --card: #14151d; --ink: #e9e4d8; --dim: #8f8a7e; --gold: #c9a24a; }
+  :root { --bg: #0b0c12; --card: #14151d; --ink: #e9e4d8; --dim: #a49e91; --gold: #c9a24a; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Zen Kaku Gothic New", system-ui, sans-serif; }
   header { padding: 32px 16px 8px; max-width: 1180px; margin: 0 auto; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
@@ -16,14 +16,21 @@
   h1 { font-family: "Dela Gothic One", sans-serif; font-weight: 400; font-size: clamp(30px, 6vw, 52px); margin: 0; letter-spacing: .04em; }
   header p { font-family: "Zen Old Mincho", serif; color: var(--dim); max-width: 640px; margin: 6px 0 0; line-height: 1.6; }
   .note { font-size: 13px; color: var(--gold); }
-  .grid { max-width: 1180px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
-  .card { background: var(--card); border: 1px solid #23252f; border-top: 3px solid var(--c); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-  .card svg { width: 100%; height: auto; display: block; }
-  .card h2 { font-family: "Dela Gothic One", sans-serif; font-weight: 400; font-size: 20px; margin: 0; color: var(--c); }
-  .card p { margin: 0; font-family: "Zen Old Mincho", serif; font-size: 14px; line-height: 1.5; color: #c9c3b6; }
+  .grid { max-width: 1180px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid #23252f; border-top: 3px solid var(--c); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .card h2 { font-family: "Dela Gothic One", sans-serif; font-weight: 400; font-size: 20px; margin: 0; color: var(--c); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .card h2 span { color: var(--ink); font-size: 15px; align-self: center; }
+  .views { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .views.flat { grid-template-columns: minmax(0, 320px); justify-content: center; }
+  .views figure { margin: 0; background: radial-gradient(ellipse at 50% 45%, #23263a, #101119 75%); }
+  .views figure + figure { background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--c) 18%, #565d78), #1a1c29 78%); }
+  .views svg { width: 100%; height: auto; display: block; }
+  .views figcaption { text-align: center; font-size: 12px; color: var(--dim); padding: 4px 0 6px; }
+  .card p { margin: 0; font-family: "Zen Old Mincho", serif; font-size: 14px; line-height: 1.55; color: #cfc9bc; }
   .row { display: flex; align-items: center; gap: 10px; }
   .row canvas { image-rendering: pixelated; width: 56px; height: 152px; background: #1b1d2a; flex: none; }
   .row .pin { width: 44px; flex: none; }
+  .row .pin svg { width: 100%; display: block; }
   .wheels { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; color: var(--dim); font-size: 14px; }
   .wheels figure { margin: 0; text-align: center; width: 140px; }
   .wheels svg { width: 120px; }
@@ -34,32 +41,82 @@
   <div class="em" id="emWhole"></div>
   <div>
     <h1>СПЛИТ</h1>
-    <p>Злодей Главы I. Мужчина в чёрном костюме. На галстуке — булавка: колесо дхармы из семи частей. Пока колесо целое, он один. Отстёгивает часть — и рядом встаёт ещё одна его личность, в своей маске.</p>
-    <p class="note">Лист персонажа. В игре Сплит пока не появляется.</p>
+    <p>Злодей Главы I. Мужчина в чёрном костюме. На галстуке — булавка: колесо дхармы из семи частей. Пока колесо целое, он один. Отстёгивает часть — и рядом встаёт ещё одна его личность, в своей японской маске.</p>
+    <p class="note">Лист персонажа: рисунок и low-poly модель из Blender. Осторожно, спойлер: в игре он пока показался один раз, в финале третьего дела.</p>
   </div>
 </header>
 <div class="grid" id="grid"></div>
 <div class="wheels" id="wheels"></div>
-<script src="js/split.js"></script>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs id="rigDefs"></defs></svg>
+<script src="js/split.js?v=9"></script>
+<script src="js/kit.js?v=9"></script>
+<script src="js/split-models.js?v=9"></script>
+<script src="js/figure3d.js?v=9"></script>
+<script src="js/rig.js?v=9"></script>
 <script>
   const ABOUT = {
-    pride: 'Хання цвета слоновой кости, золотые рога. Смотрит сверху вниз. Поправляет булавку, вторая рука за спиной.',
-    greed: 'Золотой они. Глаза — монеты с квадратной дыркой, оскал из золотых зубов. Пересыпает монеты из ладони в ладонь.',
-    wrath: 'Красный они с клыками и вздутыми бровями. Широкая стойка, кулаки сжаты.',
-    envy: 'Зеленоватая хання. Глаза скошены в сторону — всегда на чужое. Руки скрещены, голова набок.',
-    lust: 'Розовая маска с тяжёлыми веками и нарисованными ресницами, рожки-завитки. Галстук ослаблен, рука протянута — «иди сюда».',
-    glut: 'Круглый оранжевый они, щёки давят на глазки, язык наружу. Шпажка данго у рта.',
-    sloth: 'Бледно-синяя маска, рога опущены, глаза закрыты, след слезы. Ссутулился, руки в карманах.'
+    pride: 'Тэнгу, горный демон с длинным носом: по-японски «стать тэнгу» значит зазнаться. Киноварный лик, золотые глаза, седые брови, чёрная шапочка токин. Подбородок вверх, одной рукой поправляет булавку, другую держит за спиной.',
+    greed: 'Дайкоку, бог богатства: мягкая чёрная шапка, длинные «счастливые» уши, лакированное дерево. Его добрая улыбка здесь стала жадным прищуром с золотыми зубами. Склонился над горстью монет-кобан.',
+    wrath: 'Сиками, разъярённый демон театра Но: тёмный лак, узловатые надбровья, золочёные глаза, квадратный оскал с клыками, дикие пряди у висков. Стоит широко, кулаки сжаты.',
+    envy: 'Ханнья — женщина, ставшая демоном от ревности. Два золочёных рога, скорбно сведённый лоб, растрёпанные волосы и пасть до ушей: сразу и боль, и злоба. Руки скрещены, голова набок.',
+    lust: 'Кицунэ, лиса-оборотень, которая принимает прекрасный облик и сбивает людей с пути. Белая мордочка, красные уши и знаки, узкие золотые глаза. Манит ладонью.',
+    glut: 'Сёдзё, морской дух из театра Но, который никак не напьётся сакэ: розовое улыбающееся лицо и длинная алая грива. В руках красная чарка сакадзуки и бутылочка токкури.',
+    sloth: 'Ясэ-отоко, «измождённый мужчина» — маска измученного духа из театра Но: запавшие щёки, тяжёлые веки, приоткрытый рот, редкие волосы. Обмяк, руки в карманах.'
   };
-  const grid = document.getElementById('grid');
+  // осанка модели: кисти в единицах стандартного тела от таза (вбок, вверх, вперёд)
+  const STAND = {
+    pride: { hand: { R: [0.05, 0.27, 0.2], L: [-0.07, 0.04, -0.17] }, curl: { R: 0.75, L: 0.7 }, head: { pitch: -0.16, tilt: -0.05 }, lean: -0.05 },
+    greed: { hand: { L: [-0.09, 0.2, 0.31], R: [0.09, 0.2, 0.31] }, curl: { L: 0.3, R: 0.3 }, head: { pitch: 0.22, tilt: 0.06 }, lean: 0.14 },
+    wrath: { hand: { L: [-0.34, -0.04, 0.08], R: [0.34, -0.04, 0.08] }, curl: { L: 1, R: 1 }, head: { pitch: 0.1 }, lean: 0.09, spread: 1.75 },
+    envy: { hand: { L: [0.13, 0.25, 0.19], R: [-0.13, 0.32, 0.15] }, curl: { L: 0.6, R: 0.6 }, pole: [0.9, -0.55, 0.15], head: { pitch: 0.05, tilt: 0.24 }, lean: 0 },
+    lust: { hand: { R: [0.45, 0.44, 0.22], L: [-0.2, 0.06, 0.04] }, curl: { R: 0.3, L: 0.8 }, head: { pitch: 0, tilt: -0.2 }, lean: -0.03 },
+    glut: { hand: { R: [0.13, 0.35, 0.3], L: [-0.28, 0.0, 0.1] }, curl: { R: 0.55, L: 0.85 }, head: { pitch: -0.06, tilt: -0.06 }, lean: -0.05, spread: 1.15 },
+    sloth: { hand: { L: [-0.095, 0.055, 0.015], R: [0.095, 0.055, 0.015] }, curl: { L: 1, R: 1 }, tuck: true, pole: [1, -0.15, -0.35], head: { pitch: 0.36, tilt: 0.15 }, lean: 0.2, spread: 0.8 }
+  };
+  const HELD = { greed: [{ kind: 'coins' }], glut: [{ kind: 'sakazuki' }, { kind: 'tokkuri', side: -1 }] };
+  const solid = Fig3D.ok;
+  document.getElementById('rigDefs').innerHTML = Rig.DEFS;
+  const cam = Kit.camera({ eye: [0, 1.02, -3.6], f: 940, cx: 120, cy: 270, light: [-0.4, 0.72, -0.56] });
+  const grid = document.getElementById('grid'), stages = [];
   Split.SINS.forEach((s, i) => {
     const c = document.createElement('div'); c.className = 'card'; c.style.setProperty('--c', s.col);
-    c.innerHTML = `<h2>${i + 1}. ${s.name}</h2>${Split.figure(s.key)}<div class="row"><canvas width="14" height="38"></canvas><div class="pin">${Split.emblem({ only: i, glow: true })}</div><p>${ABOUT[s.key]}</p></div>`;
+    c.innerHTML = `<h2>${i + 1}. ${s.name}<span>маска: ${s.mask}</span></h2>
+      <div class="views${solid ? '' : ' flat'}"><figure>${Split.figure(s.key)}<figcaption>Рисунок</figcaption></figure>${solid ? '<figure><svg class="stage" viewBox="0 -42 240 620" role="img" aria-label="Модель"></svg><figcaption>Модель</figcaption></figure>' : ''}</div>
+      <div class="row"><canvas width="14" height="38"></canvas><div class="pin">${Split.emblem({ only: i, glow: true })}</div><p>${ABOUT[s.key]}</p></div>`;
     grid.appendChild(c);
     const cv = c.querySelector('canvas'), g = cv.getContext('2d');
     const tick = t => { g.clearRect(0, 0, 14, 38); Split.pixel(g, 7, 37, s.key, t); requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
+    if (solid) {
+      const held = HELD[s.key] || [];
+      const actor = Rig.Actor({ id: s.key, look: 'split', x: 0, z: 0, mask: s.key, stance: STAND[s.key], prop: held[0], prop2: held[1], script: [{ wait: 1e9 }] }, cam);
+      stages.push({ svg: c.querySelector('.stage'), actor, phase: i * 0.9, seen: false, drawn: false });
+    }
   });
+  // модели медленно поворачиваются; рисуются только те, что видны на экране
+  if (stages.length) {
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const watch = new IntersectionObserver(list => list.forEach(e => { stages.find(q => q.svg === e.target).seen = e.isIntersecting; }), { rootMargin: '80px' });
+    stages.forEach(q => watch.observe(q.svg));
+    let last = 0;
+    const frame = now => {
+      requestAnimationFrame(frame);
+      if (now - last < 32) return;
+      const t = now / 1000, dt = Math.min(0.1, (now - (last || now - 33)) / 1000); last = now;
+      stages.forEach(q => {
+        if (!q.seen || (calm && q.drawn)) return;
+        q.actor.yaw = Math.PI + (calm ? -0.35 : Math.sin(t * 0.5 + q.phase) * 0.85);
+        // при первом кадре поза сразу принята целиком
+        if (!q.drawn) for (let k = 0; k < 60; k++) Rig.update(q.actor, t - (60 - k) / 30, 1 / 30, { posOf: () => [0, 1.6, 0] });
+        else Rig.update(q.actor, t, dt, { posOf: () => [0, 1.6, 0] });
+        const width = q.svg.getBoundingClientRect().width || 240;
+        const node = Rig.paint(q.actor, t, Math.min(2.4, width / 240 * (window.devicePixelRatio || 1)));
+        if (node.parentNode !== q.svg) q.svg.appendChild(node);
+        q.drawn = true;
+      });
+    };
+    requestAnimationFrame(frame);
+  }
   document.getElementById('emWhole').innerHTML = Split.emblem({ glow: true });
   document.getElementById('wheels').innerHTML = `<figure>${Split.emblem({})}<figcaption>Цельный: колесо целое</figcaption></figure>
     <figure>${Split.emblem({ gone: [2] })}<figcaption>Отстёгнута одна часть</figcaption></figure>

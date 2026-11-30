@@ -1,7 +1,7 @@
 /* Движок «Дел Великого Спектра»: титул → брифинг → улица (ходьба) → места (вид от первого лица) → улики → финал. */
 (function () {
   const $ = id => document.getElementById(id);
-  const CASES = [window.CASE1, window.CASE2].filter(Boolean);
+  const CASES = [window.CASE1, window.CASE2, window.CASE3].filter(Boolean);
   const DIFFS = {
     easy: { name: 'ЛЁГКАЯ', note: 'Справочник Спектра под рукой, часть ответов — на выбор' },
     medium: { name: 'СРЕДНЯЯ', note: 'Справочник под рукой, отвечаешь сам' },
@@ -90,7 +90,7 @@
     if (dlg.i >= dlg.lines.length) {
       const d = dlg.done; dlg = null;
       $('dlg').hidden = true; document.body.classList.remove('talking');
-      setTimeout(() => { if (!dlg && mode === 'street' && window.Walk && $('story').hidden && $('notebook').hidden && $('settings').hidden) Walk.pause(false); }, 60);
+      setTimeout(() => { if (streetFree()) Walk.pause(false); }, 60);
       if (d) d();
     } else renderDlg();
   }
@@ -98,7 +98,8 @@
   /* ---------- подсказка-пузырь Спектра (не останавливает игру) ---------- */
   function tip(text, tag, act) {
     const b = $('tip');
-    $('tipFace').innerHTML = $('tipFace').innerHTML || face('spectre');
+    // портрет вставляется один раз: повторная вставка оживлённого портрета удваивала бы его при каждом показе
+    if (!$('tipFace').firstElementChild) $('tipFace').innerHTML = face('spectre');
     if (window.Live) Live.face($('tipFace').querySelector('svg'), 'spectre');
     $('tipTag').textContent = tag || 'ВЕЛИКИЙ СПЕКТР';
     const a = $('tipAct'); a.hidden = !act; if (act) { a.textContent = act.label; a.onclick = act.fn; }
@@ -115,17 +116,21 @@
     if (window.Walk) Walk.pause(true);
     function render() {
       const p = pages[i];
-      $('storyArt').innerHTML = Art.page(p) + (p.title ? `<h1 class="story-title">${p.title}</h1>` : '');
+      // страница может быть картинкой с портретами или живой 3D-сценой (p.live — функция Art, p.state — её состояние)
+      $('storyArt').innerHTML = (p.live ? Art[p.live](p.state) : Art.page(p)) + (p.title ? `<h1 class="story-title">${p.title}</h1>` : '');
+      $('storyArt').classList.toggle('live', !!p.live);
       $('storyCap').textContent = p.cap || '';
       type($('storyText'), p.text, 13);
-      if (window.Live) Live.page($('storyArt'), p, $('storyText'));
+      if (p.sfx) sfx(p.sfx);
+      if (p.music) music(p.music);
+      if (window.Live) { if (p.live) Live.mountScene($('storyArt'), p.live, p.state); else Live.page($('storyArt'), p, $('storyText')); }
       $('storyNext').textContent = i === pages.length - 1 ? (lastLabel || 'ДАЛЬШЕ →') : 'ДАЛЬШЕ →';
       box.scrollTop = 0;
     }
     $('storyNext').onclick = () => {
       if (finishType($('storyText'))) return;
       sfx('page'); i++;
-      if (i >= pages.length) { box.hidden = true; onEnd(); } else render();
+      if (i >= pages.length) { box.hidden = true; $('storyArt').innerHTML = ''; onEnd(); } else render();
     };
     box.hidden = false;
     render();
@@ -149,16 +154,39 @@
     C.scenes.forEach((sc, i) => items.push({ kind: 'door', x: sc.door.x, label: sc.door.label, scene: i }));
     S.npcs.forEach(n => items.push({ kind: 'npc', x: n.x, label: n.label || n.id, sprite: n.sprite, npc: n, hidden: n.hidden ? () => !allDone() : null }));
     S.lore.forEach(l => items.push({ kind: 'lore', x: l.x, label: l.label, lore: l }));
+    if (S.transit) S.transit.zones.forEach(z => items.push({ kind: 'stop', x: z.stop, label: 'Остановка · ' + z.name, zone: z.id }));
     return items;
+  }
+  /* ---------- кварталы и транспорт ---------- */
+  const transit = () => C && C.street.transit;
+  const zoneAt = x => transit() ? Transit.zoneAt(transit(), x) : null;
+  const nextZone = () => { const i = nextScene(); return i < 0 || !transit() ? null : zoneAt(C.scenes[i].door.x).id; };
+  const streetFree = () => mode === 'street' && window.Walk && !dlg && $('story').hidden && $('notebook').hidden && $('settings').hidden && !(window.Transit && Transit.isOpen);
+  function openTransit() {
+    Walk.pause(true); tipHide();
+    const T = transit(), here = zoneAt(Walk.x);
+    Transit.open({
+      data: T, from: here.id, next: nextZone(), spent: st.spent || 0, rides: st.rides || (st.rides = {}),
+      news: id => C.street.npcs.some(n => !st.talked[n.id] && !(n.hidden && !allDone()) && zoneAt(n.x).id === id),
+      onClose: () => { if (streetFree()) Walk.pause(false); },
+      onArrive: (dest, ride) => {
+        const z = T.zones.find(q => q.id === dest);
+        st.spent = (st.spent || 0) + ride.fare; st.rides[ride.kind] = (st.rides[ride.kind] || 0) + 1;
+        st.x = z.stop + 14; saveRun();
+        wipe(() => { goStreet(st.x, 1); tip(`${z.name}. Приехали за ${ride.minutes} мин${ride.fare ? `, минус ¥${ride.fare.toLocaleString('ru-RU')} из конверта` : ', ни иены не потрачено'}.`); });
+      }
+    });
   }
   function marks() {
     const m = [];
     const nx = nextScene();
     C.scenes.forEach((sc, i) => { if (sceneDone(i)) m.push({ x: sc.door.x, kind: 'done' }); else if (i === nx) m.push({ x: sc.door.x, kind: 'next' }); });
+    // следующее место в другом квартале — флажок встаёт над остановкой
+    if (transit() && nextZone()) { const here = zoneAt(Walk.x); if (here.id !== nextZone()) m.push({ x: here.stop, kind: 'next' }); }
     C.street.npcs.forEach(n => { if (!st.talked[n.id] && !(n.hidden && !allDone())) m.push({ x: n.x, kind: 'talk' }); });
     return m;
   }
-  const VERB = { door: 'ВОЙТИ', npc: 'ГОВОРИТЬ', lore: 'ОСМОТРЕТЬ' };
+  const VERB = { door: 'ВОЙТИ', npc: 'ГОВОРИТЬ', lore: 'ОСМОТРЕТЬ', stop: 'ЕХАТЬ' };
   function prompt(it) {
     const p = $('prompt');
     if (!it) { p.hidden = true; return; }
@@ -168,6 +196,7 @@
   }
   function onAct(it) {
     sfx('click');
+    if (it.kind === 'stop') { openTransit(); return; }
     if (it.kind === 'door') {
       if (sceneLocked(it.scene)) { say(C.scenes[it.scene].lockSay || [['spectre', 'Сюда — потом.']]); return; }
       enterScene(it.scene);
@@ -186,7 +215,8 @@
     const narrow = window.innerWidth < 640 && window.innerHeight > window.innerWidth, viewW = narrow ? 180 : 320;
     $('walkCv').parentNode.style.aspectRatio = viewW + ' / 180';
     $('walkCv').parentNode.classList.toggle('narrow', narrow);
-    Walk.start($('walkCv'), { district: C.district || 'chekpek', x: x != null ? x : st.x, dir, viewW, items: streetItems(), onAct, onPrompt: prompt, marks, rain: settings.rain && !settings.calm });
+    const at = x != null ? x : st.x, zone = zoneAt(at);
+    Walk.start($('walkCv'), { district: C.district || 'chekpek', x: at, dir, viewW, bounds: zone ? [zone.x0, zone.x1] : null, items: streetItems(), onAct, onPrompt: prompt, marks, rain: settings.rain && !settings.calm });
     hud(); saveRun();
     if (!st.hello) { st.hello = true; setTimeout(() => say(C.street.hello), 500); }
   }
@@ -229,7 +259,8 @@
     const i = st.inScene, sc = C.scenes[i];
     st.announced[i] = true; saveRun();
     if (allDone()) { setTimeout(finish, 600); return; }
-    say(sc.outro, () => tip('Место осмотрено. Дальше — на улицу: следующая дверь отмечена жёлтым флажком.', 'ВЕЛИКИЙ СПЕКТР', { label: 'НА УЛИЦУ →', fn: leaveScene }));
+    const there = transit() && nextZone() && nextZone() !== zoneAt(sc.door.x).id ? transit().zones.find(z => z.id === nextZone()).name : null;
+    say(sc.outro, () => tip(there ? `Место осмотрено. Дальше — квартал ${there}: выйди на улицу и поймай транспорт на остановке.` : 'Место осмотрено. Дальше — на улицу: следующая дверь отмечена жёлтым флажком.', 'ВЕЛИКИЙ СПЕКТР', { label: 'НА УЛИЦУ →', fn: leaveScene }));
   }
 
   function renderNotes() {
@@ -449,7 +480,7 @@
         inp.oninput = () => { const c = inp.value.toUpperCase().replace(/Ё/g, 'Е').replace(/[^А-Я]/g, '').slice(-1); inp.value = c; if (c) val[l] = c; else delete val[l]; sfx('key'); drawMsg(); };
         cell.appendChild(inp); key.appendChild(cell);
       });
-      wrap.append(el('div', 'order-h', 'НАДПИСЬ НА СТЕЛЕ'), msg, el('div', 'order-h', 'КЛЮЧ: ВПИШИ БУКВУ ПОД КАЖДЫМ НЕИЗВЕСТНЫМ ЗНАКОМ'), key);
+      wrap.append(el('div', 'order-h', v.msgLabel || 'НАДПИСЬ НА СТЕЛЕ'), msg, el('div', 'order-h', 'КЛЮЧ: ВПИШИ БУКВУ ПОД КАЖДЫМ НЕИЗВЕСТНЫМ ЗНАКОМ'), key);
       A.appendChild(wrap); drawMsg();
       return {
         empty: () => letters.every(l => given.has(l) || !val[l]), emptyMsg: 'Впиши хотя бы одну букву в ключ.',
@@ -841,6 +872,7 @@
     const saved = !fresh && store.get('run_' + C.id);
     st = saved ? Object.assign({ talked: {}, intro: {}, lore: {}, announced: {}, diffs: {} }, saved) : { solved: {}, helped: {}, hintLevel: {}, hintsUsed: 0, announced: {}, diffs: {}, talked: {}, intro: {}, lore: {}, x: C.street.start };
     st.finished = false; st.leaving = false;
+    if (window.Transit) Transit.close();
     if (saved && saved.diff) diff = saved.diff;
     st.diffs[diff] = true;
     $('hudNo').textContent = 'ДЕЛО №' + C.no;
@@ -856,7 +888,8 @@
     if (window.Walk) Walk.stop();
     saveRun();
     $('modal').hidden = true; document.body.classList.remove('modal-open', 'in-case', 'talking');
-    $('dlg').hidden = true; dlg = null; $('story').hidden = true; tipHide(); toggleNotes(false);
+    $('dlg').hidden = true; dlg = null; $('story').hidden = true; $('storyArt').innerHTML = ''; tipHide(); toggleNotes(false);
+    if (window.Transit) Transit.close();
     mode = 'title'; renderMenu(); show('title'); music('title');
   }
 
@@ -872,7 +905,7 @@
       else row.append(btn('btn red', best ? 'СЫГРАТЬ ЕЩЁ РАЗ' : 'НАЧАТЬ ДЕЛО', () => askDiff(cs, true)));
       b.appendChild(row); box.appendChild(b);
     });
-    box.appendChild(el('div', 'case-card soon', `<span class="cc-no">ДЕЛО №${CASES.length + 1}</span><b>Скоро</b><i>${CASES.length > 1 ? 'Глава I только начинается. Кто-то смотрит на город с крыш.' : 'На полке ещё одиннадцать запертых шкатулок.'}</i>`));
+    box.appendChild(el('div', 'case-card soon', `<span class="cc-no">ДЕЛО №${CASES.length + 1}</span><b>Скоро</b><i>${CASES.length > 2 ? 'Одна доля колеса уже закрашена лиловым. Остальные шесть ждут очереди.' : CASES.length > 1 ? 'Глава I только начинается. Кто-то смотрит на город с крыш.' : 'На полке ещё одиннадцать запертых шкатулок.'}</i>`));
   }
   function askDiff(cs, fresh) {
     sfx('click');
@@ -992,7 +1025,7 @@
     $('settings').hidden = false; sfx('click');
     if (window.Walk) Walk.pause(true);
   }
-  function closeSettings() { $('settings').hidden = true; if (window.Walk && mode === 'street' && !dlg && $('notebook').hidden && $('story').hidden) Walk.pause(false); }
+  function closeSettings() { $('settings').hidden = true; if (streetFree()) Walk.pause(false); }
 
   /* ---------- общий ввод ---------- */
   function init() {

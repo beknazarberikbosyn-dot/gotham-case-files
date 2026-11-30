@@ -159,6 +159,8 @@ body:not(.in-case) .in-case-only{display:none!important}
 .story-card{width:min(1000px,100%);background:var(--washi);color:#1a1a22;border:3px solid #0c0d16;box-shadow:10px 10px 0 var(--red2)}
 .story-art{position:relative;line-height:0;border-bottom:3px solid #0c0d16;background:#000}
 .story-art svg{width:100%;height:auto;max-height:56vh;display:block}
+/* на телефоне живую сцену показываем крупнее: края комнаты уходят за рамку */
+@media (max-width:640px){.story-art.live>svg{aspect-ratio:4/3}}
 .story-title{position:absolute;left:4%;top:8%;margin:0;font-family:var(--head);font-size:clamp(2.2rem,8vw,5rem);letter-spacing:8px;color:#fff;text-shadow:4px 4px 0 var(--red2);line-height:1}
 .story-body{padding:14px 20px 18px}
 .story-cap{margin:0 0 6px;font-family:var(--head);letter-spacing:1.5px;text-transform:uppercase;font-size:.82rem;color:var(--red2)}
@@ -449,3 +451,35 @@ blockquote{margin:14px 0 18px;padding:10px 14px;border-left:4px solid var(--red)
 @media (max-width: 520px) { .camgrid { grid-template-columns: repeat(2, 1fr); } }
 .mech-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 @media (max-width: 700px) { .rt-svg { min-width: 640px; } .sw-svg { min-width: 520px; } .mech-scroll::after { content: "← листай схему →"; display: block; text-align: center; font-size: 11px; color: #8f8a7e; padding-top: 4px; } }
+
+/* ---------- ночной транспорт (js/transit.js) ---------- */
+.transit{position:fixed;inset:0;z-index:75;background:rgba(4,5,12,.88);display:grid;place-items:center;padding:12px;overflow:auto}
+.tr-card{width:min(940px,100%);max-height:calc(100dvh - 24px);overflow:auto;background:var(--night);border:3px solid #f2ead8;box-shadow:10px 10px 0 var(--red2)}
+.tr-head{display:flex;align-items:center;gap:12px;padding:9px 12px;border-bottom:2px solid #f2ead8}
+.tr-head b{font-family:var(--head);font-weight:600;letter-spacing:1.2px;font-size:1rem}
+.tr-money{white-space:nowrap;margin-left:auto;font-family:var(--label);letter-spacing:1px;font-size:.82rem;color:var(--gold);text-transform:uppercase}
+.tr-x{background:transparent;border:2px solid #6c7096;border-radius:2px;padding:3px 10px}
+.tr-map{line-height:0;border-bottom:2px solid #0c0d16}
+.tr-svg{width:100%;height:auto;max-height:44vh;display:block}
+.tr-node{cursor:pointer}
+.tr-node.here{cursor:default}
+.tr-node:not(.here):hover circle:nth-of-type(2),.tr-node:focus-visible circle:nth-of-type(2){fill:#f2c522}
+.tr-node:focus-visible{outline:none}
+.tr-ask{margin:10px 14px 8px;font-family:var(--serif);min-height:1.5em}
+.tr-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;padding:0 14px 14px}
+.tr-opt{display:grid;grid-template-columns:64px 1fr auto;grid-template-areas:"v n p" "v d d";column-gap:10px;align-items:center;text-align:left;background:#0c0d16;border:2px solid var(--c,#6c7096);border-radius:3px;padding:8px 10px;min-height:62px}
+.tr-opt svg{grid-area:v;width:64px;height:44px}
+.tr-opt b{grid-area:n;font-family:var(--head);font-size:.92rem;line-height:1.25}
+.tr-opt i{grid-area:d;font-style:normal;font-size:.8rem;color:#b9bdd0;line-height:1.35}
+.tr-opt span{grid-area:p;font-family:var(--label);font-size:.82rem;color:var(--gold);white-space:nowrap}
+.tr-opt:hover:not(:disabled){background:#1c2044}
+.tr-opt:disabled{opacity:.45;cursor:default;border-style:dashed}
+.tr-where{grid-template-columns:1fr;grid-template-areas:"n" "d";--c:#f2ead8}
+.tr-where em{font-style:normal;color:var(--gold);font-size:.74rem;letter-spacing:1px;text-transform:uppercase}
+.tr-back{grid-column:1/-1;justify-self:start;background:transparent;border:0;color:#b9bdd0;text-decoration:underline;padding:4px 0}
+.tr-talk{grid-column:1/-1;min-height:5.2em}
+.tr-talk p{margin:0 0 6px;font-family:var(--serif);line-height:1.5}
+.tr-talk b{font-family:var(--label);font-weight:600;letter-spacing:1px;color:var(--gold);margin-right:8px;text-transform:uppercase;font-size:.8rem}
+.tr-skip{grid-column:1/-1;justify-self:end}
+.tr-skip.ready{animation:rise .25s ease-out;box-shadow:4px 4px 0 #f2ead8}
+@media (max-width:640px){.transit{padding:0}.tr-card{max-height:100dvh;height:100dvh;border-width:0;box-shadow:none}.tr-head b{font-size:.82rem}.tr-opts{grid-template-columns:1fr}.tr-map{overflow-x:auto}.tr-svg{width:150%;max-height:none}}

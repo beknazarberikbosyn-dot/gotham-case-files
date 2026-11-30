@@ -203,8 +203,11 @@
       set(BONE['ha' + S], ha, wr0, wr1);
       const curl = clamp(A.curl, 0, 1);
       const kn0 = v(hm.kn), tb0 = v(hm.tb);
-      set(BONE['fg' + S], comp(ha, around(hm.fax, curl * 1.5)), kn0, add(wr1, ap(ha, sub(kn0, wr0))));
-      set(BONE['tb' + S], comp(ha, around(hm.tax, curl * 0.75)), tb0, add(wr1, ap(ha, sub(tb0, wr0))));
+      // кость пальцев одна, поэтому в кулаке они ещё и укорачиваются: получается кулак, а не кольцо
+      const along = norm(sub(kn0, wr0)), short = -0.55 * smooth((curl - 0.62) / 0.36);
+      const squash = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((e, i) => add(e, mul(along, along[i] * short)));
+      set(BONE['fg' + S], comp(comp(ha, around(hm.fax, curl * 1.5 + Math.max(0, curl - 0.7) * 2.2)), squash), kn0, add(wr1, ap(ha, sub(kn0, wr0))));
+      set(BONE['tb' + S], comp(ha, around(hm.tax, curl * 0.75 + Math.max(0, curl - 0.7) * 1.7)), tb0, add(wr1, ap(ha, sub(tb0, wr0))));
       out['hand' + S] = add(wr1, ap(ha, sub(v(j['ha' + S]), wr0)));
       // нога
       const hip0 = v(j['hip' + S]), kn = v(j['kn' + S]), an0 = v(j['an' + S]), toe0 = v(j['toe' + S]);
@@ -293,13 +296,15 @@
       emit(m, i, p[0] + at[0], p[1] + at[1], p[2] + at[2], n[0], n[1], n[2], cam, V);
     }
   }
-  function propFrame(a, J, P, t) {
-    const p = a.prop, S = (p.side || 1) < 0 ? 'L' : 'R', A = J['arm' + S], grip = P['hand' + S], yawB = [J.r, J.up, J.f];
+  function propFrame(a, p, J, P, t) {
+    const S = (p.side || 1) < 0 ? 'L' : 'R', A = J['arm' + S], grip = P['hand' + S], yawB = [J.r, J.up, J.f];
     const along = norm(J.Wd(A.dir));
     if (p.kind === 'lantern') {
       const sw = Math.sin(t * 2.1) * 0.12 + (a.speed || 0) * 0.15 * Math.sin(t * 6);
       return { at: grip, R: comp(swing([0, -1, 0], norm(add(mul(J.r, Math.sin(sw) * 0.4), add([0, -1, 0], mul(J.f, Math.sin(sw * 0.6) * 0.2))))), yawB) };
     }
+    // кресло стоит на полу под сидящим, а не в руке
+    if (p.kind === 'chair') return { at: J.W([0, 0, 0]), R: yawB };
     if (p.kind === 'notebook') return { at: add(grip, [0, -0.02, 0]), R: comp(yawB, around([1, 0, 0], -0.75)) };
     if (p.kind === 'knife' || p.kind === 'flashlight') return { at: grip, R: comp(swing([0, -1, 0], along), yawB) };
     if (p.kind === 'umbrella') return { at: grip, R: comp(around(J.f, Math.sin(t * 1.3) * 0.035 + (p.side || 1) * 0.05), yawB) };
@@ -329,23 +334,37 @@
     return { node, shadow, fo, canvas, ctx: canvas.getContext('2d', { willReadFrequently: true }), over, rect: '' };
   };
 
-  /* a — актёр Rig, J — решённый скелет, k — пикселей холста на единицу сцены */
-  F.paint = (a, J, face, t, k) => {
-    if (lost) return null;
-    const m = model(a.body.name), cam = a.cam, L = a.fig;
+  // один человек в общий кадр: кости, лицо, маска, предметы
+  function assemble(a, J, face, t, parts) {
+    const m = model(a.body.name), cam = a.cam;
     const P = pose(a, J);
     if (m.morphs.length) morph(m, {
       blink: clamp(1 - face.open, -0.15, 1), browUp: face.brow, knit: face.knit, open: face.mouth, smile: face.smile,
       gazeX: face.gx * 0.8, gazeY: face.gy * 0.8
     });
-    reset();
     skin(m, a, J, cam);
-    const parts = [m];
-    if (a.prop) { const pm = model('+' + a.prop.kind); if (pm) { const f = propFrame(a, J, P, t); place(pm, f.at, f.R, a.body.k, cam); parts.push(pm); P.prop = f; } }
+    parts.push(m);
+    // маска — отдельная сетка на тех же костях
+    if (a.mask) { const mm = model('+mask_' + a.mask); if (mm) { skin(mm, a, J, cam); parts.push(mm); } }
+    [a.prop, a.prop2].forEach((p, i) => {
+      const pm = p && model('+' + p.kind); if (!pm) return;
+      const f = propFrame(a, p, J, P, t); place(pm, f.at, f.R, a.body.k, cam); parts.push(pm); if (!i) P.prop = f;
+    });
+    return P;
+  }
+
+  /* a — актёр Rig, J — решённый скелет, k — пикселей холста на единицу сцены;
+     mates — [{a, J, face}], кто рисуется в тот же холст (общая глубина). Возвращает по кадру на каждого.
+     Модели у тех, кто в одном холсте, должны быть разными: буфер вершин у модели один. */
+  F.paint = (a, J, face, t, k, mates) => {
+    if (lost) return null;
+    const cam = a.cam, L = a.fig, parts = [];
+    reset();
+    const out = [assemble(a, J, face, t, parts)].concat((mates || []).map(q => assemble(q.a, q.J, q.face, t, parts)));
     // рамка в координатах сцены, прижатая к видимой области
     const ink = clamp(cam.px(J.W(J.chest), 0.0052), 0.55, 1.9), pad = ink + 2;
     const x0 = Math.max(-16, box[0] - pad), y0 = Math.max(-16, box[1] - pad), x1 = Math.min(976, box[2] + pad), y1 = Math.min(556, box[3] + pad);
-    if (x1 <= x0 || y1 <= y0) { L.fo.setAttribute('width', 0); return P; }
+    if (x1 <= x0 || y1 <= y0) { L.fo.setAttribute('width', 0); L.rect = ''; return out; }
     const px = Math.floor(x0 * k), py = Math.floor(y0 * k);
     const w = Math.min(2048, Math.ceil((x1 * k - px) / 32) * 32), h = Math.min(2048, Math.ceil((y1 * k - py) / 32) * 32);
     if (surface.width < w || surface.height < h) { surface.width = Math.max(surface.width, w); surface.height = Math.max(surface.height, h); }
@@ -376,7 +395,7 @@
       L.fo.setAttribute('x', rx); L.fo.setAttribute('y', ry); L.fo.setAttribute('width', rw); L.fo.setAttribute('height', rh);
       c.style.width = rw + 'px'; c.style.height = rh + 'px'; L.rect = rect;
     }
-    return P;
+    return out;
   };
 
   F.ok = true;

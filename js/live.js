@@ -73,8 +73,10 @@
       const key = art, old = cache[key] || {};
       actors = want.map(d => {
         const sig = d.id + '|' + (d.variant || '');
-        if (old[sig]) return old[sig];
-        return Rig.Actor(d, def.cam);
+        if (old[sig] && !d.reset) return old[sig];
+        // keep — тот же человек переходит в следующую сцену из того места и позы, где был
+        const prev = d.keep && !d.reset && Object.values(old).find(a => a.id === d.id);
+        return prev ? Rig.retarget(prev, d) : Rig.Actor(d, def.cam);
       });
       cache[key] = {}; actors.forEach(a => { cache[key][a.id + '|' + (a.variant || '')] = a; });
     }
@@ -107,13 +109,15 @@
     });
     if (scene.n % 20 === 0) scene.k = density(scene.svg);
     scene.n++;
+    // join — этого человека рисует тот, кто стоит вплотную к нему, в одном холсте
+    const joined = new Set(scene.actors.map(a => a.join).filter(Boolean));
     Object.keys(scene.slots).forEach(name => {
-      const list = (buckets[name] || []).sort((p, q) => scene.def.cam.depth([q.x, 1, q.z]) - scene.def.cam.depth([p.x, 1, p.z]));
+      const list = (buckets[name] || []).filter(a => !joined.has(a.id)).sort((p, q) => scene.def.cam.depth([q.x, 1, q.z]) - scene.def.cam.depth([p.x, 1, p.z]));
       // без анимации кадр рисуется один раз (и заново, если изменился размер картинки)
       arrange(scene.slots[name], list.map(a => {
         if (calm && a.fig && a.drawnAt === scene.k) return a.fig.node;
         a.drawnAt = scene.k;
-        return Rig.paint(a, t, scene.k);
+        return Rig.paint(a, t, scene.k, a.join ? scene.actors.filter(m => m.id === a.join) : null);
       }));
     });
     // свет мигает с частотой ~10 раз в секунду — глазу хватает, а перерисовок втрое меньше; качание и стрелки — каждый кадр
@@ -123,7 +127,7 @@
   /* ================= ПОРТРЕТЫ ================= */
   // где на портрете (viewBox 240×300) глаза, брови, рот; mask — нарисованное лицо не шевелится
   const FACE = {
-    spectre: { mask: true }, lantern: { mask: true }, sayo: { ghost: true }, zenith: { visor: true },
+    spectre: { mask: true }, lantern: { mask: true }, pride: { mask: true }, sayo: { ghost: true }, zenith: { visor: true },
     kumagai: { neck: 200, noEyes: true }, ryuto: { neck: 200 }, goto: { neck: 202 }, yamabuki: { neck: 202 }
   };
   let fid = 0;
@@ -134,7 +138,8 @@
     const inner = svg.innerHTML;
     svg.innerHTML = `<defs><clipPath id="${id}b"><rect x="-60" y="${neck - 8}" width="360" height="400"/></clipPath><clipPath id="${id}h"><rect x="-60" y="-60" width="360" height="${neck + 66}"/></clipPath></defs>` +
       `<g class="pf-body"><g clip-path="url(#${id}b)">${inner}</g></g><g class="pf-head"><g clip-path="url(#${id}h)">${inner}</g></g>`;
-    const rec = { svg, who, o, F, neck, head: svg.querySelector('.pf-head'), body: svg.querySelector('.pf-body'), tagged: false, seed: Math.random() * 10, blink: 0, blinkT: 1 + Math.random() * 2, gaze: 0, gazeT: 0, mouth: 0, talkUntil: 0 };
+    const shake = !!svg.querySelector('.sp-terror'); // в ужасе голову мелко трясёт
+    const rec = { svg, who, o, F, neck, shake, head: svg.querySelector('.pf-head'), body: svg.querySelector('.pf-body'), tagged: false, seed: Math.random() * 10, blink: 0, blinkT: 1 + Math.random() * 2, gaze: 0, gazeT: 0, mouth: 0, talkUntil: 0 };
     svg._face = rec; faces.push(rec);
     start();
     return rec;
@@ -179,7 +184,8 @@
     const nod = talk ? Math.sin(r.mt * 3.1) * 1.4 + Math.sin(r.mt * 1.3) * 0.8 : 0;
     const rot = Math.sin(t * 0.45 + r.seed) * 1.3 + Math.sin(t * 0.21 + r.seed * 2) * 0.8 + (talk ? Math.sin(r.mt * 1.7) * 1.2 : 0);
     const ghostY = r.F.ghost ? Math.sin(t * 1.2) * 4 : 0;
-    r.head.setAttribute('transform', `translate(0 ${(br * 0.9 + nod * 0.5 + ghostY).toFixed(2)}) rotate(${rot.toFixed(2)} 120 ${r.neck})`);
+    const jx = r.shake ? Math.sin(t * 47) * 1.5 + Math.sin(t * 29) : 0, jy = r.shake ? Math.sin(t * 41) * 0.9 : 0;
+    r.head.setAttribute('transform', `translate(${jx.toFixed(2)} ${(br * 0.9 + nod * 0.5 + ghostY + jy).toFixed(2)}) rotate(${rot.toFixed(2)} 120 ${r.neck})`);
     r.body.setAttribute('transform', `translate(0 ${(br * 0.6 + ghostY).toFixed(2)})`);
     if (r.F.mask || r.F.ghost) return true;
     // моргание и взгляд

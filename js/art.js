@@ -65,8 +65,19 @@
       <path d="M36 106 Q70 96 120 96" stroke="#8b847b" stroke-width="2" fill="none" opacity=".7"/>
       <path d="M60 113 Q120 120 180 113" stroke="#1c1a18" stroke-width="2" fill="none" opacity=".6"/>`;
   }
+  // ужас: маска всё так же улыбается, но шляпа съехала, пот течёт из-под края, рука вцепилась в воротник
+  function spectreFear() {
+    const drop = (x, y, k) => `<path d="M${x} ${y}q${6 * k} ${10 * k} 0 ${15 * k}q${-6 * k} ${-5 * k} 0 ${-15 * k}Z" fill="#bfe6ff" stroke="#3a78a8" stroke-width="1.4"/>`;
+    return `<path d="M74 96Q120 84 166 96L168 138Q120 120 72 138Z" fill="#120c1c" opacity=".38" filter="url(#g-soft2)"/>
+      ${drop(66, 132, 1)}${drop(172, 150, 0.9)}${drop(160, 118, 0.7)}${drop(84, 176, 0.7)}
+      <path d="M56 120l-12 -4M54 142l-14 2M184 118l12 -6M188 142l14 0" stroke="#e9e4da" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+      <g transform="translate(150 246) rotate(-24)"><path d="M-16 54Q-24 20 -8 6L14 2Q26 12 22 54Z" fill="#8d7f62" stroke="${INK}" stroke-width="2.6"/>
+        ${[-12, -4, 4, 12].map((x, i) => `<path d="M${x} 10Q${x - 4} ${-8 - (i % 2) * 4} ${x - 12} ${-12 - (i % 2) * 3}" stroke="${INK}" stroke-width="8.4" fill="none" stroke-linecap="round"/><path d="M${x} 10Q${x - 4} ${-8 - (i % 2) * 4} ${x - 12} ${-12 - (i % 2) * 3}" stroke="#e9e1cf" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}
+        <path d="M-14 8Q0 -2 18 6L16 20Q0 12 -12 22Z" fill="#e9e1cf" stroke="${INK}" stroke-width="2"/></g>`;
+  }
   function spectre(o) {
     o = o || {};
+    if (o.mood === 'terror') return svg(`<g class="sp-terror">${spectreBody()}<g transform="rotate(-8 120 190)">${spectreHead()}</g>${spectreFear()}</g>`);
     return svg(`<g${o.tilt ? ' transform="rotate(-5 120 190)"' : ''}>${spectreBody()}${spectreHead()}</g>`);
   }
 

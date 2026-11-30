@@ -1018,6 +1018,170 @@ def granny():
     return finish(H, stride=0.62, lift=0.35, bounce=0.5, swing=0.35, sway=2.1, stand=0.75, bend=0.0)
 
 
+# ================================================================ case 3: the clan war
+def miwako():
+    H = Humanoid('miwako', h=1.63, head=(0.087, 0.112, 0.098), torso=0.45, sw=0.148, hw=0.09, arm=(0.272, 0.238),
+                 stance=0.072, neck_r=0.034, hand=0.9, foot=0.14, a_pose=22,
+                 arm_r=(0.052, 0.052, 0.047, 0.054, 0.030), leg_r=(0.080, 0.062, 0.044, 0.046, 0.032),
+                 torso_rows=rows((0.152, 0.104, 0.112), (0.122, 0.096, 0.084), (0.142, 0.120, 0.094), (0.162, 0.078, 0.086), neck=0.038, e=2.25, trap=0.076),
+                 face=dict(taper=0.31, chin=0.005, cheek=0.005, brow=0.0012, chin_w=0.4, jaw=-0.006))
+    wine, wineD, cream, skin = '#6a1f30', '#4a121f', '#e9dfc9', '#eabda2'
+    H.torso(wine, lower=wine)
+    H.legs('#e9e4da')
+    H.shoes('#ece6d8', '#2a1c14', 'sandal', width=0.92, toe=0.86)
+    H.neck(skin)
+    H.arms(wine, skin, cuff=wineD, cuff_r=2.1)
+    H.hands(skin)
+    y_top = H.sy + 0.034
+    shirt_v(H, cream, H.pel + 0.62 * H.T, y_top, half=0.046)
+    y_c = H.pel + 0.44 * H.T
+    H.front('eriUnder', y_c, y_top, lambda v: lerp(0.060, -0.048, v) - 0.014, lambda v: lerp(0.060, -0.048, v) + 0.014, 0.010, wineD, rows=16, cols=3)
+    H.front('eriOver', y_c, y_top, lambda v: lerp(-0.070, 0.048, v) - 0.017, lambda v: lerp(-0.070, 0.048, v) + 0.017, 0.015, wineD, rows=16, cols=3)
+    neck_ring(H, 'eri', wineD, H.sy + 0.016, H.sy + 0.044, 0.050, 0.052, gap=0.85, dip=0.016)
+    H.band('obi', H.pel + 0.16 * H.T, H.pel + 0.45 * H.T, '#d9c48a', off=0.012, th=0.008, rows=3)
+    H.band('obiCord', H.pel + 0.285 * H.T, H.pel + 0.315 * H.T, '#8a2432', off=0.022, th=0.004)
+    box(H, 'obiKnot', (0.0, H.pel + 0.34 * H.T, -0.135), (0.075, 0.06, 0.035), '#c9b076', H.torso_w, power=5)
+    H.skirt('kimono', H.pel + 0.18 * H.T, H.ankle + 0.045, wine, hem=(0.158, 0.118, 0.128), off=0.008, follow=0.92, rows=18, seg=44, folds=0.022, nf=7, flare_pow=0.85)
+    seam(H, wineD, H.pel + 0.0, H.pel + 0.14 * H.T, x=0.03)
+    for i, (x, y) in enumerate(((0.095, 0.72), (-0.11, 0.60), (0.12, 0.05))):
+        py = H.pel + y * H.T
+        for k in range(5):
+            a = k * TAU / 5 + i
+            v, f = ellipsoid((x + math.cos(a) * 0.016, py + math.sin(a) * 0.016, H.front_z(x, py) + 0.016), 0.009, 0.009, 0.0025, 8, 5)
+            H.m.add('petal', v, f, H.m.mat('#c9788a'), H.torso_w, ink=0.0)
+    H.head(skin)
+    H.ears(skin, size=0.88)
+    for side in (-1, 1):
+        v, f = ellipsoid(H.head_pt(side * 1.66, -0.30, 0.012), 0.007, 0.011, 0.007, 10, 7)
+        H.m.add('earring', v, f, H.m.mat('#c9a24a'), 'head', ink=0.3)
+    H.nose(skin, length_=0.016, width=0.0105, tip=-0.21)
+    H.eyes(iris='#3a2418', az=0.37, el=0.03, w=0.17, h=0.058, lid='#1a1012', lid_w=0.040, lash=0.8, slant=0.022)
+    H.brows('#2a1a1c', az=(0.18, 0.57), el=0.30, thick=0.020, arch=0.05)
+    H.mouth('#a8242e', el=-0.50, w=0.21, upper=0.038, lower=0.050, smile=-0.006)
+    H.wrinkle('#c08c74', 0.36, -0.13, ln=0.11, curve=-0.028, thick=0.007)
+    H.patch('mole', oval(0.46, -0.48, 0.017, 0.017), '#4a2a1c', 0.0028, rows=1, cols=8, closed=True)
+    hc = '#1c1418'
+    H.hair_cap(hc, hairline(0.62, 0.06, -0.42), thick=0.022, strands=9, depth=0.14)
+    H.bun(hc, az=PI, el=0.92, r=0.068, off=0.042)
+    for side in (-1, 1):
+        H.lock(hc, (side * 0.15, 0.95, 0.024), (side * 1.45, 0.12, 0.016), lift=0.030, r=0.030, flat=0.45, taper=0.65)
+    rope(H, 'kanzashi', [H.head_pt(2.35, 0.98, 0.085), H.head_pt(-2.35, 0.98, 0.085)], 0.0038, '#c9a24a', 'head')
+    v, f = ellipsoid(H.head_pt(-2.35, 0.98, 0.095), 0.013, 0.013, 0.013, 10, 7)
+    H.m.add('kzBall', v, f, H.m.mat('#c8302a'), 'head', ink=0.35)
+    return finish(H, stride=0.62, lift=0.35, bounce=0.5, swing=0.45, sway=1.4, stand=0.7)
+
+
+def yui():
+    H = Humanoid('yui', h=1.58, head=(0.089, 0.111, 0.099), torso=0.43, sw=0.150, hw=0.082, arm=(0.262, 0.228),
+                 stance=0.082, stoop=0.06, neck_r=0.032, hand=0.88, foot=0.14,
+                 arm_r=(0.054, 0.052, 0.046, 0.046, 0.026), leg_r=(0.074, 0.056, 0.040, 0.042, 0.030),
+                 torso_rows=rows((0.158, 0.114, 0.118), (0.148, 0.112, 0.100), (0.158, 0.128, 0.108), (0.168, 0.090, 0.096), neck=0.042, e=2.2, trap=0.09),
+                 face=dict(taper=0.28, chin=0.004, cheek=0.007, socket=0.003, full=2.3))
+    blue, blueD, skin = '#4a6e92', '#35516e', '#efc0a0'
+    H.torso(blue, folds=0.006, lower='#2c3444', split=-0.06)
+    H.legs('#2c3444', hem='#222838')
+    H.shoes('#d9d6cc', '#8a8a82', 'sneaker', width=0.95, lace='#4a6e92')
+    H.neck(skin)
+    H.arms(blue, skin, cuff=blueD, cuff_r=1.45)
+    H.hands(skin)
+    H.band('hem', H.pel - 0.055, H.pel + 0.015, blueD, off=0.012, th=0.008)
+    for t in (0.34, 0.50, 0.66):
+        H.band('rib', H.pel + t * H.T, H.pel + t * H.T + 0.008, blueD, off=0.004, th=0.003, ink=0.2)
+    neck_ring(H, 'turtle', blueD, H.sy + 0.018, H.sy + 0.058, 0.060, 0.055, gap=0.05, dip=0.006, th=0.009)
+    H.head(skin, tint=('#e69c8c', lambda az, el: -0.12 < el < 0.0 and 0.2 < abs(az) < 0.55))
+    H.ears(skin, size=0.9)
+    H.nose(skin, length_=0.015, width=0.0105, tip=-0.20)
+    H.eyes(iris='#2a1a12', az=0.37, el=0.03, w=0.165, h=0.09, lid_w=0.030, lash=0.35, iris_r=0.066)
+    H.brows('#3a2216', az=(0.17, 0.54), el=0.30, thick=0.028, arch=0.02, tilt=-0.1)
+    H.mouth('#b0605a', el=-0.50, w=0.19, upper=0.028, lower=0.040, smile=-0.018)
+    hc = '#4a2e20'
+    H.hair_cap(hc, hairline(0.52, 0.08, -0.45), thick=0.018, strands=10, depth=0.2)
+    hang(H, hc, 1.08, 0.26, H.hc[1] - H.rh * 0.78, flare=0.012, curl=0.018, thick=0.017)
+    for i, a in enumerate((-0.72, -0.40, -0.10, 0.22, 0.54, 0.84)):
+        H.lock(hc, (a * 0.5, 1.12, 0.018), (a + 0.04, 0.36 + 0.03 * (i % 2), 0.014), lift=0.018, r=0.020, flat=0.38, taper=0.75)
+    return finish(H, stride=0.8, lift=0.65, bounce=0.7, swing=0.6, sway=0.9, stand=0.8)
+
+
+def kadzama():
+    H = Humanoid('kadzama', h=1.75, head=(0.090, 0.115, 0.101), torso=0.49, sw=0.176, hw=0.083, arm=(0.305, 0.27),
+                 stance=0.115, stoop=0.08, neck_r=0.040, head_z=0.018,
+                 arm_r=(0.056, 0.048, 0.039, 0.040, 0.027), leg_r=(0.076, 0.060, 0.045, 0.046, 0.036),
+                 torso_rows=rows((0.140, 0.094, 0.102), (0.128, 0.096, 0.086), (0.160, 0.108, 0.104), (0.200, 0.086, 0.098), neck=0.045, e=2.6, trap=0.092),
+                 face=dict(taper=0.33, chin=0.006, long=0.003, zyg=0.004))
+    suit, lit, skin = '#1b1c24', '#2c2e3a', '#dcae88'
+    H.torso(suit, folds=0.006, lower='#1b1c24')
+    H.legs('#1b1c24', hem='#111218')
+    H.shoes('#eceae4', '#c2c0b8', 'sneaker', width=1.05, lace='#c8302a')
+    H.neck(skin)
+    H.arms(suit, skin, cuff='#ecebe6', cuff_r=1.15)
+    H.hands(skin)
+    y_top = H.sy + 0.036
+    y_v = H.pel + 0.40 * H.T
+    shirt_v(H, '#ecebe6', y_v, y_top, half=0.060)
+    tie(H, '#101116', y_v - 0.09, y_top - 0.05, w=0.021, skew=0.034, off=0.011)
+    shirt_collar(H, '#ffffff', y_top - 0.006, spread=0.030, drop=0.056)
+    lapels(H, lit, y_v - 0.012, y_top - 0.004, half=0.064, width=0.040, off=0.016)
+    H.front('shirtTail', H.pel - 0.09, H.pel + 0.02, lambda v: 0.02 - 0.014 * (1 - v), lambda v: 0.075 - 0.04 * (1 - v), 0.020, '#ecebe6', rows=5, cols=4, cloth=0.5)
+    H.skirt('jacketTail', H.pel + 0.22 * H.T, H.pel - 0.13, suit, hem=(0.168, 0.114, 0.122), off=0.007, gap=(0.06, 0.38), follow=0.85, rows=8, folds=0.025, nf=7)
+    neck_ring(H, 'jacketCollar', suit, H.sy + 0.014, H.sy + 0.056, 0.062, 0.070, gap=1.0, dip=0.022)
+    H.head(skin)
+    H.ears(skin, size=1.05, out=0.008)
+    v, f = ellipsoid(H.head_pt(-1.68, -0.28, 0.014), 0.006, 0.006, 0.006, 8, 6)
+    H.m.add('stud', v, f, H.m.mat('#d8dde4'), 'head', ink=0.2)
+    H.nose(skin, length_=0.020, width=0.013)
+    H.eyes(iris='#24180f', az=0.36, el=0.05, w=0.16, h=0.096, lid_w=0.028, iris_r=0.048)
+    H.brows('#4a3018', az=(0.16, 0.54), el=0.31, thick=0.036, arch=0.02, tilt=-0.14)
+    H.mouth('#9c5a4a', el=-0.51, w=0.21, upper=0.020, lower=0.032, smile=-0.02)
+    H.patch('plaster', lambda u, v: (0.62 + (u - 0.5) * 0.28 + (v - 0.5) * 0.05, -0.30 + (v - 0.5) * 0.09 - (u - 0.5) * 0.09), '#f1d7b2', 0.003, rows=2, cols=5, ink=0.25)
+    for a, e in ((0.55, 0.44), (-0.66, 0.30), (-0.52, 0.48)):
+        v, f = ellipsoid(H.head_pt(a, e, 0.007), 0.0048, 0.0085, 0.0036, 8, 6)
+        H.m.add('sweat', v, f, H.m.mat('#bfe4ff', unlit=True), 'head', ink=0.25)
+    hc, root = '#d9a852', '#7a5226'
+    H.hair_cap(root, hairline(0.62, 0.14, -0.45, temple=0.8), thick=0.012, strands=17, depth=0.3)
+    for i, (a, b) in enumerate((((-0.5, 0.95), (-0.9, 0.50)), ((-0.2, 1.05), (-0.45, 0.62)), ((0.1, 1.05), (0.02, 0.62)), ((0.4, 1.0), (0.55, 0.58)), ((0.7, 0.9), (1.05, 0.50)))):
+        H.lock(hc, (a[0], a[1], 0.014), (b[0], b[1], 0.034), lift=0.032, r=0.022, flat=0.5)
+    for a, b in (((0.3, 1.3), (1.2, 1.05)), ((-0.4, 1.3), (-1.35, 1.0)), ((2.6, 1.2), (3.14, 0.75)), ((-2.2, 1.1), (-2.6, 0.6)), ((1.9, 1.1), (2.2, 0.55))):
+        H.lock(hc, (a[0], a[1], 0.014), (b[0], b[1], 0.036), lift=0.034, r=0.024, flat=0.5)
+    return finish(H, stride=0.98, lift=1.0, bounce=1.2, swing=1.0, sway=1.1, stand=1.2)
+
+
+def kuro():
+    """A soldier of the Heron clan: identical black suits, as the new boss likes it."""
+    H = Humanoid('kuro', h=1.81, head=(0.097, 0.119, 0.108), torso=0.52, sw=0.222, hw=0.095, arm=(0.318, 0.278),
+                 stance=0.135, neck_r=0.058, hand=1.08, a_pose=18,
+                 arm_r=(0.072, 0.064, 0.048, 0.050, 0.033), leg_r=(0.094, 0.076, 0.056, 0.060, 0.044),
+                 torso_rows=rows((0.158, 0.108, 0.114), (0.150, 0.108, 0.100), (0.206, 0.138, 0.122), (0.250, 0.102, 0.110), neck=0.064, e=2.7, trap=0.136),
+                 face=dict(taper=0.2, jaw=0.1, chin=0.008, full=2.45, brow=0.005, chin_w=0.55))
+    suit, lit, skin = '#14151c', '#262833', '#cfa07c'
+    H.torso(suit, lower=suit)
+    H.legs(suit, hem='#0c0d12')
+    H.shoes('#0b0b0f', '#000000', 'shoe', width=1.18, toe=1.08)
+    H.neck(skin)
+    H.arms(suit, skin, cuff='#ecebe6', cuff_r=1.12)
+    H.hands(skin)
+    y_top = H.sy + 0.042
+    y_v = H.pel + 0.42 * H.T
+    shirt_v(H, '#ecebe6', y_v, y_top, half=0.068)
+    tie(H, '#0a0a0e', y_v - 0.05, y_top - 0.008, w=0.024)
+    shirt_collar(H, '#ffffff', y_top - 0.002, spread=0.02, drop=0.06)
+    lapels(H, lit, y_v - 0.016, y_top, half=0.074, width=0.052, off=0.016)
+    H.button(0.012, H.pel + 0.34 * H.T, '#303240', r=0.013)
+    v, f = ellipsoid((0.105, H.pel + 0.70 * H.T, H.front_z(0.105, H.pel + 0.70 * H.T) + 0.016), 0.014, 0.014, 0.004, 12, 7)
+    H.m.add('crest', v, f, H.m.mat('#e9e6dd'), H.torso_w, ink=0.3)
+    pockets(H, lit, 0.12, x=0.10, w=0.062, h=0.014)
+    H.skirt('jacketTail', H.pel + 0.22 * H.T, H.pel - 0.13, suit, hem=(0.184, 0.122, 0.13), off=0.007, gap=(0.04, 0.32), follow=0.8, rows=8)
+    neck_ring(H, 'jacketCollar', suit, H.sy + 0.022, H.sy + 0.062, 0.078, 0.082, gap=1.0, dip=0.026)
+    H.head(skin, tint=('#b88a68', lambda az, el: el < -0.42 and abs(az) < 1.3))
+    H.ears(skin)
+    H.nose(skin, length_=0.022, width=0.017)
+    H.eyes(iris='#140e0a', az=0.36, el=0.04, w=0.14, h=0.05, lid_w=0.03)
+    H.brows('#0e0c0e', az=(0.12, 0.55), el=0.23, thick=0.05, arch=0.01, tilt=0.05, off=0.0055)
+    H.mouth('#86503e', el=-0.51, w=0.23, upper=0.016, lower=0.028, smile=-0.016)
+    hc = '#0c0c12'
+    H.hair_cap(hc, hairline(0.70, 0.16, -0.40, temple=0.75), thick=0.012, strands=19, depth=0.14)
+    return finish(H, stride=0.95, lift=0.75, bounce=0.7, swing=0.7, sway=1.2, stand=1.2)
+
+
 # ================================================================ props (grip at the origin)
 class Bare:
     def __init__(self, name):
@@ -1109,7 +1273,25 @@ def props():
         pts = [canopy(i / 8, vv, -0.004) for vv in (0.0, 0.3, 0.6, 0.97)]
         _tube(P, 'rib', pts, 0.0034, '#8aa0b8', seg=5, ink=0.0)
     _tube(P, 'tip', [(0, 0.88, 0), (0, 0.935, 0)], [0.009, 0.002], '#8aa0b8')
+
+    # an armchair standing on the floor under a seated person: origin between the feet of the chair
+    P = out['chair'] = Bare('chair')
+    wood, dark, red = '#4a2418', '#2a130d', '#7a1c24'
+    box(P, 'seat', (0.0, 0.425, 0.0), (0.27, 0.036, 0.245), wood, 'pelvis', power=9, ink=0.9)
+    box(P, 'cushion', (0.0, 0.468, 0.012), (0.225, 0.024, 0.205), red, 'pelvis', power=4.5, ink=0.5)
+    for s in (-1, 1):
+        for z in (-0.205, 0.205):
+            _tube(P, 'leg', [(s * 0.235, 0.0, z * 1.08), (s * 0.225, 0.41, z)], [0.021, 0.028], dark, seg=8)
+        _tube(P, 'post', [(s * 0.225, 0.42, -0.215), (s * 0.215, 1.04, -0.275)], [0.027, 0.022], dark, seg=8)
+        _tube(P, 'armPost', [(s * 0.262, 0.43, 0.17), (s * 0.266, 0.635, 0.17)], [0.020, 0.018], dark, seg=8)
+        _tube(P, 'arm', [(s * 0.236, 0.665, -0.235), (s * 0.266, 0.652, -0.04), (s * 0.266, 0.650, 0.215)], [0.022, 0.027, 0.029], wood, seg=10)
+    box(P, 'back', (0.0, 0.79, -0.262), (0.185, 0.185, 0.026), red, 'pelvis', power=5, ink=0.7)
+    box(P, 'rail', (0.0, 1.03, -0.275), (0.265, 0.042, 0.032), wood, 'pelvis', power=5, ink=0.8)
+    box(P, 'lowRail', (0.0, 0.575, -0.238), (0.215, 0.022, 0.022), dark, 'pelvis', power=7, ink=0.5)
+    for s in (-1, 1):
+        box(P, 'knob', (s * 0.255, 1.075, -0.278), (0.028, 0.028, 0.028), '#c9a24a', 'pelvis', power=2.0, ink=0.5)
     return out
 
 
-CAST = [spectre, san, oda, murakami, doris, ken, terada, kumagai, hattori, chiyo, lantern, salary, woman, student, worker, granny]
+CAST = [spectre, san, oda, murakami, doris, ken, terada, kumagai, hattori, chiyo, lantern, salary, woman, student, worker, granny,
+        miwako, yui, kadzama, kuro]
