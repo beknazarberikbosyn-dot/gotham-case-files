@@ -77,7 +77,9 @@
     woman: { h: 1.62, top: '#c9b48a', coat: 'knee', pants: '#2a2a30', shoes: '#3a2a22', skin: '#e8bc9a', hair: 'long', hairC: '#3a2418', female: true, lips: '#b8322b' },
     student: { h: 1.7, top: '#1c1c24', coat: 'hip', pants: '#1c1c24', shoes: '#111', skin: '#d4a682', hair: 'spiky', hairC: '#121216', buttons: '#c9a24a' },
     worker: { h: 1.76, top: '#e8781e', coat: 'hip', vest: '#e8781e', pants: '#3a3e48', shoes: '#2a2420', skin: '#c98e62', hat: 'helmet', hatC: '#f2c522', hair: 'crop', hairC: '#1a1a1a' },
-    granny: { h: 1.5, top: '#7a5a8a', coat: 'thigh', pants: '#3a3040', shoes: '#2a2420', skin: '#e8c4a8', hair: 'bun', hairC: '#d8d4cc', female: true, old: true, stoop: 0.25 }
+    granny: { h: 1.5, top: '#7a5a8a', coat: 'thigh', pants: '#3a3040', shoes: '#2a2420', skin: '#e8c4a8', hair: 'bun', hairC: '#d8d4cc', female: true, old: true, stoop: 0.25 },
+    // Сплит: лицо закрывает маска (a.mask), модель — в js/split-models.js
+    split: { h: 1.83, top: '#1c1e2a', coat: 'hip', pants: '#1c1e2a', shoes: '#0c0c11', skin: '#d8bca4', hair: 'crop', hairC: '#0e0e15', shirt: '#ecebe6', tie: '#15151d' }
   };
 
   /* ================= ТЕЛОСЛОЖЕНИЕ ================= */
@@ -141,7 +143,8 @@
     // руки: цель кисти в системе верха тела
     const arm = side => {
       const sh = side < 0 ? J.shL : J.shR, tgt = ps.hand[side < 0 ? 'L' : 'R'];
-      const T = U(clearTorso(B, [tgt[0] * fit.x, tgt[1] * fit.y, tgt[2] * fit.z]));
+      // tuck — кисти спрятаны в карманах, наружу их не выталкиваем
+      const at = [tgt[0] * fit.x, tgt[1] * fit.y, tgt[2] * fit.z], T = U(ps.tuck ? at : clearTorso(B, at));
       const pole = Ud([side * (0.5 + Math.max(0, B.armR - 0.05 * s) * 9), -0.4, -0.8]);
       const k = ik2(sh, T, B.ua, B.fa, ps.elbowPole ? Ud(ps.elbowPole(side)) : pole);
       const dir = norm(sub(k.end, k.mid));
@@ -598,6 +601,13 @@
       if (!step?.anim && !step?.wave && !walking && !a.prop) { const g = Math.sin(a.mouthT * 1.1); if (g > 0) { T.hand.R = [0.2 * s, (0.25 + g * 0.12) * s, (0.25 + g * 0.06) * s]; T.curl.R = 0.25; } }
       if (!look && step?.to) look = ctx.posOf(step.to);
     } else a.mouthTarget = T.mouthBias || 0;
+    // постоянная осанка из определения: кисти (в единицах стандартного тела), пальцы, голова, наклон
+    if (a.stance) {
+      const S = a.stance;
+      ['L', 'R'].forEach(h => { if (S.hand && S.hand[h]) T.hand[h] = S.hand[h].map(v => v * s); if (S.curl) T.curl[h] = S.curl[h]; });
+      Object.assign(T.head, S.head);
+      if (S.lean != null) T.lean = S.lean;
+    }
     // взгляд: цель или осматривается сам
     a.gazeT -= dt;
     if (a.gazeT <= 0) { a.gazeT = (a.mood === 'nervous' ? 0.6 : 1.4) + Math.random() * 2.2; a.gaze = [(Math.random() - 0.5) * 2, (Math.random() - 0.5) * 0.8]; a.idleLook = Math.random() < 0.35 ? (Math.random() - 0.5) * (a.mood === 'nervous' ? 1.6 : 1.0) : 0; }
@@ -636,7 +646,7 @@
     const blendF = (p, q, k) => [0, 1, 2, 3].map(i => lerp(p[i], q[i], k));
     const crW = clamp(sm.crouch * 1.4, 0, 1);
     const feetOf = (side, walk) => {
-      let v = blendF([side * 0.11 * s * g.stand, 0.07 * s, side > 0 ? 0.02 * s : -0.01 * s, 0], walk, a.walkW);
+      let v = blendF([side * 0.11 * s * g.stand * (a.stance && a.stance.spread || 1), 0.07 * s, side > 0 ? 0.02 * s : -0.01 * s, 0], walk, a.walkW);
       v = blendF(v, [side * 0.12 * s, 0.07 * s + 0.12, (side > 0 ? 0.44 : 0.42) * s, 0.2], a.sitW);
       return blendF(v, [side * 0.16 * s, 0.07 * s, (side > 0 ? -0.12 : 0.05) * s, 0], crW);
     };
@@ -667,6 +677,8 @@
       lean: sm.lean, twist: sm.twist + Math.cos(a.phase) * 0.09 * g.swing * a.walkW, crouch: sm.crouch, sitY: sm.sitY,
       shrugL: breath / s + sm.shr, shrugR: breath / s + sm.shr,
       hand: sm.hand, curl: sm.curl, foot: { L: footL, R: footR },
+      tuck: !!(a.stance && a.stance.tuck),
+      elbowPole: a.stance && a.stance.pole ? side => [side * a.stance.pole[0], a.stance.pole[1], a.stance.pole[2]] : null,
       head: { yaw: sm.head.yaw, pitch: sm.head.pitch + Math.sin(t * 0.6 + a.seed) * 0.02, tilt: sm.head.tilt + Math.sin(t * 0.37 + a.seed) * 0.025 }
     };
     const face = { open: a.blink > 0 ? 0.05 : (a.mood === 'scared' ? 1.15 : a.look.old ? (a.body.name ? 0.95 : 0.8) : 1), gx: a.gaze[0], gy: a.gaze[1], brow: sm.brow, knit: sm.knit, mouth: a.mouth, smile: sm.smile };

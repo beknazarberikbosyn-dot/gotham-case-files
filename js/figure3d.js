@@ -203,8 +203,11 @@
       set(BONE['ha' + S], ha, wr0, wr1);
       const curl = clamp(A.curl, 0, 1);
       const kn0 = v(hm.kn), tb0 = v(hm.tb);
-      set(BONE['fg' + S], comp(ha, around(hm.fax, curl * 1.5)), kn0, add(wr1, ap(ha, sub(kn0, wr0))));
-      set(BONE['tb' + S], comp(ha, around(hm.tax, curl * 0.75)), tb0, add(wr1, ap(ha, sub(tb0, wr0))));
+      // кость пальцев одна, поэтому в кулаке они ещё и укорачиваются: получается кулак, а не кольцо
+      const along = norm(sub(kn0, wr0)), short = -0.55 * smooth((curl - 0.62) / 0.36);
+      const squash = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((e, i) => add(e, mul(along, along[i] * short)));
+      set(BONE['fg' + S], comp(comp(ha, around(hm.fax, curl * 1.5 + Math.max(0, curl - 0.7) * 2.2)), squash), kn0, add(wr1, ap(ha, sub(kn0, wr0))));
+      set(BONE['tb' + S], comp(ha, around(hm.tax, curl * 0.75 + Math.max(0, curl - 0.7) * 1.7)), tb0, add(wr1, ap(ha, sub(tb0, wr0))));
       out['hand' + S] = add(wr1, ap(ha, sub(v(j['ha' + S]), wr0)));
       // нога
       const hip0 = v(j['hip' + S]), kn = v(j['kn' + S]), an0 = v(j['an' + S]), toe0 = v(j['toe' + S]);
@@ -293,8 +296,8 @@
       emit(m, i, p[0] + at[0], p[1] + at[1], p[2] + at[2], n[0], n[1], n[2], cam, V);
     }
   }
-  function propFrame(a, J, P, t) {
-    const p = a.prop, S = (p.side || 1) < 0 ? 'L' : 'R', A = J['arm' + S], grip = P['hand' + S], yawB = [J.r, J.up, J.f];
+  function propFrame(a, p, J, P, t) {
+    const S = (p.side || 1) < 0 ? 'L' : 'R', A = J['arm' + S], grip = P['hand' + S], yawB = [J.r, J.up, J.f];
     const along = norm(J.Wd(A.dir));
     if (p.kind === 'lantern') {
       const sw = Math.sin(t * 2.1) * 0.12 + (a.speed || 0) * 0.15 * Math.sin(t * 6);
@@ -341,7 +344,12 @@
     reset();
     skin(m, a, J, cam);
     const parts = [m];
-    if (a.prop) { const pm = model('+' + a.prop.kind); if (pm) { const f = propFrame(a, J, P, t); place(pm, f.at, f.R, a.body.k, cam); parts.push(pm); P.prop = f; } }
+    // маска — отдельная сетка на тех же костях
+    if (a.mask) { const mm = model('+mask_' + a.mask); if (mm) { skin(mm, a, J, cam); parts.push(mm); } }
+    [a.prop, a.prop2].forEach((p, i) => {
+      const pm = p && model('+' + p.kind); if (!pm) return;
+      const f = propFrame(a, p, J, P, t); place(pm, f.at, f.R, a.body.k, cam); parts.push(pm); if (!i) P.prop = f;
+    });
     // рамка в координатах сцены, прижатая к видимой области
     const ink = clamp(cam.px(J.W(J.chest), 0.0052), 0.55, 1.9), pad = ink + 2;
     const x0 = Math.max(-16, box[0] - pad), y0 = Math.max(-16, box[1] - pad), x1 = Math.min(976, box[2] + pad), y1 = Math.min(556, box[3] + pad);

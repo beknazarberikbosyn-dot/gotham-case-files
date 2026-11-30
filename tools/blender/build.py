@@ -1,7 +1,7 @@
 """Build the cast in Blender and bake it into js/models.js.
 
     blender --background --factory-startup --python tools/blender/build.py -- \
-        [--out js/models.js] [--preview DIR] [--blend FILE] [--only spectre,san]
+        [--out js/models.js] [--split js/split-models.js] [--preview DIR] [--blend FILE] [--only spectre,san]
 
 Inside a running Blender the same file can be executed from the Text Editor:
 it then builds the objects into a new scene called "Hosigawa cast".
@@ -21,11 +21,12 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
-for name in ('geo', 'body', 'cast'):
+for name in ('geo', 'body', 'cast', 'split_cast'):
     sys.modules.pop(name, None)
 
 import geo        # noqa: E402
 import cast       # noqa: E402
+import split_cast  # noqa: E402
 
 UNIT = 10000.0    # positions are stored in tenths of a millimetre
 
@@ -203,6 +204,61 @@ def profile(H):
     return out
 
 
+def character(H, collection):
+    """Mesh, rig and the baked record the game needs for one humanoid."""
+    ob = make_object(H.m, collection)
+    data = bake(ob, H.m)
+    rig = make_armature(H, ob, collection)
+    data['h'] = H.h
+    data['joints'] = rounded(H.joints)
+    data['hands'] = rounded(H.hand_meta)
+    data['dims'] = rounded({'pel': H.pel, 'T': H.T, 'sw': H.sw, 'ankle': H.ankle, 'stance': H.stance, 'stoop': H.stoop,
+                            'headR': H.rh, 'ua': H.ua, 'fa': H.fa, 'armR': H.arm_r[0], 'hand': H.hs})
+    data['prof'] = rounded(profile(H))
+    data['gait'] = H.meta
+    return ob, rig, data
+
+
+def build_split(scene, y=0.0):
+    """Split and his seven masks: one rig and body, shown seven times in Blender."""
+    out = {'chars': {}, 'props': {}}
+    H = split_cast.split_body()
+    col = bpy.data.collections.new('split')
+    scene.collection.children.link(col)
+    body_ob, rig, out['chars']['split'] = character(H, col)
+    stats = [('split', out['chars']['split']['tris'], out['chars']['split']['n'])]
+    for i, (key, make) in enumerate(split_cast.MASKS.items()):
+        model = make(H).m
+        mcol = bpy.data.collections.new(model.name)
+        scene.collection.children.link(mcol)
+        ob = make_object(model, mcol)
+        out['props'][model.name] = bake(ob, model)
+        stats.append((model.name, out['props'][model.name]['tris'], out['props'][model.name]['n']))
+        r, b = rig, body_ob
+        if i:
+            r, b = rig.copy(), body_ob.copy()          # linked mesh data
+            mcol.objects.link(r)
+            mcol.objects.link(b)
+            b.parent = r
+            b.modifiers['rig'].object = r
+            r.hide_set(True)
+        ob.parent = r
+        mod = ob.modifiers.new('rig', 'ARMATURE')
+        mod.object = r
+        r.location = ((3 - i) * 0.72, y, 0.0)
+    for name, P in split_cast.props().items():
+        col = bpy.data.collections.new('prop_' + name)
+        scene.collection.children.link(col)
+        ob = make_object(P.m, col)
+        ob.name = 'prop_' + name
+        out['props'][name] = bake(ob, P.m)
+        ob.location = (-2.9, y, 1.0)
+        ob.hide_set(True)
+        ob.hide_render = True
+        stats.append(('prop_' + name, out['props'][name]['tris'], out['props'][name]['n']))
+    return out, stats
+
+
 def build_all(scene, only=None):
     out = {'bones': geo.BONES, 'chars': {}, 'props': {}}
     stats = []
@@ -213,18 +269,9 @@ def build_all(scene, only=None):
         H = fn()
         col = bpy.data.collections.new(H.m.name)
         scene.collection.children.link(col)
-        ob = make_object(H.m, col)
-        data = bake(ob, H.m)
-        rig = make_armature(H, ob, col)
+        ob, rig, data = character(H, col)
         rig.location.x = x
         x -= 0.78
-        data['h'] = H.h
-        data['joints'] = rounded(H.joints)
-        data['hands'] = rounded(H.hand_meta)
-        data['dims'] = rounded({'pel': H.pel, 'T': H.T, 'sw': H.sw, 'ankle': H.ankle, 'stance': H.stance, 'stoop': H.stoop,
-                                'headR': H.rh, 'ua': H.ua, 'fa': H.fa, 'armR': H.arm_r[0], 'hand': H.hs})
-        data['prof'] = rounded(profile(H))
-        data['gait'] = H.meta
         out['chars'][H.m.name] = data
         stats.append((H.m.name, data['tris'], data['n']))
     for name, P in cast.props().items():
@@ -306,7 +353,18 @@ def main():
         # an open Blender keeps whatever the user had: the cast goes into its own scene
         scene = bpy.data.scenes.new('Hosigawa cast')
         bpy.context.window.scene = scene
-    data, stats = build_all(scene, only)
+    # in the background only what was asked for is built; an open Blender shows everyone
+    cast_wanted = not bpy.app.background or '--split' not in opt or any(k in opt for k in ('--out', '--preview', '--blend'))
+    data, stats = build_all(scene, only) if cast_wanted else ({'chars': {}}, [])
+    if '--split' in opt or not bpy.app.background:
+        extra, more = build_split(scene, y=-1.8 if cast_wanted else 0.0)
+        stats += more
+        if '--split' in opt:
+            with open(opt['--split'], 'w', encoding='utf-8') as f:
+                f.write('/* Generated by tools/blender/build.py — do not edit by hand. */\n')
+                f.write('window.MODELS = window.MODELS || %s;\n' % json.dumps({'bones': geo.BONES, 'chars': {}, 'props': {}}, separators=(',', ':')))
+                for key in ('chars', 'props'):
+                    f.write('Object.assign(MODELS.%s, %s);\n' % (key, json.dumps(extra[key], separators=(',', ':'))))
     if '--out' in opt:
         with open(opt['--out'], 'w', encoding='utf-8') as f:
             f.write('/* Generated by tools/blender/build.py — do not edit by hand. */\n')

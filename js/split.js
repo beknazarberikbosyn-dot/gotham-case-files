@@ -1,90 +1,126 @@
 /* Сплит — злодей Главы I. В игру пока НЕ подключён: только лист персонажа (split.html).
    Мужчина в чёрном костюме. На галстуке — булавка: колесо дхармы из семи частей.
-   Цельный — колесо целое. Отстёгнутая часть становится отдельной личностью в своей маске они или хання.
-   Фигура: viewBox 0 0 240 620, свет слева сверху. */
+   Цельный — колесо целое. Отстёгнутая часть становится отдельной личностью в своей маске.
+   Маски срисованы с настоящих японских: тэнгу, Дайкоку, сиками, ханнья, кицунэ, сёдзё, ясэ-отоко.
+   Фигура: viewBox 0 0 240 620, свет слева сверху. Маска рисуется в своих координатах: центр лица (0, 0). */
 (function () {
   const INK = '#07080c';
-  const f = p => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+  const n1 = v => (Math.round(v * 10) / 10).toString();
+  const f = p => n1(p[0]) + ' ' + n1(p[1]);
   let UQ = 0;
   const uniq = str => { const n = ++UQ; return str.replace(/id="(sp-[\w-]+)"/g, (m, id) => `id="${id}_${n}"`).replace(/url\(#(sp-[\w-]+)\)/g, (m, id) => `url(#${id}_${n})`); };
   const svg = (inner, vb) => `<svg viewBox="${vb || '0 0 240 620'}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${inner}</svg>`;
+  const P = (d, fill, stroke, w, extra) => `<path d="${d}" fill="${fill || 'none'}"${stroke ? ` stroke="${stroke}" stroke-width="${w || 1.6}" stroke-linejoin="round" stroke-linecap="round"` : ''}${extra ? ' ' + extra : ''}/>`;
+  const E = (x, y, rx, ry, fill, stroke, w, extra) => `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx="${n1(rx)}" ry="${n1(ry)}" fill="${fill || 'none'}"${stroke ? ` stroke="${stroke}" stroke-width="${w || 1.4}"` : ''}${extra ? ' ' + extra : ''}/>`;
+  // зеркальная пара: рисуем левую половину и отражаем
+  const both = s => s + `<g transform="scale(-1 1)">${s}</g>`;
 
-  // сегмент конечности: сужается к суставу, мышца выгибается посередине
-  function limb(x1, y1, x2, y2, w1, w2, bulge) {
-    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, b = bulge || 0;
-    const a1 = [x1 + nx * w1 / 2, y1 + ny * w1 / 2], b1 = [x1 - nx * w1 / 2, y1 - ny * w1 / 2];
-    const a2 = [x2 + nx * w2 / 2, y2 + ny * w2 / 2], b2 = [x2 - nx * w2 / 2, y2 - ny * w2 / 2];
-    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, wm = (w1 + w2) / 4 + b;
-    return `M${f(a1)} Q${f([mx + nx * wm, my + ny * wm])} ${f(a2)} A${(w2 / 2).toFixed(1)} ${(w2 / 2).toFixed(1)} 0 0 0 ${f(b2)} Q${f([mx - nx * wm, my - ny * wm])} ${f(b1)} A${(w1 / 2).toFixed(1)} ${(w1 / 2).toFixed(1)} 0 0 0 ${f(a1)}Z`;
-  }
-  // рукав или штанина: чёрная ткань, складки в теневой стороне, тонкий блик по краю
-  function cloth(x1, y1, x2, y2, w1, w2, bulge) {
-    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1;
-    let nx = -dy / L, ny = dx / L; if (nx + ny < 0) { nx = -nx; ny = -ny; }
-    const o = (w1 + w2) * 0.16;
-    let s = `<path d="${limb(x1, y1, x2, y2, w1, w2, bulge)}" fill="url(#sp-suit)" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>`;
-    s += `<path d="${limb(x1 + nx * o, y1 + ny * o, x2 + nx * o, y2 + ny * o, w1 * 0.42, w2 * 0.42, (bulge || 0) * 0.4)}" fill="#030305" opacity=".8"/>`;
-    s += `<path d="${limb(x1 - nx * o * 1.35, y1 - ny * o * 1.35, x2 - nx * o * 1.35, y2 - ny * o * 1.35, w1 * 0.1, w2 * 0.1, 0)}" fill="#5a5f74" opacity=".55"/>`;
-    // складка у локтя или колена
-    const mx = x1 + dx * 0.78, my = y1 + dy * 0.78;
-    s += `<path d="M${f([mx + nx * w2 * 0.1, my + ny * w2 * 0.1])} q${(-ny * 6).toFixed(1)} ${(nx * 6).toFixed(1)} ${(nx * w2 * 0.35).toFixed(1)} ${(ny * w2 * 0.35).toFixed(1)}" stroke="#2a2d3a" stroke-width="1.6" fill="none"/>`;
-    return s;
-  }
-  // цельный рукав или брючина по ломаной: контур, ткань, тень с теневой стороны, блик со стороны света
-  function tube(pts, w, o) {
-    o = o || {};
-    const N = pts.map((p, i) => {
-      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
-      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
-      let nx = -dy / L, ny = dx / L; if (nx + ny * 0.3 < 0) { nx = -nx; ny = -ny; }
-      return [nx, ny];
+  /* ================= КОНЕЧНОСТИ ================= */
+  // гладкая сужающаяся форма вдоль ломаной с закруглёнными изгибами; ws — ширина в каждой точке
+  function ribbon(pts, ws) {
+    const seg = [], at = [0];
+    for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const total = at[at.length - 1];
+    const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    // точки оси: прямые участки и квадратичная дуга в каждом суставе
+    let prev = pts[0];
+    for (let i = 1; i < pts.length; i++) {
+      const last = i === pts.length - 1, len = at[i] - at[i - 1];
+      const nextLen = last ? 0 : at[i + 1] - at[i];
+      const r = last ? 0 : Math.min(len, nextLen) * 0.32;
+      const end = last ? pts[i] : lerp(pts[i], pts[i - 1], r / len);
+      for (let k = i === 1 ? 0 : 1; k <= 8; k++) seg.push(lerp(prev, end, k / 8));
+      if (!last) {
+        const out = lerp(pts[i], pts[i + 1], r / nextLen);
+        for (let k = 1; k <= 8; k++) { const t = k / 8; seg.push(lerp(lerp(end, pts[i], t), lerp(pts[i], out, t), t)); }
+        prev = out;
+      }
+    }
+    const run = [0];
+    for (let i = 1; i < seg.length; i++) run.push(run[i - 1] + Math.hypot(seg[i][0] - seg[i - 1][0], seg[i][1] - seg[i - 1][1]));
+    const widthAt = d => {
+      const k = d / run[run.length - 1] * total;
+      let i = 0; while (i < at.length - 2 && k > at[i + 1]) i++;
+      const t = Math.max(0, Math.min(1, (k - at[i]) / (at[i + 1] - at[i] || 1)));
+      return ws[i] + (ws[i + 1] - ws[i]) * t;
+    };
+    const N = seg.map((p, i) => {
+      const a = seg[Math.max(0, i - 1)], b = seg[Math.min(seg.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+      return [-dy / L, dx / L];
     });
-    const path = k => pts.map((p, i) => (i ? 'L' : 'M') + f([p[0] + N[i][0] * k, p[1] + N[i][1] * k])).join(' ');
-    let h = `<path d="${path(0)}" stroke="${INK}" stroke-width="${w + 5}" fill="none" stroke-linejoin="round" stroke-linecap="${o.cap || 'butt'}"/>`;
-    h += `<path d="${path(0)}" stroke="#17181f" stroke-width="${w}" fill="none" stroke-linejoin="round" stroke-linecap="${o.cap || 'butt'}"/>`;
-    h += `<path d="${path(w * 0.24)}" stroke="#040406" stroke-width="${w * 0.46}" fill="none" stroke-linejoin="round" opacity=".85"/>`;
-    h += `<path d="${path(-w * 0.34)}" stroke="#565b70" stroke-width="1.8" fill="none" stroke-linejoin="round" opacity=".7"/>`;
-    if (o.crease) h += `<path d="${path(-w * 0.04)}" stroke="#2c2e3c" stroke-width="1.4" fill="none" stroke-linejoin="round"/>`;
-    // складки ткани у сгиба
+    // сторона k: −1 и 1 — края, 0 — ось
+    const side = k => seg.map((p, i) => { const w = widthAt(run[i]) / 2 * k; return [p[0] + N[i][0] * w, p[1] + N[i][1] * w]; });
+    const line = q => 'M' + q.map(f).join('L');
+    const A = side(1), B = side(-1).reverse(), cap = w => `A${n1(w / 2)} ${n1(w / 2)} 0 0 0 `;
+    const fill = line(A) + cap(ws[ws.length - 1]) + f(B[0]) + 'L' + B.map(f).join('L') + cap(ws[0]) + f(A[0]) + 'Z';
+    // тень ложится на сторону, отвёрнутую от света
+    const mid = Math.floor(seg.length / 2), dark = N[mid][0] + N[mid][1] * 0.4 > 0 ? 1 : -1;
+    return { fill, side, line, dark };
+  }
+  // чёрный рукав или брючина: ткань, теневая полоса, блик, складки; контур не замыкается у плеча
+  function sleeve(pts, ws, o) {
+    o = o || {};
+    const R = ribbon(pts, ws), k = R.dark;
+    const trim = q => q.slice(o.root || 0);
+    const shade = trim(R.side(k * 0.98)), core = trim(R.side(k * 0.18)).reverse();
+    let h = P(R.fill, o.color || '#181a24');
+    h += P(R.line(shade) + 'L' + core.map(f).join('L') + 'Z', '#07080c', null, 0, 'opacity=".72"');
+    h += P(R.line(trim(R.side(-k * 0.66))), null, '#4d536b', 1.5, 'opacity=".75"');
+    h += P(R.line(trim(R.side(1))), null, INK, 2.4) + P(R.line(trim(R.side(-1))), null, INK, 2.4);
+    if (o.crease) h += P(R.line(R.side(-k * 0.08).slice(3, -2)), null, '#333748', 1.2);
     if (pts.length > 2) {
-      const [kx, ky] = pts[1], [nx, ny] = N[1];
-      h += `<path d="M${f([kx - nx * w * 0.3, ky - ny * w * 0.3 - 3])} q${(nx * w * 0.3).toFixed(1)} 4 ${(nx * w * 0.6).toFixed(1)} 1M${f([kx - nx * w * 0.2, ky - ny * w * 0.2 + 6])} q${(nx * w * 0.25).toFixed(1)} 3 ${(nx * w * 0.5).toFixed(1)} 0" stroke="#3a3d4e" stroke-width="1.3" fill="none"/>`;
+      // складки на сгибе
+      const [x, y] = pts[1], w = ws[1];
+      h += P(`M${n1(x - w * 0.34)} ${n1(y - 5)}q${n1(w * 0.26)} 5 ${n1(w * 0.56)} 1M${n1(x - w * 0.2)} ${n1(y + 3)}q${n1(w * 0.22)} 4 ${n1(w * 0.46)} -1M${n1(x - w * 0.3)} ${n1(y + 11)}q${n1(w * 0.2)} 2 ${n1(w * 0.34)} -1`, null, '#363b4e', 1.2);
     }
     return h;
   }
-  // кисть: ладонь и четыре пальца веером + большой палец; ang — куда смотрит кисть (градусы, 90 — вниз)
-  function hand(x, y, ang, o) {
-    o = o || {};
-    const skin = '#d9c3ad', sd = '#9c8270', line = '#3a2c26', k = o.k || 1, curl = o.curl || 0, fist = o.fist;
-    let h = `<g transform="translate(${x} ${y}) rotate(${ang - 90}) scale(${k}${o.flip ? ' ' + -k : ''})">`;
-    h += `<path d="M-7 -6 Q0 -9 7 -6 L8 6 Q4 12 0 12 Q-5 12 -8 6Z" fill="${skin}" stroke="${line}" stroke-width="1.6" stroke-linejoin="round"/>`;
-    if (fist) {
-      h += `<path d="M-8 4 Q-9 16 -2 17 Q6 18 9 12 L8 4Z" fill="${skin}" stroke="${line}" stroke-width="1.6"/>`;
-      [-5, -1, 3].forEach(dx => { h += `<path d="M${dx} 8 Q${dx + 2} 14 ${dx + 1.5} 17" stroke="${sd}" stroke-width="1.4" fill="none"/>`; });
-      h += `<path d="M7 -2 Q13 4 9 10" stroke="${line}" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M7 -2 Q13 4 9 10" stroke="${skin}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
-    } else {
-      [[-5.5, 13, -1.5], [-2, 15, -0.5], [1.8, 14.5, 0.5], [5.4, 11.5, 1.5]].forEach(([dx, len, sp]) => {
-        const x2 = dx + sp * 2 + curl * 0.5, y2 = 10 + len * (1 - curl * 0.5), cx = dx + sp, cy = 10 + len * 0.55 + curl * 4;
-        h += `<path d="M${dx} 9 Q${cx} ${cy} ${x2} ${y2}" stroke="${line}" stroke-width="4.2" fill="none" stroke-linecap="round"/><path d="M${dx} 9 Q${cx} ${cy} ${x2} ${y2}" stroke="${skin}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
-        h += `<circle cx="${(dx + sp * 0.6).toFixed(1)}" cy="${(10 + len * 0.42).toFixed(1)}" r=".9" fill="${sd}"/>`;
-      });
-      h += `<path d="M7 -2 Q15 2 14 10" stroke="${line}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M7 -2 Q15 2 14 10" stroke="${skin}" stroke-width="2.3" fill="none" stroke-linecap="round"/>`;
-    }
-    h += `<path d="M-6 -6 Q0 -8 6 -6" stroke="#f2e2d0" stroke-width="1.2" fill="none" opacity=".7"/>`;
-    // белый манжет рубашки
-    h += `<path d="M-8 -10 L8 -10 L8 -5 L-8 -5Z" fill="#e8e6e0" stroke="${line}" stroke-width="1.4"/><circle cx="4" cy="-7.5" r="1.1" fill="#9aa0ac"/>`;
-    return h + '</g>';
+
+  /* ================= КИСТИ ================= */
+  // запястье в (0, 0), пальцы смотрят вдоль +y; большой палец со стороны +x
+  const SKIN = '#d8bca4', SKIN_D = '#a8856c', SKIN_L = '#efd9c4', LINE = '#33241f';
+  function finger(pts, ws) {
+    const R = ribbon(pts, ws);
+    return P(R.fill, SKIN, LINE, 1.1) + P(R.line(R.side(R.dark * 0.4).slice(2, -2)), null, SKIN_D, 1.1, 'opacity=".7"');
+  }
+  const HANDS = {
+    // опущенная расслабленная кисть
+    relaxed: () => finger([[6, 5], [11, 12], [11, 20]], [7, 5.6, 4])
+      + finger([[5.4, 13], [6.4, 22], [5, 28]], [5.4, 4.6, 3.4]) + finger([[1.6, 14], [1.6, 25], [0, 31]], [5.6, 4.8, 3.5])
+      + finger([[-2.4, 14], [-3, 24], [-4.6, 30]], [5.4, 4.6, 3.4]) + finger([[-6, 12], [-7.4, 20], [-9, 25]], [4.8, 4, 3])
+      + P('M-6.6 0C-8 7 -9 11 -8 15C-4 18 4 18 7.6 14C9 9 8 4 6.4 0Z', SKIN, LINE, 1.2) + P('M-4 12q4 3 9 0', null, SKIN_D, 1),
+    fist: () => P('M-8 0C-11 7 -12 14 -9 20C-3 25 6 24 10 19C12 12 10 5 7 0Z', SKIN, LINE, 1.4)
+      + [[-8.2, 15], [-3.4, 16.5], [1.4, 16.5], [5.8, 15]].map(([x, y]) => P(`M${x} ${y - 3}q-.6 7 1.8 9.5q2.8 1 3.4 -2l-.4 -7.5`, SKIN, LINE, 1.1)).join('')
+      + finger([[8, 4], [11, 12], [3, 15]], [7.4, 6.2, 4.6]),
+    // ладонь чашей, пальцы вытянуты
+    cup: () => finger([[-5, 12], [-8, 22], [-6, 29]], [5.4, 4.4, 3.2]) + finger([[-1, 13], [-2, 25], [0, 33]], [5.8, 4.8, 3.4])
+      + finger([[3.4, 13], [3.6, 24], [6, 31]], [5.6, 4.6, 3.3]) + finger([[7, 11], [9, 19], [11, 25]], [5, 4.2, 3])
+      + P('M-6.6 0C-9 7 -9 12 -6 16C0 18 6 17 9 12C10 7 8 3 6.4 0Z', SKIN, LINE, 1.2) + P('M-3 5q5 6 9 2', null, SKIN_D, 1.1)
+      + finger([[7, 4], [13, 9], [15, 17]], [7, 5.4, 3.6]),
+    // щепоть: большой и указательный сведены, остальные подогнуты
+    pinch: () => finger([[-4, 12], [-7, 19], [-4, 23]], [5.4, 4.6, 3.4]) + finger([[-1, 13], [-2, 22], [1.4, 26]], [5.6, 4.8, 3.4])
+      + P('M-6.6 0C-8.6 7 -8.6 12 -6.4 15C-1 18 5 16 7.6 12C9 7 8 3 6.4 0Z', SKIN, LINE, 1.2)
+      + finger([[3.6, 12], [6, 23], [9.4, 30]], [5.6, 4.6, 3]) + finger([[7, 4], [14, 17], [11, 29]], [7, 5, 3]),
+    // манящая раскрытая ладонь
+    beckon: () => finger([[-5.4, 12], [-10, 21], [-9, 27]], [5.2, 4.2, 3]) + finger([[-1.6, 13], [-4.4, 26], [-1.6, 33]], [5.6, 4.6, 3.1])
+      + finger([[2.6, 13], [2, 27], [5.4, 35]], [5.6, 4.6, 3.1]) + finger([[6.4, 11], [9, 23], [13.4, 29]], [5.2, 4.2, 2.8])
+      + P('M-6.6 0C-8.6 7 -8.6 12 -6.4 15C-1 18 5 17 8 12C9 7 8 3 6.4 0Z', SKIN, LINE, 1.2) + P('M-4 8q3 6 9 4M-2 4q6 3 8 -1', null, SKIN_D, 1)
+      + finger([[7, 4], [15, 9], [19, 16]], [7, 5, 3.2])
+  };
+  // кисть с белой манжетой; ang — куда смотрят пальцы в градусах (90 — вниз)
+  function hand(x, y, ang, kind, flip) {
+    return `<g transform="translate(${x} ${y}) rotate(${ang - 90}) scale(${flip ? -0.92 : 0.92} 0.92)">${HANDS[kind || 'relaxed']()}${P('M-8.4 -8L8.4 -8L7.6 1.4Q0 3.4 -7.6 1.4Z', '#ecebe6', INK, 1.5)}${E(4.6, -3, 1.3, 1.3, '#c9a24a', INK, 0.6)}</g>`;
   }
 
   /* ---------- колесо дхармы из семи частей ---------- */
   const SINS = [
-    { key: 'pride', name: 'Гордыня', col: '#8a5cd6' },
-    { key: 'greed', name: 'Алчность', col: '#e2b13c' },
-    { key: 'wrath', name: 'Гнев', col: '#d23a2c' },
-    { key: 'envy', name: 'Зависть', col: '#3fae5a' },
-    { key: 'lust', name: 'Похоть', col: '#d9508e' },
-    { key: 'glut', name: 'Чревоугодие', col: '#e8782e' },
-    { key: 'sloth', name: 'Уныние', col: '#6aa6d8' }
+    { key: 'pride', name: 'Гордыня', col: '#8a5cd6', mask: 'Тэнгу' },
+    { key: 'greed', name: 'Алчность', col: '#e2b13c', mask: 'Дайкоку' },
+    { key: 'wrath', name: 'Гнев', col: '#d23a2c', mask: 'Сиками' },
+    { key: 'envy', name: 'Зависть', col: '#3fae5a', mask: 'Ханнья' },
+    { key: 'lust', name: 'Похоть', col: '#d9508e', mask: 'Кицунэ' },
+    { key: 'glut', name: 'Чревоугодие', col: '#e8782e', mask: 'Сёдзё' },
+    { key: 'sloth', name: 'Уныние', col: '#6aa6d8', mask: 'Ясэ-отоко' }
   ];
   // сектор кольца: от a0 до a1 (радианы), радиусы r0..r1
   function sector(cx, cy, r0, r1, a0, a1) {
@@ -112,201 +148,329 @@
     return h + '</g>';
   }
 
-  /* ---------- маски: центр лица (120, 100), ширина ~72 ---------- */
-  // рог: изогнутый конус из трёх колец
-  const horn = (x, y, dx, dy, w, col, dark) => {
-    const tip = [x + dx, y + dy], c = [x + dx * 0.2 - dy * 0.3, y + dy * 0.6 + dx * 0.1];
-    return `<path d="M${x - w / 2} ${y} Q${f(c)} ${f(tip)} Q${c[0] + w * 0.4} ${c[1] + 4} ${x + w / 2} ${y}Z" fill="${col}" stroke="${INK}" stroke-width="2.2"/>
-      <path d="M${x - w * 0.3} ${y - 4} Q${x} ${y - 8} ${x + w * 0.3} ${y - 4}M${x - w * 0.18 + dx * 0.25} ${y + dy * 0.3} Q${x + dx * 0.25} ${y + dy * 0.3 - 4} ${x + w * 0.18 + dx * 0.25} ${y + dy * 0.3}" stroke="${dark}" stroke-width="1.6" fill="none"/>`;
-  };
-  // общая основа маски: вытянутый овал со скулами
-  const face = (fill, line, extra) => `<path d="M120 52 C146 52 160 70 161 96 C162 122 156 140 144 152 C136 160 104 160 96 152 C84 140 78 122 79 96 C80 70 94 52 120 52Z" fill="${fill}" stroke="${INK}" stroke-width="3"/>
-    <path d="M86 128 Q92 148 108 156 Q94 150 88 134Z" fill="${line}" opacity=".45"/><path d="M98 60 Q120 54 142 60" stroke="#fff" stroke-width="2.4" opacity=".35" fill="none"/>${extra || ''}`;
-  const MASKS = {
-    // Гордыня: светлая хання с золотыми рогами, взгляд сверху вниз, рот сжат
-    pride: () => `${horn(100, 62, -14, -46, 14, '#e8cf7a', '#9a7a2a')}${horn(140, 62, 14, -46, 14, '#e8cf7a', '#9a7a2a')}
-      ${face('url(#sp-pride)', '#b9a6d8', `
-      <path d="M92 84 Q102 74 114 82M126 82 Q138 74 148 84" stroke="#4a2a7a" stroke-width="3.4" fill="none" stroke-linecap="round"/>
-      <path d="M94 96 Q104 92 112 98 Q104 100 94 96Z" fill="#1a1024"/><path d="M128 98 Q136 92 146 96 Q136 100 128 98Z" fill="#1a1024"/>
-      <path d="M100 95 L110 97M130 97 L140 95" stroke="#e8cf7a" stroke-width="1.2"/>
-      <path d="M118 100 Q116 116 120 122 Q124 116 122 100" fill="#e7e0f0" stroke="#8a7aa6" stroke-width="1.2"/>
-      <path d="M108 136 Q120 132 132 136 Q120 139 108 136Z" fill="#6a2a8a" stroke="${INK}" stroke-width="1.4"/>
-      <path d="M120 64 L126 72 L120 80 L114 72Z" fill="#8a5cd6" stroke="${INK}" stroke-width="1.4"/>`)}`,
-    // Алчность: золотой они, глаза-монеты с квадратной дыркой, оскал золотых зубов
-    greed: () => `${horn(104, 60, -6, -22, 12, '#7a5a1a', '#3a2a0a')}${horn(136, 60, 6, -22, 12, '#7a5a1a', '#3a2a0a')}
-      ${face('url(#sp-greed)', '#8a6a1a', `
-      <path d="M90 84 L112 90M150 84 L128 90" stroke="#3a2a0a" stroke-width="4" stroke-linecap="round"/>
-      ${[[102, 100], [138, 100]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10" fill="#f6d36a" stroke="${INK}" stroke-width="2.4"/><circle cx="${x}" cy="${y}" r="6.5" fill="none" stroke="#a8801e" stroke-width="1.4"/><rect x="${x - 3}" y="${y - 3}" width="6" height="6" fill="${INK}"/>`).join('')}
-      <path d="M114 106 Q112 118 120 122 Q128 118 126 106" fill="#c99a2e" stroke="#7a5a1a" stroke-width="1.4"/>
-      <path d="M96 128 Q120 152 144 128 Q132 140 120 140 Q108 140 96 128Z" fill="#2a1406" stroke="${INK}" stroke-width="2"/>
-      ${Array.from({ length: 7 }, (_, i) => `<rect x="${101 + i * 5.6}" y="${130 + Math.abs(i - 3) * -0.6}" width="4.6" height="6" fill="#ffe28a" stroke="#8a6a1a" stroke-width=".8"/>`).join('')}`)}`,
-    // Гнев: красный они, вздутые брови, клыки, раздутые ноздри
-    wrath: () => `${horn(98, 64, -18, -30, 18, '#efe6d2', '#8a7a64')}${horn(142, 64, 18, -30, 18, '#efe6d2', '#8a7a64')}
-      ${face('url(#sp-wrath)', '#6a0e0a', `
-      <path d="M86 92 Q98 74 116 90 L112 94 Q100 84 90 96Z" fill="#3a0806" stroke="${INK}" stroke-width="1.6"/><path d="M154 92 Q142 74 124 90 L128 94 Q140 84 150 96Z" fill="#3a0806" stroke="${INK}" stroke-width="1.6"/>
-      <ellipse cx="102" cy="100" rx="9" ry="7" fill="#ffd34a" stroke="${INK}" stroke-width="2"/><circle cx="103" cy="100" r="3.4" fill="${INK}"/>
-      <ellipse cx="138" cy="100" rx="9" ry="7" fill="#ffd34a" stroke="${INK}" stroke-width="2"/><circle cx="137" cy="100" r="3.4" fill="${INK}"/>
-      <path d="M112 104 Q108 118 112 122 Q120 118 128 122 Q132 118 128 104" fill="#a8180f" stroke="${INK}" stroke-width="1.6"/><ellipse cx="114" cy="120" rx="3" ry="2" fill="${INK}"/><ellipse cx="126" cy="120" rx="3" ry="2" fill="${INK}"/>
-      <path d="M94 130 Q120 124 146 130 Q140 150 120 152 Q100 150 94 130Z" fill="#1c0402" stroke="${INK}" stroke-width="2"/>
-      <path d="M100 130 L104 144 L108 130M132 130 L136 144 L140 130" fill="#f6f0e0" stroke="${INK}" stroke-width="1.2"/>
-      <path d="M108 131 H132" stroke="#f6f0e0" stroke-width="3"/>
-      <path d="M92 74 L100 82M148 74 L140 82M118 64 L120 74 L122 64" stroke="#3a0806" stroke-width="2" fill="none"/>`)}`,
-    // Зависть: зеленоватая хання, глаза скошены в сторону, рот до ушей
-    envy: () => `${horn(98, 60, -10, -40, 12, '#e6e2c8', '#8a866a')}${horn(142, 60, 10, -40, 12, '#e6e2c8', '#8a866a')}
-      ${face('url(#sp-envy)', '#2a5a2a', `
-      <path d="M90 90 Q100 80 114 92M126 92 Q140 80 150 90" stroke="#142a14" stroke-width="3" fill="none"/>
-      <path d="M90 86 Q96 78 104 80M150 86 Q144 78 136 80" stroke="#142a14" stroke-width="2" fill="none"/>
-      <path d="M92 100 Q102 92 114 100 Q102 106 92 100Z" fill="#f2f6d0" stroke="${INK}" stroke-width="1.6"/><circle cx="110" cy="100" r="3.2" fill="#c9a24a" stroke="${INK}" stroke-width="1"/><circle cx="110.5" cy="100" r="1.4" fill="${INK}"/>
-      <path d="M126 100 Q138 92 148 100 Q138 106 126 100Z" fill="#f2f6d0" stroke="${INK}" stroke-width="1.6"/><circle cx="144" cy="100" r="3.2" fill="#c9a24a" stroke="${INK}" stroke-width="1"/><circle cx="144.5" cy="100" r="1.4" fill="${INK}"/>
-      <path d="M116 106 Q114 118 120 120 Q126 118 124 106" fill="#a8c890" stroke="#2a5a2a" stroke-width="1.2"/>
-      <path d="M86 126 Q102 136 120 134 Q138 136 154 126 Q148 150 120 154 Q92 150 86 126Z" fill="#0e1a0c" stroke="${INK}" stroke-width="2"/>
-      <path d="M92 128 L96 138 L100 130M140 130 L144 138 L148 128" fill="#f2f0d8" stroke="${INK}" stroke-width="1"/>
-      <path d="M100 132 Q120 140 140 132" stroke="#f2f0d8" stroke-width="2.4" fill="none"/>`)}`,
-    // Похоть: розоватая маска с тяжёлыми веками и нарисованными ресницами, ухмылка, рожки-завитки
-    lust: () => `<path d="M100 60 Q90 50 96 40 Q104 44 104 56Z" fill="#d9508e" stroke="${INK}" stroke-width="2"/><path d="M140 60 Q150 50 144 40 Q136 44 136 56Z" fill="#d9508e" stroke="${INK}" stroke-width="2"/>
-      ${face('url(#sp-lust)', '#b05a7a', `
-      <path d="M92 86 Q102 80 112 88M128 88 Q138 80 148 86" stroke="#4a1a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-      <path d="M92 100 Q102 94 112 100" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M128 100 Q138 94 148 100" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <path d="M94 100 Q102 104 110 100M130 100 Q138 104 146 100" stroke="#4a1a2a" stroke-width="1.4" fill="none"/>
-      ${[92, 96, 100, 104, 108].map(x => `<path d="M${x} ${100 - (x === 100 ? 2 : 1)} l-2 3" stroke="${INK}" stroke-width="1.2"/>`).join('')}${[132, 136, 140, 144, 148].map(x => `<path d="M${x} ${100 - (x === 140 ? 2 : 1)} l2 3" stroke="${INK}" stroke-width="1.2"/>`).join('')}
-      <ellipse cx="96" cy="118" rx="9" ry="5" fill="#ff8ab4" opacity=".5"/><ellipse cx="144" cy="118" rx="9" ry="5" fill="#ff8ab4" opacity=".5"/>
-      <path d="M117 104 Q115 116 120 118 Q125 116 123 104" fill="#f0c8d4" stroke="#b05a7a" stroke-width="1.1"/>
-      <path d="M106 134 Q114 130 120 133 Q128 128 138 130 Q130 140 120 140 Q110 140 106 134Z" fill="#b8183a" stroke="${INK}" stroke-width="1.6"/>
-      <path d="M108 134 Q122 136 136 131" stroke="#6a0a1e" stroke-width="1.2" fill="none"/>
-      <circle cx="134" cy="142" r="1.6" fill="#2a0a14"/>`)}`,
-    // Чревоугодие: круглый оранжевый они, щёки давят на глазки, пасть раскрыта, язык наружу
-    glut: () => `${horn(108, 58, -4, -16, 12, '#f2e0b0', '#8a7a4a')}${horn(132, 58, 4, -16, 12, '#f2e0b0', '#8a7a4a')}
-      <path d="M120 54 C156 54 170 76 170 102 C170 136 156 158 120 162 C84 158 70 136 70 102 C70 76 84 54 120 54Z" fill="url(#sp-glut)" stroke="${INK}" stroke-width="3"/>
-      <path d="M98 60 Q120 54 142 60" stroke="#fff" stroke-width="2.4" opacity=".35" fill="none"/>
-      <ellipse cx="90" cy="116" rx="16" ry="14" fill="#f29a52" stroke="#a8521a" stroke-width="1.4"/><ellipse cx="150" cy="116" rx="16" ry="14" fill="#f29a52" stroke="#a8521a" stroke-width="1.4"/>
-      <path d="M96 88 Q104 82 114 88M126 88 Q136 82 144 88" stroke="#5a2a0a" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <path d="M98 98 Q105 94 112 99" stroke="${INK}" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M128 99 Q135 94 142 98" stroke="${INK}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-      <path d="M114 102 Q110 112 120 116 Q130 112 126 102" fill="#d8681e" stroke="#7a3a0a" stroke-width="1.2"/>
-      <path d="M96 124 Q120 118 144 124 Q144 152 120 156 Q96 152 96 124Z" fill="#2a0c04" stroke="${INK}" stroke-width="2.2"/>
-      <path d="M102 125 L106 132 L110 125M130 125 L134 132 L138 125" fill="#f6f0e0" stroke="${INK}" stroke-width="1"/>
-      <path d="M110 140 Q108 160 120 166 Q132 160 130 140 Q120 146 110 140Z" fill="#e0505a" stroke="${INK}" stroke-width="1.6"/><path d="M120 144 V160" stroke="#a82a32" stroke-width="1.4"/>`,
-    // Уныние: бледно-синяя маска, рога опущены, глаза закрыты, рот в полузевке, след слезы
-    sloth: () => `${horn(96, 70, -20, 18, 14, '#9aa6b8', '#5a6478')}${horn(144, 70, 20, 18, 14, '#9aa6b8', '#5a6478')}
-      ${face('url(#sp-sloth)', '#5a7a9a', `
-      <path d="M92 92 Q102 96 112 92M128 92 Q138 96 148 92" stroke="#2a3a5a" stroke-width="2" fill="none"/>
-      <path d="M92 102 Q102 108 112 102" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M128 102 Q138 108 148 102" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <path d="M93 104 Q102 112 111 104M129 104 Q138 112 147 104" stroke="#3a5070" stroke-width="1.2" fill="none" opacity=".7"/>
-      <path d="M108 108 Q106 118 104 124" stroke="#a8d8ff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>
-      <path d="M117 108 Q115 120 120 122 Q125 120 123 108" fill="#c4d4e4" stroke="#5a7a9a" stroke-width="1.1"/>
-      <ellipse cx="120" cy="138" rx="12" ry="7" fill="#0e1622" stroke="${INK}" stroke-width="1.8"/><path d="M110 136 Q120 133 130 136" stroke="#5a7a9a" stroke-width="1" fill="none"/>
-      <path d="M84 80 Q120 70 156 80" stroke="#c4d4e4" stroke-width="1.4" fill="none" opacity=".6"/>`)}`
-  };
+  /* ================= МАСКИ ================= */
   const MASK_GRAD = {
-    pride: ['#fbf8ee', '#e6dcf0', '#b8a6d0'], greed: ['#f8dc7a', '#d9a832', '#8a6418'], wrath: ['#f0503a', '#c4241a', '#7a0e08'],
-    envy: ['#c8e6a8', '#8ac070', '#3e7a3a'], lust: ['#fbe6ec', '#f0bcd0', '#c87a9a'], glut: ['#ffb066', '#ec7a2a', '#a8481a'], sloth: ['#dfe8f2', '#a8bcd2', '#6a84a6']
+    pride: ['#f9785a', '#c8301f', '#6e100a'], greed: ['#f6d9a4', '#cf9a50', '#744818'], wrath: ['#bd5a40', '#80261a', '#370c07'],
+    envy: ['#fbf5e2', '#e2cda6', '#9c7850'], lust: ['#ffffff', '#f2ede2', '#b3a89a'], glut: ['#ffb598', '#e4735a', '#9a3524'], sloth: ['#dde0d2', '#a9ae9c', '#545a4c']
+  };
+  // лаковая поверхность: заливка, объём по краю, блик на лбу
+  const plate = (d, extra) => P(d, 'url(#sp-face)', INK, 2.6) + P(d, 'url(#sp-rim)') + (extra || '');
+  const gloss = (x, y, rx, ry, op) => E(x, y, rx, ry, '#fff', null, 0, `opacity="${op || 0.2}" transform="rotate(-24 ${x} ${y})"`);
+  // золотой металлический глаз со зрачком
+  const goldEye = (x, y, rx, ry, pr) => E(x, y, rx + 1.4, ry + 1.4, '#1a0d08') + E(x, y, rx, ry, 'url(#sp-gold)') + E(x + 0.8, y + 0.3, pr, pr, '#120804') + E(x - rx * 0.36, y - ry * 0.4, 1.1, 0.9, '#fff', null, 0, 'opacity=".9"');
+  const tooth = (x, y, w, h, c) => P(`M${n1(x - w / 2)} ${y}L${n1(x + w / 2)} ${y}L${n1(x)} ${n1(y + h)}Z`, c || '#f4ead0', '#4a3210', 0.7);
+  const strands = (list, c, w) => list.map((d, i) => P(d, null, c, w ? w[i % w.length] : 0.8)).join('');
+
+  const MASKS = {
+    // Тэнгу: киноварный лик горного демона — длинный нос, выкаченные золотые глаза, седые брови и усы, чёрная шапочка токин
+    pride: () => {
+      let h = plate('M0 -37C20 -37 31 -23 31 -3C32 19 21 38 0 41C-21 38 -32 19 -31 -3C-31 -23 -20 -37 0 -37Z');
+      h += strands(['M-17 -29Q0 -36 17 -29', 'M-13 -24Q0 -30 13 -24'], '#6e100a', [1.4]);
+      h += both(E(-19, 12, 9, 7, '#ff9a78', null, 0, 'opacity=".35"') + P('M-28 4Q-20 18 -11 20', null, '#7a150c', 1.5));
+      // рот: уголки опущены, нижняя губа выпячена
+      h += P('M-18 31Q-10 22 2 25Q13 21 21 31Q12 27 3 30Q-7 27 -18 31Z', '#240503', INK, 1.4) + P('M-9 33Q2 38 13 32', null, '#8e1c10', 3);
+      h += both(goldEye(-13.5, -4.5, 8, 6.4, 3) + P('M-23 -8Q-15 -15 -4 -8', null, INK, 3));
+      // кустистые брови
+      h += both(P('M-3 -10C-8 -22 -20 -25 -31 -15C-27 -16 -25 -16 -23 -15C-28 -12 -30 -9 -32 -4C-24 -12 -19 -12 -15 -12C-10 -14 -7 -12 -3 -10Z', '#f3eee2', '#5a4a40', 1)
+        + strands(['M-9 -15Q-18 -20 -27 -15', 'M-8 -13Q-17 -15 -26 -9'], '#b9ae9c', [0.8]));
+      // усы по обе стороны носа и клин бороды
+      h += P('M3 21C14 16 27 19 33 36C25 28 19 27 13 28C17 31 18 34 18 38C12 30 7 26 3 25Z', '#f3eee2', '#5a4a40', 1)
+        + P('M-14 24C-23 24 -31 31 -33 47C-26 38 -22 36 -18 36C-20 39 -20 43 -19 46C-16 36 -12 30 -9 27Z', '#f3eee2', '#5a4a40', 1);
+      h += P('M-9 39C-8 50 -4 55 -1 68C1 57 3 55 4 60C6 52 10 47 9 39Q0 44 -9 39Z', '#f3eee2', '#5a4a40', 1) + strands(['M-4 43Q-3 52 -1 60', 'M3 43Q5 49 4 55'], '#b9ae9c');
+      // длинный нос: тень на щеке, затем сам нос в три четверти
+      h += P('M5 -6C6 8 -4 22 -12 34C-6 36 0 32 3 24C8 14 10 4 5 -6Z', '#5a0c06', null, 0, 'opacity=".45"');
+      h += P('M-5 -11C-7 0 -16 12 -27 22C-34 29 -33 37 -24 37C-17 38 -12 33 -8 26C-1 14 5 6 5 -9Q0 -14 -5 -11Z', 'url(#sp-nose)', INK, 2.2);
+      h += strands(['M-5 -4Q-10 10 -25 25'], '#ffb49a', [2.4]) + gloss(-25, 28, 4, 2.6, 0.55) + P('M-13 32Q-9 30 -8 26', null, '#6e100a', 1.4);
+      // токин и шнуры
+      h += both(strands(['M-9 -39Q-27 -28 -30 -2Q-31 18 -22 34'], '#0c0c10', [1.6]));
+      h += P('M-12 -37L-9 -51L0 -55L9 -51L12 -37Q0 -31 -12 -37Z', '#14141a', INK, 2) + strands(['M-9 -51L-5 -35M0 -55L0 -34M9 -51L5 -35'], '#4a4d60', [1.1]);
+      return h + gloss(-14, -24, 7, 3.4, 0.28);
+    },
+    // Дайкоку: бог богатства — лакированное дерево, мешковатая чёрная шапка, огромные «счастливые» уши и жадный прищур
+    greed: () => {
+      let h = both(E(-35, 8, 7.4, 18, 'url(#sp-face)', INK, 2.2) + P('M-37 -3Q-41 9 -35 19Q-34 22 -37 23', null, '#744818', 1.6) + E(-35.4, 18, 2.6, 3.4, '#744818', null, 0, 'opacity=".5"'));
+      h += plate('M0 -32C23 -32 33 -17 33 3C34 27 20 41 0 41C-20 41 -34 27 -33 3C-33 -17 -23 -32 0 -32Z');
+      h += strands(['M-18 -20Q0 -26 18 -20', 'M-12 -15Q0 -19 12 -15'], '#8a5a1e', [1.2]);
+      h += both(E(-20, 8, 11, 9, '#f2b25e', null, 0, 'opacity=".55"') + gloss(-22, 3, 5, 3, 0.4) + P('M-27 3Q-27 17 -15 20', null, '#8a5416', 1.6));
+      // прищуренные полумесяцы глаз с золотым блеском
+      h += both(P('M-24 -3Q-14 -17 -3 -5Q-13 -10 -24 -3Z', '#1c0e04', INK, 1.4) + P('M-19 -6.4Q-14 -9.6 -8 -7', null, '#ffd552', 1.6)
+        + P('M-26 -12Q-15 -24 -3 -14', null, '#24160a', 2.6) + P('M-25 -1Q-14 4 -4 -1', null, '#8a5416', 1.2) + strands(['M-27 -4l-5 -3', 'M-27 -1l-5 1'], '#744818', [1]));
+      h += P('M-5 -9C-5 0 -12 4 -9 9C-5 12 -3 9 0 11C3 9 5 12 9 9C12 4 5 0 5 -9', 'url(#sp-nose)', '#744818', 1.5) + gloss(-2, 4, 3.4, 2, 0.45);
+      // широкая ухмылка с золотыми зубами
+      h += P('M-24 14Q-12 19 0 17Q12 19 24 14Q19 35 0 35Q-19 35 -24 14Z', '#2a0e06', INK, 2);
+      h += P('M-21 16Q0 23 21 16L19.4 21Q0 28 -19.4 21Z', 'url(#sp-gold)', '#5a3a08', 0.9) + strands([-14, -8, -2, 4, 10, 16].map(x => `M${x - 1} ${18 + (1 - Math.abs(x) / 20) * 2}l0 5`), '#6a4408', [0.8]);
+      h += P('M-11 31Q0 25 11 31Q6 35 0 35Q-6 35 -11 31Z', '#a8402c');
+      h += both(P('M-2 13C-9 10 -17 13 -27 10C-25 15 -17 18 -3 15.6Z', '#1c1208', INK, 0.8));
+      h += P('M-5 37Q0 40 5 37Q4 45 0 50Q-4 45 -5 37Z', '#1c1208', INK, 0.8);
+      // дайкоку-дзукин
+      h += P('M-33 -17C-48 -31 -43 -52 -17 -52C-9 -62 21 -62 29 -50C47 -47 47 -29 33 -17C20 -31 -19 -31 -33 -17Z', '#17151c', INK, 2.4);
+      h += strands(['M-37 -30Q-30 -44 -14 -45', 'M-5 -51Q12 -57 24 -48', 'M30 -43Q39 -37 37 -28'], '#4a465c', [1.8]);
+      h += P('M-33 -17C-19 -31 20 -31 33 -17L34 -23C19 -39 -19 -39 -34 -23Z', '#2a2634', INK, 1.6) + P('M-27 -25Q0 -37 27 -25', null, '#c9a24a', 1.4);
+      return h + gloss(-14, -17, 7, 3, 0.35);
+    },
+    // Сиками: яростный демон театра Но — тёмный лак, узловатые надбровья, золотые глаза и квадратный оскал
+    wrath: () => {
+      let h = both(P('M-24 -34C-40 -26 -41 -4 -37 14C-36 26 -41 33 -45 38C-30 36 -29 22 -30 10C-24 -8 -22 -24 -24 -34Z', '#0e0a0a', INK, 1.4) + strands(['M-31 -24Q-38 -4 -33 18Q-33 28 -40 35', 'M-27 -26Q-32 -8 -28 8'], '#3a2c2c', [0.9]));
+      h += plate('M0 -38C19 -38 33 -27 32 -7C35 8 30 19 27 28L17 41Q0 47 -17 41L-27 28C-30 19 -35 8 -32 -7C-33 -27 -19 -38 0 -38Z');
+      // шишки на лбу и морщины
+      h += both(E(-11, -28, 8, 6, 'url(#sp-face)', null, 0) + P('M-19 -27Q-12 -37 -3 -29', null, '#2e0804', 1.8) + strands(['M-28 -23Q-23 -31 -16 -33', 'M-3 -34Q-5 -26 -2 -20'], '#2e0804', [1.3]));
+      h += both(P('M-31 -12C-31 -25 -14 -27 -2 -11L-5 -4C-12 -15 -22 -15 -31 -12Z', '#58160d', INK, 1.5) + gloss(-19, -19, 6, 2.4, 0.25)
+        + P('M-30 -15C-24 -23 -14 -22 -5 -11C-14 -16 -18 -15 -22 -17C-24 -13 -27 -14 -30 -15Z', '#0e0807')
+        + goldEye(-14, -4, 7.8, 6, 2.6) + P('M-24 -10L-5 -3', null, INK, 3) + P('M-23 3Q-14 9 -6 4', null, '#2e0804', 1.7)
+        + strands(['M-31 -2Q-26 4 -27 10', 'M-29 8Q-21 12 -19 17'], '#2e0804', [1.4]) + E(-23, 9, 7, 5, '#d4684a', null, 0, 'opacity=".4"'));
+      h += P('M-6 -12C-6 -3 -15 4 -13 11C-9 15 -5 11 0 14C5 11 9 15 13 11C15 4 6 -3 6 -12Z', 'url(#sp-nose)', INK, 1.8) + both(E(-7, 10.4, 2.8, 2, '#160302')) + strands(['M-3 -8Q-4 0 -7 4'], '#d8775a', [1.6]);
+      // пасть: квадратная, с золотыми клыками
+      h += P('M-27 18Q-14 22 0 16Q14 22 27 18Q28 33 18 39Q0 33 -18 39Q-28 33 -27 18Z', '#190302', INK, 2.2);
+      h += P('M-17 32Q0 26 17 32Q10 36 0 33Q-10 36 -17 32Z', '#8c1a12');
+      h += [-10.5, -4.5, 1.5, 7.5].map(x => `<rect x="${x}" y="${18.4 + Math.abs(x + 1.5) * 0.12}" width="4.8" height="5.6" rx="1" fill="url(#sp-gold)" stroke="#4a2e06" stroke-width=".8"/>`).join('')
+        + [-9, -3, 3].map(x => `<rect x="${x}" y="31.6" width="5.4" height="4" rx="1" fill="url(#sp-gold)" stroke="#4a2e06" stroke-width=".8"/>`).join('');
+      h += both(tooth(-17, 20, 7, 12, '#f2d47a') + P('M-19.4 37L-13 35.4L-18 25Z', '#f2d47a', '#4a2e06', 0.7) + strands(['M-30 20Q-30 32 -21 40'], '#2e0804', [1.5]));
+      h += strands(['M-9 42Q0 39 9 42'], '#2e0804', [1.5]);
+      return h + gloss(-14, -31, 6, 3, 0.2);
+    },
+    // Ханнья: женщина, ставшая демоном от ревности — длинные золочёные рога, скорбный лоб и пасть до ушей
+    envy: () => {
+      let h = both(P('M-20 -29C-26 -42 -38 -55 -34 -79C-27 -63 -14 -51 -8 -33Q-14 -28 -20 -29Z', 'url(#sp-horn)', INK, 2) + strands(['M-21 -34Q-15 -38 -10 -37', 'M-25 -41Q-20 -45 -15 -43', 'M-29 -50Q-25 -52 -21 -52', 'M-32 -59Q-29 -61 -27 -60'], '#6e5628', [1.1]));
+      const d = 'M0 -37C19 -37 30 -25 30 -9C30 2 35 8 29 20C22 34 12 45 0 49C-12 45 -22 34 -29 20C-35 8 -30 2 -30 -9C-30 -25 -19 -37 0 -37Z';
+      h += plate(d) + P(d, 'url(#sp-blood)');
+      // растрёпанные пряди и размытые брови высоко на лбу
+      h += both(strands(['M-1 -37C-4 -28 -14 -27 -22 -19C-27 -14 -27 -5 -30 1', 'M-3 -37C-8 -31 -18 -31 -26 -22', 'M-2 -36C-6 -28 -9 -25 -16 -22', 'M-27 -17C-29 -6 -26 4 -31 14', 'M-1 -37C-1 -30 -6 -27 -7 -22'], '#171010', [1.1, 0.8, 0.6, 0.9, 0.5])
+        + E(-12.5, -24.5, 6.4, 3.4, '#2a2222', null, 0, 'opacity=".42" filter="url(#sp-soft)"'));
+      // скорбно сведённые надбровья
+      h += both(P('M-28 -10C-24 -20 -10 -19 -2 -8C-10 -14 -20 -13 -28 -10Z', '#c9a878', '#6e4a2a', 1.3) + P('M-26 -6C-19 -16 -8 -12 -3 -3C-10 -1 -20 -2 -26 -6Z', '#2c140c', INK, 1.2)
+        + E(-13.6, -5.6, 6.6, 4.2, 'url(#sp-gold)', '#3a2206', 1) + E(-12.6, -5.2, 2, 2, '#120804') + E(-15.6, -7, 0.9, 0.8, '#fff') + P('M-6 -3Q-4 -2 -2.6 -2', null, '#a8221a', 1.5)
+        + P('M-25 -2Q-15 5 -5 0', null, '#8a5a3a', 1.2) + P('M-30 2C-24 5 -21 10 -22 15', null, '#8a5a3a', 1.4) + E(-23, 7, 8, 6.4, '#fff2d8', null, 0, 'opacity=".45"'));
+      h += P('M-3 -8C-3 0 -9 6 -8 10C-5 13 -3 10 0 12C3 10 5 13 8 10C9 6 3 0 3 -8', 'url(#sp-nose)', '#7a5030', 1.2) + both(E(-4.6, 10, 1.8, 1.3, '#3a140a'));
+      // оскал: уголки загнуты вверх, золотые зубы и клыки
+      h += P('M-30 12C-22 19 -14 15 0 19C14 15 22 19 30 12C27 29 16 38 0 38C-16 38 -27 29 -30 12Z', '#4a0c0a', INK, 2.2);
+      h += P('M-14 32Q0 26 14 32Q8 37 0 36Q-8 37 -14 32Z', '#a82a1e');
+      h += P('M-23 18Q-12 22 0 21Q12 22 23 18L22 22.6Q12 27 0 26Q-12 27 -22 22.6Z', 'url(#sp-gold)', '#4a2e06', 0.8) + strands([-15, -10, -5, 0, 5, 10, 15].map(x => `M${x} 21.4v4.4`), '#5a3a08', [0.8]);
+      h += P('M-17 34Q0 31 17 34L14 36.6Q0 35 -14 36.6Z', 'url(#sp-gold)', '#4a2e06', 0.8);
+      h += both(tooth(-18.6, 19, 6.6, 15, '#f6dc8a') + P('M-21.6 33L-15.6 35.4L-20 22.6Z', '#f6dc8a', '#4a2e06', 0.7) + strands(['M-31 14Q-30 23 -24 30'], '#7a4a2a', [1.3]));
+      h += strands(['M-6 43Q0 41 6 43'], '#7a4a2a', [1.2]);
+      return h + gloss(-13, -30, 7, 3.4, 0.3);
+    },
+    // Кицунэ: белая лиса-оборотень — острые уши, узкие глаза в киновари, вытянутая мордочка
+    lust: () => {
+      let h = both(P('M-29 -13C-38 -34 -36 -50 -31 -63C-19 -53 -9 -40 -6 -26Z', 'url(#sp-face)', INK, 2.4) + P('M-27 -23C-32 -36 -31 -45 -29 -53C-21 -46 -15 -37 -13 -28Z', '#c3282c', '#6a0c14', 1) + P('M-25 -27Q-28 -39 -27 -46', null, '#f0b84a', 1.6));
+      h += plate('M0 -30C18 -33 30 -22 32 -6C34 8 22 17 14 27C9 38 5 46 0 47C-5 46 -9 38 -14 27C-22 17 -34 8 -32 -6C-30 -22 -18 -33 0 -30Z');
+      // переносица и морда
+      h += both(P('M-7 -9C-6 6 -6 20 -6 29', null, '#b8ad9e', 1.6) + P('M-30 -3C-23 8 -15 13 -11 22', null, '#c9bfb0', 1.2));
+      h += strands(['M0 -8L0 26'], '#fff', [2.6]);
+      // красные знаки: пламя на лбу, мазки над глазами и на щеках
+      h += P('M0 -28C7 -21 6 -15 0 -8C-6 -15 -7 -21 0 -28Z', '#c3282c', '#6a0c14', 0.9) + E(0, -19.4, 2.2, 3, '#f0b84a');
+      h += both(P('M-5 -14C-12 -22 -22 -22 -28 -17C-20 -18 -13 -16 -8 -10Z', '#c3282c') + P('M-30 1C-24 2 -20 5 -18 9C-23 7 -27 7 -30 6Z', '#c3282c') + P('M-28 8C-22 9 -18 13 -16 17C-21 14 -25 14 -27 12Z', '#c3282c'));
+      // раскосые глаза
+      h += both(P('M-5 1C-9 -9 -19 -12 -29 -14C-23 -9 -22 -6 -21 -4C-17 1 -11 3 -5 1Z', '#c3282c') + P('M-7 -.4C-11 -7 -17 -8.4 -22 -7.6C-19 -2.4 -13 .6 -7 -.4Z', 'url(#sp-gold)', INK, 1.2)
+        + E(-13.6, -3.8, 1.2, 3.2, '#10080a', null, 0, 'transform="rotate(-24 -13.6 -3.8)"') + P('M-24 -9C-17 -11 -10 -7 -5 1', null, INK, 2));
+      // нос, рот с хитрой улыбкой, усы
+      h += P('M-5.4 29Q0 26.4 5.4 29Q3 34 0 35Q-3 34 -5.4 29Z', '#17101a', INK, 1) + gloss(-1.6, 29.6, 1.8, 1, 0.7);
+      h += both(P('M0 35L0 38C-3 41 -8 40 -13 34', null, '#a81c2c', 1.8) + strands(['M-9 31L-30 27', 'M-9 34L-31 35', 'M-8 36L-26 43'], '#3a2c30', [0.7]));
+      h += P('M-3 41Q0 43.6 3 41Q2 45 0 45.6Q-2 45 -3 41Z', '#c3282c');
+      // шнур с кистью
+      h += P('M29 -8Q40 6 36 26', null, '#c3282c', 2.2) + E(36, 28, 3.4, 3.4, '#c9a24a', INK, 0.9) + P('M33 30L30 46M36 31L36 49M39 30L42 45', null, '#c3282c', 2);
+      return h + gloss(-15, -20, 7, 3.4, 0.5);
+    },
+    // Сёдзё: хмельной дух моря из театра Но — розовое лицо, вечная улыбка и длинные алые волосы
+    glut: () => {
+      let h = P('M0 -50C29 -50 43 -31 41 -5C48 18 41 40 52 68C40 62 38 54 35 48C36 62 31 70 26 74C28 56 22 44 22 30L-22 30C-22 44 -28 56 -26 74C-31 70 -36 62 -35 48C-38 54 -40 62 -52 68C-41 40 -48 18 -41 -5C-43 -31 -29 -50 0 -50Z', 'url(#sp-wig)', INK, 2.4);
+      h += both(strands(['M-30 -34C-43 -10 -34 18 -44 56', 'M-24 -40C-37 -14 -28 14 -32 44', 'M-33 -8C-30 18 -34 40 -28 62'], '#ff6a48', [1.4, 1, 1.2]) + strands(['M-37 -20C-45 4 -37 28 -47 60'], '#5a0806', [1.4]));
+      h += plate('M0 -35C20 -35 29 -21 29 -1C30 21 17 39 0 40C-17 39 -30 21 -29 -1C-29 -21 -20 -35 0 -35Z');
+      // чёрные пряди по лбу
+      h += both(P('M0 -35C-8 -33 -20 -29 -25 -16C-28 -7 -27 3 -29 11C-33 -3 -33 -21 -24 -30C-17 -37 -6 -38 0 -35Z', '#17100e', INK, 1) + strands(['M-1 -34C-7 -24 -17 -23 -22 -11', 'M-4 -34C-11 -29 -15 -27 -19 -21', 'M-24 -13C-24 -3 -23 5 -26 15', 'M-1 -34C-2 -28 -6 -25 -8 -21'], '#17100e', [0.9, 0.7, 0.8, 0.5]));
+      h += both(E(-18, 9, 9.4, 7, '#ff5a48', null, 0, 'opacity=".34" filter="url(#sp-soft)"') + E(-13, -21, 5.6, 2.4, '#3a2420', null, 0, 'opacity=".55" filter="url(#sp-soft)"')
+        + P('M-22 -3Q-13 -12 -3.4 -4Q-13 -6.4 -22 -3Z', '#fff4e8', INK, 1.1) + P('M-23 -3Q-13 -13 -2.6 -4', null, '#17100e', 2.2) + E(-12.6, -6.2, 2.4, 2, '#17100e') + P('M-20 1Q-13 4 -6 1', null, '#9a3524', 1.1)
+        + strands(['M-24 -3l-4 -1', 'M-22 12Q-20 17 -17 18'], '#9a3524', [1.1]));
+      h += P('M-3 -8C-3 0 -7 5 -6 8C-3 11 -2 8 0 9C2 8 3 11 6 8C7 5 3 0 3 -8', 'url(#sp-nose)', '#9a3524', 1.1) + gloss(-1.4, 4, 2, 1.3, 0.6);
+      h += P('M-15 16Q-8 14 0 17Q8 14 15 16Q10 29 0 29Q-10 29 -15 16Z', '#5a0e10', INK, 1.6);
+      h += P('M-12 17.4Q0 21 12 17.4L10.4 20.6Q0 24 -10.4 20.6Z', '#fbf4e4', '#8a5a40', 0.7) + P('M-7 26Q0 22.4 7 26Q4 28.6 0 28.6Q-4 28.6 -7 26Z', '#d8483c');
+      h += strands(['M-17 15q-1 3 1 5', 'M17 15q1 3 -1 5', 'M-6 33Q0 35 6 33'], '#9a3524', [1.4]);
+      // пробор и пряди, расходящиеся от макушки; низкая золотая повязка с кистями
+      h += strands(['M0 -49L0 -35'], '#3a0403', [2.2]) + both(strands(['M-1 -48C-12 -47 -26 -42 -34 -26', 'M-1 -45C-10 -43 -22 -38 -31 -22', 'M-1 -41C-8 -39 -17 -36 -24 -29'], '#ff7452', [1.3, 1, 0.8]) + strands(['M-3 -47C-17 -44 -31 -36 -37 -17', 'M-2 -38C-8 -36 -14 -33 -18 -30'], '#5a0806', [1.2, 0.9])
+        + P('M-30 -17L-38 0M-31 -16L-33 2', null, '#c9a24a', 1.8) + E(-38, 1.4, 2, 3, '#c9a24a', INK, 0.8) + E(-33, 3.4, 2, 3, '#c9a24a', INK, 0.8) + E(-31, -17, 3.4, 3.4, 'url(#sp-gold)', INK, 1));
+      return h + gloss(-13, -24, 6, 3, 0.35);
+    },
+    // Ясэ-отоко: измождённый дух из театра Но — запавшие щёки, полуприкрытые глаза, редкие волосы
+    sloth: () => {
+      let h = both(P('M-17 -34C-34 -30 -37 -8 -33 12C-31 30 -37 44 -39 58C-33 48 -30 40 -29 34C-29 42 -31 50 -28 55C-24 40 -25 24 -24 12Z', '#1c1d1c', INK, 1.2));
+      h += plate('M0 -38C18 -38 28 -27 28 -11C31 -1 22 4 20 12C21 25 13 39 0 43C-13 39 -21 25 -20 12C-22 4 -31 -1 -28 -11C-28 -27 -18 -38 0 -38Z');
+      h += strands(['M-15 -26Q-6 -30 0 -26Q6 -30 15 -26', 'M-17 -20Q-8 -23 -2 -19M2 -19Q8 -23 17 -20'], '#5a6050', [1.2]);
+      // провалы глазниц и щёк, острые скулы
+      h += both(P('M-25 -10C-20 -17 -8 -15 -4 -6C-5 4 -18 7 -23 0Z', '#5f6455', null, 0, 'opacity=".75" filter="url(#sp-soft)"')
+        + P('M-20 9C-12 7 -8 14 -9 22C-10 28 -15 29 -17 24C-19 18 -20 14 -20 9Z', '#585e50', null, 0, 'opacity=".8" filter="url(#sp-soft)"')
+        + P('M-28 -3C-22 6 -13 6 -9 11', null, '#454b3e', 1.5) + P('M-26 -5C-21 1 -16 2 -12 4', null, '#e8ebdc', 1.4, 'opacity=".7"'));
+      // тяжёлые веки, тусклое золото в щели
+      h += both(P('M-22 -3C-18 -9 -9 -8 -5 -1C-10 2 -18 2 -22 -3Z', '#10130e', INK, 1) + P('M-19 -2.6Q-13 -4.6 -8 -1.4Q-13 .8 -19 -2.6Z', '#b3a268') + E(-13, -1.6, 1.8, 1.5, '#0c0e0a')
+        + P('M-23 -3C-19 -10 -9 -10 -4 -1.6C-10 -5.4 -17 -6 -23 -3Z', '#a3a894', '#3c4236', 1.2) + P('M-21 3Q-13 7 -6 3', null, '#454b3e', 1.2) + P('M-19 6Q-13 9 -9 7', null, '#454b3e', 0.9)
+        + P('M-24 -9C-19 -15 -10 -17 -4 -19', null, '#2c2f28', 1.6) + strands(['M-4 -17Q-3 -12 -4 -8'], '#454b3e', [1.2]));
+      h += P('M-2.6 -10C-2 2 -7 8 -6 12C-3 14 -2 12 0 13C2 12 3 14 6 12C7 8 2 2 2.6 -10', 'url(#sp-nose)', '#454b3e', 1.2) + both(E(-3.4, 12, 1.4, 1, '#1a1e16'));
+      // приоткрытый рот с опущенными углами и верхними зубами
+      h += P('M-13 25C-8 18 -4 20 0 19C4 20 8 18 13 25C8 28 6 31 0 31C-6 31 -8 28 -13 25Z', '#191512', INK, 1.5);
+      h += P('M-8 21.4Q0 20 8 21.4L7 25Q0 23.8 -7 25Z', '#d9d2b4', '#5a523a', 0.7) + strands([-4, 0, 4].map(x => `M${x} 21v3.4`), '#6a6244', [0.7]);
+      h += P('M-11 26Q0 34 11 26', null, '#6e6250', 2.4) + both(strands(['M-7 15C-12 18 -14 22 -17 29'], '#454b3e', [1.3])) + strands(['M-5 36Q0 38 5 36'], '#454b3e', [1.2]);
+      // редкие волоски: усы, бородка, пряди через лоб
+      h += both(strands(['M-3 17C-10 17 -15 22 -17 33', 'M-4 17.6C-9 19 -11 22 -12 28'], '#34362e', [0.7]) + strands(['M-1 -38C-9 -33 -21 -32 -23 -18C-26 -6 -23 4 -27 14', 'M-3 -38C-14 -36 -26 -27 -26 -10', 'M-2 -37C-7 -30 -16 -29 -19 -21', 'M-24 -20C-28 0 -22 16 -28 34'], '#1c1d1c', [0.9, 0.7, 0.5, 0.6]));
+      h += strands(['M-2 38C-3 46 -6 50 -5 57', 'M1 39C1 47 3 50 2 54', 'M-5 37C-7 43 -11 45 -11 50'], '#34362e', [0.8]);
+      return h + gloss(-12, -29, 6, 3, 0.22);
+    }
   };
 
   /* ---------- позы: суставы для каждой личности ----------
-     sh — плечи [ближнее (зрителю слева), дальнее], el/ha — локти и кисти, hip/kn/ft — бёдра, колени, ступни.
-     tilt — наклон головы; lean — наклон корпуса; front — какая рука перед корпусом. */
+     sh — плечи [слева от зрителя, справа], el и wa — локти и запястья, ha — поворот и вид кисти,
+     kn и an — колени и щиколотки, tilt — наклон головы, order — какая рука рисуется поверх. */
+  const BASE = { sh: [[77, 170], [163, 170]], el: [[62, 254], [178, 254]], wa: [[60, 326], [180, 326]], ha: [[94, 'relaxed'], [86, 'relaxed', true]], hip: [[102, 326], [138, 326]], kn: [[98, 456], [142, 456]], an: [[94, 576], [146, 576]], tilt: 0, order: [0, 1] };
+  const pose = o => Object.assign({}, BASE, o);
   const POSES = {
-    pride: { tilt: -8, lean: -2, sh: [[80, 182], [162, 182]], el: [[100, 262], [176, 264]], ha: [[124, 222], [150, 330]], haA: [200, 70], haO: [{ curl: .2 }, { fist: true }], front: [0], hide: [1],
-      hip: [[100, 356], [140, 356]], kn: [[96, 470], [146, 470]], ft: [[90, 596], [152, 596]] },
-    greed: { tilt: 8, lean: 4, sh: [[80, 188], [160, 186]], el: [[78, 280], [168, 276]], ha: [[112, 300], [128, 292]], haA: [10, 170], haO: [{ curl: .6 }, { curl: .6, flip: true }], front: [0, 1], coins: true,
-      hip: [[98, 360], [140, 360]], kn: [[92, 474], [150, 472]], ft: [[84, 598], [158, 598]] },
-    wrath: { tilt: 4, lean: 3, sh: [[78, 192], [164, 192]], el: [[54, 278], [190, 276]], ha: [[60, 360], [184, 358]], haA: [96, 84], haO: [{ fist: true }, { fist: true, flip: true }], front: [],
-      hip: [[96, 360], [144, 360]], kn: [[70, 470], [172, 470]], ft: [[56, 598], [188, 598]] },
-    envy: { tilt: 14, lean: -1, turn: 1, sh: [[82, 184], [160, 184]], el: [[96, 266], [150, 270]], ha: [[150, 250], [100, 248]], haA: [-10, 190], haO: [{ curl: .5 }, { curl: .5, flip: true }], front: [0, 1], crossed: true,
-      hip: [[100, 356], [140, 356]], kn: [[104, 470], [136, 474]], ft: [[110, 598], [150, 594]] },
-    lust: { tilt: -6, lean: -3, hipShift: 8, sh: [[82, 182], [160, 186]], el: [[60, 262], [168, 274]], ha: [[28, 232], [156, 354]], haA: [-60, 100], haO: [{ curl: .1 }, { fist: true }], front: [], pocket: [1], looseTie: true,
-      hip: [[106, 358], [146, 362]], kn: [[118, 472], [150, 470]], ft: [[104, 598], [160, 598]] },
-    glut: { tilt: 6, lean: 2, sh: [[80, 186], [162, 186]], el: [[72, 270], [182, 262]], ha: [[118, 312], [156, 168]], haA: [0, -40], haO: [{ curl: .3 }, { curl: .7, flip: true }], front: [0, 1], skewer: true, belly: true, overHead: true,
-      hip: [[98, 360], [142, 360]], kn: [[90, 472], [150, 472]], ft: [[80, 598], [160, 598]] },
-    sloth: { tilt: 18, lean: 6, droop: 14, sh: [[84, 200], [158, 204]], el: [[76, 286], [168, 290]], ha: [[90, 344], [152, 350]], haA: [80, 100], haO: [{ fist: true }, { fist: true }], front: [], pocket: [0, 1],
-      hip: [[100, 362], [140, 364]], kn: [[104, 474], [142, 476]], ft: [[96, 598], [150, 598]] }
+    // подбородок вверх, одна рука поправляет булавку, другая за спиной
+    pride: pose({ tilt: -7, lift: -4, el: [[58, 250], [182, 246]], wa: [[100, 300], [146, 220]], ha: [[20, 'relaxed'], [186, 'pinch', true]], behind: [0], an: [[98, 576], [148, 576]], kn: [[100, 456], [142, 456]] }),
+    // ссутулился над горстью золота
+    greed: pose({ tilt: 7, drop: 6, el: [[60, 258], [180, 258]], wa: [[99, 281], [141, 281]], ha: [[14, 'cup', true], [166, 'cup']], coins: true }),
+    wrath: pose({ tilt: 3, sh: [[72, 166], [168, 166]], el: [[44, 246], [196, 246]], wa: [[40, 320], [200, 320]], ha: [[96, 'fist'], [84, 'fist', true]], hip: [[100, 326], [140, 326]], kn: [[78, 452], [162, 452]], an: [[62, 574], [178, 574]], flare: 1 }),
+    // руки скрещены, голова набок
+    envy: pose({ tilt: 12, el: [[62, 262], [178, 262]], wa: [[148, 240], [92, 252]], ha: [[-24, 'relaxed', true], [200, 'relaxed']], order: [1, 0], kn: [[104, 456], [136, 458]], an: [[110, 578], [148, 574]] }),
+    // бедро в сторону, манящая ладонь, другая рука в кармане
+    lust: pose({ tilt: -10, shift: 9, looseTie: true, el: [[48, 238], [174, 256]], wa: [[34, 190], [160, 316]], ha: [[-104, 'beckon', true], [96, 'relaxed', true]], pocket: [1], hip: [[110, 326], [146, 330]], kn: [[116, 458], [144, 456]], an: [[100, 576], [160, 576]] }),
+    // чарка сакэ у подбородка, бутылочка в опущенной руке
+    glut: pose({ tilt: -4, belly: 8, el: [[58, 254], [190, 236]], wa: [[56, 316], [166, 184]], ha: [[96, 'fist'], [208, 'cup', true]], cup: true, bottle: true, overHead: true }),
+    // обмяк, руки в карманах
+    sloth: pose({ tilt: 15, drop: 14, sh: [[82, 184], [158, 188]], el: [[66, 266], [174, 268]], wa: [[92, 316], [148, 318]], ha: [[80, 'fist'], [100, 'fist']], pocket: [0, 1], kn: [[106, 456], [138, 458]], an: [[96, 578], [148, 578]] })
   };
 
   function body(key, o) {
     o = o || {};
-    const P = POSES[key], s = SINS.findIndex(x => x.key === key);
-    const [shN, shF] = P.sh, [elN, elF] = P.el, [haN, haF] = P.ha, [hipN, hipF] = P.hip, [knN, knF] = P.kn, [ftN, ftF] = P.ft;
-    const neck = [(shN[0] + shF[0]) / 2 + (P.lean || 0), (shN[1] + shF[1]) / 2 - 18 + (P.droop || 0) * 0.2];
-    const g = [(MASK_GRAD[key])];
-    const grads = Object.entries(MASK_GRAD).filter(([k]) => k === key).map(([k, c]) => `<radialGradient id="sp-${k}" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="${c[0]}"/><stop offset=".6" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient>`).join('');
-    void g;
+    const q = POSES[key], s = SINS.findIndex(x => x.key === key), sin = SINS[s];
+    const hs = q.shift || 0, drop = q.drop || 0, lift = q.lift || 0, belly = q.belly || 0, flare = q.flare ? 5 : 0;
+    const [shL, shR] = q.sh, [hipL, hipR] = q.hip;
+    const nx = (shL[0] + shR[0]) / 2, ny = 144 + drop * 0.7 + lift * 0.3;
+    const g = MASK_GRAD[key];
+
     const arm = i => {
-      const sh = i ? shF : shN, el = i ? elF : elN, ha = i ? haF : haN;
-      const dx = ha[0] - el[0], dy = ha[1] - el[1], L = Math.hypot(dx, dy) || 1, end = [ha[0] - dx / L * 9, ha[1] - dy / L * 9];
-      if (P.pocket && P.pocket.includes(i)) return tube([[sh[0], sh[1] + 10], el, ha], 27) + `<path d="M${ha[0] - 16} ${ha[1] - 2} L${ha[0] + 16} ${ha[1] - 6} L${ha[0] + 17} ${ha[1] + 4} L${ha[0] - 15} ${ha[1] + 8}Z" fill="#101118" stroke="${INK}" stroke-width="2"/>`;
-      return tube([[sh[0], sh[1] + 10], el, end], 27) + hand(ha[0], ha[1], P.haA[i], P.haO[i]);
+      const sh = q.sh[i], el = q.el[i], wa = q.wa[i], dir = i ? -1 : 1;
+      const start = [sh[0] + dir * 3, sh[1] + 5];
+      const art = sleeve([start, el, wa], [30, 24, 17], { root: 3 });
+      if (q.pocket && q.pocket.includes(i)) return art + P(`M${wa[0] - 14} ${wa[1] - 3}L${wa[0] + 14} ${wa[1] - 7}L${wa[0] + 15} ${wa[1] + 5}L${wa[0] - 13} ${wa[1] + 9}Z`, '#10111a', INK, 2);
+      const [ang, kind, flip] = q.ha[i];
+      // кисть выступает из рукава на несколько пикселей по направлению пальцев
+      const rad = ang * Math.PI / 180;
+      return art + hand(wa[0] + Math.cos(rad) * 7, wa[1] + Math.sin(rad) * 7, ang, kind, flip);
     };
-    const front = P.front || [];
-    const shoeN = `<path d="M${ftN[0] - 16} ${ftN[1] - 6} Q${ftN[0] - 24} ${ftN[1] + 2} ${ftN[0] - 20} ${ftN[1] + 10} L${ftN[0] + 14} ${ftN[1] + 10} L${ftN[0] + 12} ${ftN[1] - 8}Z" fill="#0a0a0d" stroke="${INK}" stroke-width="2.2"/><path d="M${ftN[0] - 18} ${ftN[1] + 2} Q${ftN[0] - 8} ${ftN[1] - 4} ${ftN[0] + 4} ${ftN[1] - 2}" stroke="#4a4e5e" stroke-width="1.8" fill="none"/>`;
-    const shoeF = `<path d="M${ftF[0] - 12} ${ftF[1] - 8} L${ftF[0] - 14} ${ftF[1] + 10} L${ftF[0] + 20} ${ftF[1] + 10} Q${ftF[0] + 24} ${ftF[1] + 2} ${ftF[0] + 16} ${ftF[1] - 6}Z" fill="#08080b" stroke="${INK}" stroke-width="2.2"/><path d="M${ftF[0] - 4} ${ftF[1] - 2} Q${ftF[0] + 8} ${ftF[1] - 4} ${ftF[0] + 18} ${ftF[1] + 2}" stroke="#3a3e4c" stroke-width="1.8" fill="none"/>`;
-    const hs = P.hipShift || 0;
-    // корпус: пиджак на две пуговицы, приталенный
-    const jacket = `<path d="M${shN[0] - 6} ${shN[1] + 4} Q${shN[0] - 10} ${shN[1] + 70} ${hipN[0] - 14 + hs} ${hipN[1] + 6} L${hipN[0] - 6 + hs} ${hipN[1] + 34} Q120 ${hipN[1] + 44} ${hipF[0] + 6 + hs} ${hipF[1] + 34} L${hipF[0] + 14 + hs} ${hipF[1] + 6} Q${shF[0] + 10} ${shF[1] + 70} ${shF[0] + 6} ${shF[1] + 4} Q${neck[0]} ${neck[1] + 6} ${shN[0] - 6} ${shN[1] + 4}Z" fill="url(#sp-suit)" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
-    const nx = neck[0], ny = neck[1];
-    const shirt = `<path d="M${nx - 15} ${ny + 8} L${nx} ${ny + 96} L${nx + 15} ${ny + 8}Z" fill="#e9e8e4" stroke="${INK}" stroke-width="1.8"/>`;
-    const tieX = P.looseTie ? 6 : 0;
-    const tie = `<path d="M${nx - 6 + tieX} ${ny + 14} L${nx + 6 + tieX} ${ny + 14} L${nx + 4 + tieX} ${ny + 20} L${nx + 9 + tieX * 1.4} ${ny + 104} L${nx + tieX * 1.6} ${ny + 116} L${nx - 9 + tieX * 1.4} ${ny + 104} L${nx - 4 + tieX} ${ny + 20}Z" fill="#101014" stroke="${INK}" stroke-width="1.8"/><path d="M${nx - 2 + tieX} ${ny + 24} L${nx + 1 + tieX * 1.5} ${ny + 102}" stroke="#2c2e3a" stroke-width="1.6"/>`;
-    const lapels = `<path d="M${nx - 15} ${ny + 6} L${nx - 30} ${ny + 34} L${nx - 20} ${ny + 46} L${nx - 26} ${ny + 54} L${nx} ${ny + 128} L${nx - 6} ${ny + 128} L${nx - 40} ${ny + 56} L${nx - 30} ${ny + 6}Z" fill="#14151c" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M${nx + 15} ${ny + 6} L${nx + 30} ${ny + 34} L${nx + 20} ${ny + 46} L${nx + 26} ${ny + 54} L${nx} ${ny + 128} L${nx + 6} ${ny + 128} L${nx + 40} ${ny + 56} L${nx + 30} ${ny + 6}Z" fill="#0f1016" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M${nx - 28} ${ny + 12} L${nx - 36} ${ny + 54}" stroke="#4a4e62" stroke-width="1.6" opacity=".8"/>`;
-    const buttons = `<circle cx="${nx + 1}" cy="${ny + 140}" r="3.2" fill="#22232c" stroke="${INK}" stroke-width="1.2"/><circle cx="${nx + 1}" cy="${ny + 166}" r="3.2" fill="#22232c" stroke="${INK}" stroke-width="1.2"/>
-      <path d="M${nx} ${ny + 128} Q${nx + 2} ${ny + 170} ${nx - 8 + hs} ${hipN[1] + 38}" stroke="${INK}" stroke-width="2" fill="none"/>
-      <path d="M${shN[0] + 2} ${ny + 150} L${shN[0] + 30} ${ny + 146}M${shF[0] - 30} ${ny + 146} L${shF[0] - 2} ${ny + 150}" stroke="#2a2c38" stroke-width="2.4"/>
-      <path d="M${shF[0] - 30} ${ny + 60} L${shF[0] - 12} ${ny + 58}" stroke="${INK}" stroke-width="1.6"/><path d="M${shF[0] - 28} ${ny + 60} l4 -6 l3 4 l3 -5 l4 7Z" fill="#e9e8e4" stroke="${INK}" stroke-width="1"/>`;
-    // складки ткани у талии — тень с теневой (правой) стороны
-    const folds = `<path d="M${shF[0] - 4} ${shF[1] + 20} Q${shF[0] + 6} ${shF[1] + 90} ${hipF[0] + 10 + hs} ${hipF[1] + 26} L${hipF[0] - 6 + hs} ${hipF[1] + 30} Q${shF[0] - 10} ${shF[1] + 90} ${shF[0] - 18} ${shF[1] + 24}Z" fill="#030305" opacity=".6"/>
-      <path d="M${shN[0] + 4} ${shN[1] + 26} Q${shN[0] - 2} ${shN[1] + 90} ${hipN[0] - 6 + hs} ${hipN[1] + 20}" stroke="#4a4e62" stroke-width="1.6" fill="none" opacity=".7"/>
-      <path d="M${nx - 30} ${ny + 150} Q${nx - 20} ${ny + 160} ${nx - 8} ${ny + 154}M${nx + 30} ${ny + 150} Q${nx + 20} ${ny + 162} ${nx + 8} ${ny + 156}" stroke="#2a2c38" stroke-width="1.4" fill="none"/>`;
-    const pinCx = nx + tieX * 1.1, pinCy = ny + 62;
-    const pin = `<path d="M${pinCx - 12} ${pinCy} H${pinCx + 12}" stroke="#c9a24a" stroke-width="1.6"/>${wheel(pinCx, pinCy, 10, { only: s, glow: true })}`;
-    const legs = tube([[hipF[0] + hs, hipF[1]], knF, [ftF[0], ftF[1] - 4]], 33, { crease: true }) + shoeF
-      + tube([[hipN[0] + hs, hipN[1]], knN, [ftN[0], ftN[1] - 4]], 34, { crease: true }) + shoeN;
-    // шея и голова
-    const hx = nx, hy = ny - 4;
-    const headInner = `
-      <path d="M112 150 L112 172 Q120 178 128 172 L128 150Z" fill="#cdb6a0" stroke="${INK}" stroke-width="2"/>
-      <path d="M100 164 L112 158 L128 158 L140 164 L132 176 L120 170 L108 176Z" fill="#e9e8e4" stroke="${INK}" stroke-width="1.8"/>
-      <!-- волосы зачёсаны назад, виден край у висков и затылок -->
-      <path d="M78 104 C74 62 96 40 122 40 C148 40 168 60 162 104 L156 82 Q120 66 84 82Z" fill="#0b0b0f" stroke="${INK}" stroke-width="2.4"/>
-      <path d="M92 52 Q120 42 150 54M88 64 Q120 52 156 66" stroke="#3a3d4c" stroke-width="1.8" fill="none"/>
-      <path d="M80 100 Q76 122 86 136 L90 132 Q84 118 86 102Z" fill="#cdb6a0" stroke="${INK}" stroke-width="1.6"/>
-      <!-- шнур маски -->
-      <path d="M80 98 Q74 96 72 108M160 98 Q166 96 168 108" stroke="${SINS[s].col}" stroke-width="2.2" fill="none"/>
-      ${MASKS[key]()}`;
-    const head = `<g transform="translate(${hx - 120} ${hy - 168}) rotate(${P.tilt || 0} 120 168)">${headInner}</g>`;
-    // предметы в руках
-    let props = '';
-    if (P.coins) props += [[0, 0], [8, -4], [-6, 6], [4, 8]].map(([dx, dy], i) => `<ellipse cx="${(haN[0] + haF[0]) / 2 + 2 + dx}" cy="${(haN[1] + haF[1]) / 2 + 10 + dy}" rx="6" ry="3.2" fill="#f6d36a" stroke="${INK}" stroke-width="1.4" transform="rotate(${i * 20 - 20} ${(haN[0] + haF[0]) / 2} ${(haN[1] + haF[1]) / 2 + 10})"/>`).join('');
-    if (P.skewer) props += `<path d="M${haF[0] - 2} ${haF[1] - 2} L${haF[0] - 26} ${haF[1] + 40}" stroke="#c9a46a" stroke-width="2.4"/>${[0, 1, 2].map(i => `<circle cx="${haF[0] - 8 - i * 7}" cy="${haF[1] + 10 + i * 11}" r="6" fill="${['#f2d0d8', '#f6f0e0', '#9cc87a'][i]}" stroke="${INK}" stroke-width="1.4"/>`).join('')}`;
-    const hidden = [0, 1].filter(i => (P.hide || []).includes(i)).map(arm).join('');
-    const backArms = [0, 1].filter(i => !front.includes(i) && !(P.hide || []).includes(i)).map(arm).join('');
-    const frontArms = front.map(arm).join('');
-    const crossed = P.crossed ? `<path d="M${nx - 40} ${ny + 76} Q${nx} ${ny + 96} ${nx + 40} ${ny + 76} L${nx + 38} ${ny + 98} Q${nx} ${ny + 116} ${nx - 38} ${ny + 98}Z" fill="url(#sp-suit)" stroke="${INK}" stroke-width="2.4"/><path d="M${nx - 30} ${ny + 90} Q${nx} ${ny + 104} ${nx + 30} ${ny + 90}" stroke="#4a4e62" stroke-width="1.4" fill="none"/>` : '';
-    const defs = `<defs>${grads}
-      <linearGradient id="sp-suit" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a2c38"/><stop offset=".45" stop-color="#15161d"/><stop offset="1" stop-color="#07070a"/></linearGradient>
+
+    /* ноги и обувь */
+    const leg = i => {
+      const hip = q.hip[i], kn = q.kn[i], an = q.an[i], d = i ? 1 : -1;
+      const x = an[0], y = an[1];
+      const shoe = P(`M${x - 10 * d} ${y + 1}C${x - 13 * d} ${y + 14} ${x - 11 * d} ${y + 22} ${x - 5 * d} ${y + 24}L${x + 19 * d} ${y + 26}C${x + 30 * d} ${y + 24} ${x + 27 * d} ${y + 14} ${x + 15 * d} ${y + 10}C${x + 9 * d} ${y + 7} ${x + 10 * d} ${y + 2} ${x + 9 * d} ${y - 2}Z`, '#0c0c11', INK, 2.2)
+        + P(`M${x - 10 * d} ${y + 22}L${x + 25 * d} ${y + 24}`, null, '#3a3c4a', 1.6) + P(`M${x + 8 * d} ${y + 13}Q${x + 17 * d} ${y + 14} ${x + 22 * d} ${y + 19}`, null, '#7a8098', 1.8) + strands([`M${x - 1 * d} ${y + 6}L${x + 9 * d} ${y + 10}`, `M${x - 2 * d} ${y + 9}L${x + 8 * d} ${y + 13}`], '#3a3c4a', [0.9]);
+      return shoe + sleeve([[hip[0] + hs, hip[1] - 6], kn, [x, y + 6]], [38, 27, 20], { crease: true })
+        + P(`M${x - 9} ${y - 4}q9 6 18 1`, null, '#363b4e', 1.3);
+    };
+
+    /* пиджак: плечи, приталенный бок, полы */
+    const side = d => {
+      const sh = d < 0 ? shL : shR, hip = (d < 0 ? hipL[0] : hipR[0]) + hs;
+      return {
+        neck: [nx + d * 15, ny], sh: [sh[0] + d * 9, sh[1] - 4 - flare], arm: [sh[0] + d * 3, sh[1] + 34],
+        waist: [nx + d * (29 + belly) + hs * 0.6, 264 + drop * 0.5], hip: [hip + d * (24 + belly * 0.5), 318], hem: [hip + d * 25, 366]
+      };
+    };
+    const L = side(-1), R = side(1), cx = nx + hs * 0.8;
+    const half = (S, d) => `Q${S.neck[0] + d * 12} ${S.neck[1] + 8} ${S.sh[0] - d * 9} ${S.sh[1] - 5}Q${S.sh[0] + d * 3} ${S.sh[1]} ${S.sh[0] + d * 1} ${S.sh[1] + 14}`;
+    const jacketD = `M${f(L.neck)}${half(L, -1)}Q${L.sh[0]} ${L.arm[1] - 8} ${f(L.arm)}C${L.arm[0] + 5} ${L.arm[1] + 26} ${L.waist[0] - 1} ${L.waist[1] - 26} ${f(L.waist)}C${L.waist[0] + 1} ${L.waist[1] + 22} ${L.hip[0]} ${L.hip[1] - 14} ${f(L.hip)}L${f(L.hem)}Q${cx - 20} ${378} ${cx - 8} 372L${cx} 340L${cx + 8} 372Q${cx + 20} 378 ${f(R.hem)}L${f(R.hip)}C${R.hip[0]} ${R.hip[1] - 14} ${R.waist[0] - 1} ${R.waist[1] + 22} ${f(R.waist)}C${R.waist[0] + 1} ${R.waist[1] - 26} ${R.arm[0] - 5} ${R.arm[1] + 26} ${f(R.arm)}Q${R.sh[0]} ${R.arm[1] - 8} ${R.sh[0] + 1} ${R.sh[1] + 14}Q${R.sh[0] + 3} ${R.sh[1]} ${R.sh[0] - 9} ${R.sh[1] - 5}Q${R.neck[0] + 12} ${R.neck[1] + 8} ${f(R.neck)}Z`;
+    const jacket = P(jacketD, 'url(#sp-suit)', INK, 2.8)
+      // тень по правому боку и под лацканами, блик по левому
+      + P(`M${R.arm[0] - 2} ${R.arm[1] - 10}C${R.arm[0] - 12} ${R.arm[1] + 30} ${R.waist[0] - 18} ${R.waist[1] - 20} ${R.waist[0] - 12} ${R.waist[1] + 8}Q${R.hip[0] - 14} ${R.hip[1]} ${R.hem[0] - 8} ${R.hem[1] - 2}L${R.hip[0] - 1} ${R.hip[1]}L${R.waist[0] - 1} ${R.waist[1]}Z`, '#05060a', null, 0, 'opacity=".7"')
+      + P(`M${L.arm[0] + 7} ${L.arm[1]}C${L.arm[0] + 12} ${L.arm[1] + 30} ${L.waist[0] + 5} ${L.waist[1] - 24} ${L.waist[0] + 5} ${L.waist[1]}Q${L.hip[0] + 5} ${L.hip[1] - 4} ${L.hem[0] + 7} ${L.hem[1] - 8}`, null, '#4d536b', 1.5, 'opacity=".7"')
+      + P(`M${L.neck[0] - 8} ${L.neck[1] + 7}Q${L.sh[0] + 14} ${L.sh[1] - 3} ${L.sh[0] + 5} ${L.sh[1] + 11}M${R.neck[0] + 8} ${R.neck[1] + 7}Q${R.sh[0] - 14} ${R.sh[1] - 3} ${R.sh[0] - 5} ${R.sh[1] + 11}`, null, '#565c76', 1.4, 'opacity=".75"');
+    const tx = q.looseTie ? 5 : 0, deep = ny + 96;
+    const shirt = P(`M${nx - 15} ${ny - 1}Q${nx - 12} ${ny + 46} ${cx} ${deep}Q${nx + 12} ${ny + 46} ${nx + 15} ${ny - 1}Z`, '#ecebe6', INK, 1.7)
+      + P(`M${nx + 6} ${ny + 14}Q${nx + 9} ${ny + 46} ${cx + 2} ${deep - 6}`, null, '#b9b8b4', 4);
+    const tie = P(`M${nx - 5 + tx} ${ny + 12}L${nx + 5 + tx} ${ny + 12}L${nx + 3.4 + tx} ${ny + 21}L${cx + 9 + tx} ${deep - 6}L${cx + tx} ${deep + 12}L${cx - 9 + tx} ${deep - 6}L${nx - 3.4 + tx} ${ny + 21}Z`, '#14141b', INK, 1.7)
+      + P(`M${nx - 1 + tx} ${ny + 23}L${cx - 3 + tx} ${deep - 6}`, null, '#383b4c', 2.2) + P(`M${nx - 5 + tx} ${ny + 12}Q${nx + tx} ${ny + 17} ${nx + 5 + tx} ${ny + 12}L${nx + 3.4 + tx} ${ny + 21}L${nx - 3.4 + tx} ${ny + 21}Z`, '#242633', INK, 1.2);
+    const collar = P(`M${nx - 13} ${ny - 9}L${nx + tx - 1} ${ny + 12}L${nx - 11 + tx * 0.4} ${ny + 22}L${nx - 20} ${ny + 1}Z`, '#fbfaf5', INK, 1.6)
+      + P(`M${nx + 13} ${ny - 9}L${nx + tx + 1} ${ny + 12}L${nx + 11 + tx} ${ny + 22}L${nx + 20} ${ny + 1}Z`, '#e6e5e0', INK, 1.6);
+    const lapel = (d, fill) => P(`M${nx + d * 17} ${ny + 1}L${nx + d * 29} ${ny + 22}Q${nx + d * 33} ${ny + 30} ${nx + d * 25} ${ny + 38}L${nx + d * 36} ${ny + 43}Q${nx + d * 24} ${ny + 80} ${cx + d * 1} ${deep + 16}Q${nx + d * 15} ${ny + 56} ${nx + d * 15} ${ny + 8}Z`, fill, INK, 1.8)
+      + P(`M${nx + d * 25} ${ny + 38}L${nx + d * 17} ${ny + 31}`, null, INK, 1.4) + P(`M${nx + d * 31} ${ny + 46}Q${nx + d * 21} ${ny + 74} ${cx + d * 4} ${deep + 8}`, null, '#454a60', 1.1);
+    const details = [20, 46].map(dy => E(cx + 3, deep + dy, 3.4, 3.4, '#262836', INK, 1.2) + E(cx + 2, deep + dy - 1, 1, 1, '#7a8098')).join('')
+      + P(`M${cx} ${deep + 14}Q${cx + 4} ${deep + 52} ${cx} 340`, null, INK, 1.8)
+      + [-1, 1].map(d => P(`M${cx + d * 15} 306L${cx + d * 35} 302L${cx + d * 35} 309L${cx + d * 15} 312Z`, '#20222e', INK, 1.3)).join('')
+      + P(`M${nx + 25} ${ny + 66}L${nx + 43} ${ny + 62}`, null, INK, 2) + P(`M${nx + 27} ${ny + 65}l3 -8l5 4l4 -7l3 9Z`, '#ecebe6', INK, 1)
+      + P(`M${cx - 26} 268Q${cx - 14} 278 ${cx - 3} 272M${cx + 27} 266Q${cx + 16} 280 ${cx + 5} 274M${cx - 20} 286q8 5 14 2`, null, '#363b4e', 1.3);
+    const py = ny + 60, pinX = (nx + cx) / 2 + tx;
+    const pin = P(`M${pinX - 13} ${py}H${pinX + 13}`, null, '#d8b457', 2) + wheel(pinX, py, 10, { only: s, glow: true });
+
+    /* шея и голова в маске */
+    const hx = nx + (q.shift ? -3 : 0), hy = 94 + drop + lift;
+    const neck = P(`M${nx - 12} ${hy + 16}C${nx - 11} ${hy + 34} ${nx - 14} ${ny - 4} ${nx - 16} ${ny + 4}L${nx + 16} ${ny + 4}C${nx + 14} ${ny - 4} ${nx + 11} ${hy + 34} ${nx + 12} ${hy + 16}Z`, '#c9ab93', INK, 2)
+      + P(`M${nx - 11} ${hy + 24}Q${nx} ${hy + 46} ${nx + 12} ${hy + 24}L${nx + 12} ${hy + 40}Q${nx} ${hy + 52} ${nx - 11} ${hy + 40}Z`, '#8a6c58', null, 0, 'opacity=".65"');
+    const hairBack = P('M0 -48C-26 -48 -37 -28 -35 -4C-34 10 -30 18 -24 24L24 24C30 18 34 10 35 -4C37 -28 26 -48 0 -48Z', '#0c0c12', INK, 2.2)
+      + both(E(-31, 5, 5.6, 9.4, '#d8bca4', INK, 1.6) + P('M-32 1q-2 5 1 9', null, '#8a6c58', 1.1))
+      + strands(['M-27 -29Q-8 -46 18 -41', 'M-31 -17Q-22 -37 -4 -44', 'M10 -45Q27 -36 31 -17', 'M-33 -5Q-32 -17 -27 -25'], '#4d536b', [1.6, 1.2, 1.4, 1]);
+    const head = `<g transform="translate(${hx} ${hy}) rotate(${q.tilt} 0 36)">${hairBack}${MASKS[key]()}</g>`;
+
+    /* предметы */
+    let props = '', backProps = '';
+    if (q.coins) {
+      // горсть золотых кобанов над сложенными ладонями
+      const my = (q.wa[0][1] + q.wa[1][1]) / 2 - 3;
+      props += [[-16, 8, -30], [14, 7, 26], [-6, 3, 12], [8, 1, -16], [0, 9, 4], [-2, -7, -42], [9, -9, 34], [20, 27, 68], [-5, 42, -8]].map(([dx, dy, a]) =>
+        `<g transform="translate(${cx + dx} ${my + dy + 12}) rotate(${a})">${E(0, 0, 9, 5.6, 'url(#sp-gold)', '#4a2e06', 1.2)}${strands(['M-6 -1.6h12', 'M-6.6 1h13', 'M-4.6 3.4h9'], '#a87a18', [0.7])}${gloss(-3, -2, 3, 1.4, 0.7)}</g>`).join('');
+    }
+    if (q.cup) {
+      const [x, y] = q.wa[1], cxx = x - 21, cyy = y - 15;
+      props += P(`M${cxx - 24} ${cyy}Q${cxx - 18} ${cyy + 17} ${cxx} ${cyy + 18}Q${cxx + 18} ${cyy + 17} ${cxx + 24} ${cyy}Z`, '#a8160f', INK, 2)
+        + E(cxx, cyy, 24, 6.4, '#c8241a', INK, 1.8) + E(cxx, cyy + 0.6, 19, 4.2, 'url(#sp-gold)', '#5a3a08', 0.9) + E(cxx, cyy + 1, 13, 2.4, '#fdf6dc', null, 0, 'opacity=".75"')
+        + P(`M${cxx - 19} ${cyy + 7}Q${cxx - 10} ${cyy + 14} ${cxx - 1} ${cyy + 14}`, null, '#ff7a5a', 1.8) + P(`M${cxx - 9} ${cyy + 17}L${cxx - 7} ${cyy + 22}L${cxx + 7} ${cyy + 22}L${cxx + 9} ${cyy + 17}`, '#7a0e08', INK, 1.4);
+    }
+    if (q.bottle) {
+      const [x, y] = q.wa[0], bx = x, by = y + 14;
+      backProps += P(`M${bx - 5} ${by - 8}C${bx - 5} ${by + 2} ${bx - 15} ${by + 8} ${bx - 15} ${by + 24}C${bx - 15} ${by + 38} ${bx - 8} ${by + 42} ${bx} ${by + 42}C${bx + 8} ${by + 42} ${bx + 15} ${by + 38} ${bx + 15} ${by + 24}C${bx + 15} ${by + 8} ${bx + 5} ${by + 2} ${bx + 5} ${by - 8}Z`, '#e9e4d6', INK, 2)
+        + E(bx, by - 8, 6.4, 2.6, '#cfc8b6', INK, 1.3) + P(`M${bx - 13} ${by + 22}Q${bx} ${by + 28} ${bx + 13} ${by + 22}L${bx + 12} ${by + 30}Q${bx} ${by + 36} ${bx - 12} ${by + 30}Z`, '#2c4a8a') + gloss(bx - 8, by + 16, 3, 8, 0.75);
+    }
+
+    const back = q.order.filter(i => (q.behind || []).includes(i)).map(arm).join('');
+    const arms = q.order.filter(i => !(q.behind || []).includes(i)).map(arm).join('');
+    const grad = (id, c, extra) => `<radialGradient id="sp-${id}" ${extra || 'cx="38%" cy="30%" r="78%"'}><stop offset="0" stop-color="${c[0]}"/><stop offset=".58" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient>`;
+    const defs = `<defs>${grad('face', g, 'gradientUnits="userSpaceOnUse" cx="-9" cy="-14" r="64"')}${grad('nose', g)}
+      <radialGradient id="sp-rim" cx="50%" cy="46%" r="56%"><stop offset=".68" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></radialGradient>
+      <radialGradient id="sp-gold" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff3b0"/><stop offset=".55" stop-color="#e3ac2c"/><stop offset="1" stop-color="#7d5408"/></radialGradient>
+      <radialGradient id="sp-blood" cx="50%" cy="82%" r="52%"><stop offset="0" stop-color="#b8261a" stop-opacity=".6"/><stop offset="1" stop-color="#b8261a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="sp-horn" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#efe2bc"/><stop offset=".55" stop-color="#d9ae4a"/><stop offset="1" stop-color="#8a5c10"/></linearGradient>
+      <linearGradient id="sp-wig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8361e"/><stop offset=".5" stop-color="#b3150c"/><stop offset="1" stop-color="#5a0705"/></linearGradient>
+      <linearGradient id="sp-suit" gradientUnits="userSpaceOnUse" x1="70" y1="0" x2="175" y2="0"><stop offset="0" stop-color="#2b2e3e"/><stop offset=".42" stop-color="#181a24"/><stop offset="1" stop-color="#090a10"/></linearGradient>
+      <filter id="sp-soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.5"/></filter>
       <filter id="sp-glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      <radialGradient id="sp-aura" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${SINS[s].col}" stop-opacity=".35"/><stop offset="1" stop-color="${SINS[s].col}" stop-opacity="0"/></radialGradient></defs>`;
+      <radialGradient id="sp-aura" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${sin.col}" stop-opacity=".34"/><stop offset="1" stop-color="${sin.col}" stop-opacity="0"/></radialGradient></defs>`;
     return uniq(`${defs}
       ${o.aura === false ? '' : '<ellipse cx="120" cy="300" rx="120" ry="300" fill="url(#sp-aura)"/>'}
-      <ellipse cx="120" cy="612" rx="88" ry="8" fill="#000" opacity=".45"/>
-      ${hidden}${legs}${jacket}${folds}${backArms}${shirt}${tie}${lapels}${buttons}${pin}${crossed}${P.overHead ? head + frontArms + props : frontArms + props + head}`);
+      <ellipse cx="120" cy="604" rx="${q.flare ? 100 : 82}" ry="8" fill="#000" opacity=".45"/>
+      ${back}${leg(1)}${leg(0)}${neck}${jacket}${shirt}${tie}${collar}${lapel(-1, '#1d1f2b')}${lapel(1, '#13141d')}${details}${pin}${backProps}${q.overHead ? head + arms + props : arms + props + head}`);
   }
-
   /* ---------- пиксельные спрайты 14×38 для будущих улиц ---------- */
   function pixel(ctx, x, y, key, t) {
     const s = SINS.findIndex(q => q.key === key), col = SINS[s].col, m = MASK_GRAD[key];
-    const P = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); };
+    const R = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); };
     const bob = Math.round(Math.sin((t || 0) / 600 + s) * 0.6);
-    P(-3, -10, 3, 9, '#0e0f14'); P(1, -10, 3, 9, '#14151c'); P(-4, -1, 4, 1, '#050506'); P(1, -1, 4, 1, '#050506');
-    P(-5, -24 - bob, 11, 14, '#14151c'); P(-5, -24 - bob, 2, 14, '#22242e'); P(4, -23 - bob, 2, 13, '#07070a');
-    P(-1, -24 - bob, 3, 6, '#e9e8e4'); P(0, -23 - bob, 1, 8, '#07070a'); P(0, -19 - bob, 1, 1, col);
-    const arms = { wrath: [[-7, -22, 2, 10], [6, -22, 2, 10]], greed: [[-3, -16, 7, 2]], envy: [[-4, -19, 9, 2]], lust: [[-9, -24, 4, 2], [6, -22, 2, 9]], glut: [[-3, -15, 7, 2], [5, -27, 2, 6]], sloth: [[-6, -20, 2, 8], [5, -20, 2, 8]], pride: [[-3, -20, 4, 2], [5, -22, 2, 10]] }[key];
-    arms.forEach(([a, b, w, h]) => P(a, b - bob, w, h, '#1a1b24'));
+    R(-3, -10, 3, 9, '#0e0f14'); R(1, -10, 3, 9, '#14151c'); R(-4, -1, 4, 1, '#050506'); R(1, -1, 4, 1, '#050506');
+    R(-5, -24 - bob, 11, 14, '#14151c'); R(-5, -24 - bob, 2, 14, '#22242e'); R(4, -23 - bob, 2, 13, '#07070a');
+    R(-1, -24 - bob, 3, 6, '#e9e8e4'); R(0, -23 - bob, 1, 8, '#07070a'); R(0, -19 - bob, 1, 1, col);
+    const arms = { wrath: [[-7, -22, 2, 10], [6, -22, 2, 10]], greed: [[-3, -16, 7, 2]], envy: [[-4, -19, 9, 2]], lust: [[-9, -24, 4, 2], [6, -22, 2, 9]], glut: [[-7, -20, 2, 8], [5, -25, 2, 6]], sloth: [[-6, -20, 2, 8], [5, -20, 2, 8]], pride: [[-3, -20, 4, 2], [5, -22, 2, 6]] }[key];
+    arms.forEach(([a, b, w, h]) => R(a, b - bob, w, h, '#1a1b24'));
     const hy = -33 - bob + (key === 'sloth' ? 2 : 0), hx = key === 'envy' ? 1 : 0;
-    P(-3 + hx, hy, 7, 8, m[1]); P(-3 + hx, hy, 7, 1, m[0]); P(3 + hx, hy + 1, 1, 7, m[2]);
-    P(-2 + hx, hy + 3, 2, 1, '#07070a'); P(2 + hx, hy + 3, 2, 1, '#07070a'); P(-1 + hx, hy + 6, 4, 1, key === 'glut' || key === 'wrath' ? '#07070a' : m[2]);
-    const hn = { pride: [[-3, -3, 1, 3], [3, -3, 1, 3]], greed: [[-2, -2, 1, 2], [2, -2, 1, 2]], wrath: [[-4, -2, 2, 2], [3, -2, 2, 2]], envy: [[-3, -3, 1, 3], [3, -3, 1, 3]], lust: [[-3, -2, 1, 2], [3, -2, 1, 2]], glut: [[-1, -1, 1, 1], [2, -1, 1, 1]], sloth: [[-5, 1, 2, 1], [4, 1, 2, 1]] }[key];
-    hn.forEach(([a, b, w, h]) => P(a + hx, hy + b, w, h, key === 'greed' ? '#7a5a1a' : key === 'sloth' ? '#9aa6b8' : '#efe6d2'));
-    P(-4 + hx, hy - 1, 9, 2, '#0b0b0f');
+    if (key === 'glut') R(-5 + hx, hy - 1, 11, 12, '#b3150c');
+    R(-3 + hx, hy, 7, 8, m[1]); R(-3 + hx, hy, 7, 1, m[0]); R(3 + hx, hy + 1, 1, 7, m[2]);
+    R(-2 + hx, hy + 3, 2, 1, '#07070a'); R(2 + hx, hy + 3, 2, 1, '#07070a'); R(-1 + hx, hy + 6, 4, 1, '#07070a');
+    R(-4 + hx, hy - 1, 9, 1, '#0b0b0f');
+    // приметы масок
+    const mark = {
+      pride: [[-1, 4, 3, 2, m[0]], [-3, 5, 2, 1, m[0]], [-1, -3, 3, 2, '#14141a'], [-3, 2, 2, 1, '#f3eee2'], [2, 2, 2, 1, '#f3eee2']],
+      greed: [[-4, -3, 9, 3, '#17151c'], [-5, 3, 2, 4, m[1]], [4, 3, 2, 4, m[1]], [-1, 6, 3, 1, '#ffd552']],
+      wrath: [[-3, 2, 3, 1, '#0e0807'], [1, 2, 3, 1, '#0e0807'], [-2, 6, 1, 1, '#f2d47a'], [2, 6, 1, 1, '#f2d47a']],
+      envy: [[-4, -4, 2, 4, '#d9ae4a'], [3, -4, 2, 4, '#d9ae4a'], [-3, 6, 7, 1, '#4a0c0a'], [-2, 6, 1, 2, '#f6dc8a'], [2, 6, 1, 2, '#f6dc8a']],
+      lust: [[-4, -3, 2, 3, m[1]], [3, -3, 2, 3, m[1]], [0, 1, 1, 1, '#c3282c'], [-1, 7, 3, 2, m[1]], [0, 7, 1, 1, '#17101a']],
+      glut: [[-3, 0, 7, 1, '#17100e'], [-1, 6, 3, 1, '#fbf4e4']],
+      sloth: [[-3, 5, 1, 2, m[2]], [3, 5, 1, 2, m[2]], [-4, 1, 1, 8, '#1c1d1c'], [4, 1, 1, 8, '#1c1d1c']]
+    }[key];
+    mark.forEach(([a, b, w, h, c]) => R(a + hx, hy + b, w, h, c));
   }
 
   window.Split = { SINS, POSES, body, wheel, pixel, figure: (key, o) => svg(body(key, o)), emblem: o => svg(`<defs><filter id="sp-glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${wheel(60, 60, 40, o)}`, '0 0 120 120') };
