@@ -1,4 +1,5 @@
 /* Пиксельные улицы Хосигавы: по ним можно идти только вперёд и назад.
+   cfg.bounds ограничивает прогулку одним кварталом (дело №3: между кварталами ездят транспортом, js/transit.js).
    Холст 320×180, слои с параллаксом рисуются один раз, в кадре — дождь, неон, люди.
    Каждый район (Чекпек здесь, Тэцумити в walk2.js) регистрирует свои слои через Walk.district(имя, описание).
    Walk.start(canvas, cfg) — cfg: { district, start, items: [{x, kind:'door'|'npc'|'lore', label, id, sprite}], onAct(item), onPrompt(item|null), marks() } */
@@ -390,12 +391,12 @@
       else if (S.walkTo != null) { const d = S.walkTo - S.x; if (Math.abs(d) < 1.5) S.walkTo = null; else vx = Math.sign(d); }
     }
     const sp = 0.062;
-    if (vx) { S.x = Math.max(10, Math.min(WORLD - 12, S.x + vx * sp * dt)); S.dir = vx; S.ph += dt * 0.018; if (S.ph - S.lastStep > Math.PI) { S.lastStep = S.ph; if (window.Sound) Sound.sfx('step'); } }
+    if (vx) { S.x = Math.max(S.lo + 10, Math.min(S.hi - 12, S.x + vx * sp * dt)); S.dir = vx; S.ph += dt * 0.018; if (S.ph - S.lastStep > Math.PI) { S.lastStep = S.ph; if (window.Sound) Sound.sfx('step'); } }
     const target = S.x - S.dir * 20, ds = target - S.sx;
     S.smove = Math.abs(ds) > 3;
     if (S.smove) { S.sx += Math.sign(ds) * Math.min(Math.abs(ds), sp * 0.92 * dt); S.sdir = Math.sign(ds); S.sph += dt * 0.012; } else S.sdir = S.dir;
     S.cam += ((S.x - VW * 0.42) - S.cam) * Math.min(1, dt * 0.006);
-    S.cam = Math.max(0, Math.min(WORLD - VW, S.cam));
+    S.cam = Math.max(S.lo, Math.min(S.hi - VW, S.cam));
     // ближайшая точка интереса
     let best = null, bd = 16;
     S.items.forEach(it => { if (it.hidden && it.hidden()) return; const d = Math.abs(it.x - S.x); if (d < bd) { bd = d; best = it; } });
@@ -452,7 +453,7 @@
   function tap(e) {
     if (!S || S.paused) return;
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * VW;
-    S.walkTo = Math.max(10, Math.min(WORLD - 12, S.cam + x));
+    S.walkTo = Math.max(S.lo + 10, Math.min(S.hi - 12, S.cam + x));
   }
 
   window.Walk = {
@@ -471,8 +472,10 @@
         loadPosters(PLACES, Lx); CACHE[name] = Lx;
       }
       L = CACHE[name];
-      const x = cfg.x != null ? cfg.x : (cfg.start || 40);
-      S = { cfg, def, items: cfg.items || [], x, sx: x - 20, dir: cfg.dir || 1, sdir: cfg.dir || 1, ph: 0, sph: 0, lastStep: 0, cam: Math.max(0, Math.min(WORLD - VW, x - VW * 0.42)), near: undefined, paused: false, walkTo: null, rain: cfg.rain !== false,
+      // bounds — квартал, дальше которого пешком не уйти (между кварталами ездят транспортом)
+      const lo = cfg.bounds ? cfg.bounds[0] : 0, hi = cfg.bounds ? cfg.bounds[1] : WORLD;
+      const x = Math.max(lo + 10, Math.min(hi - 12, cfg.x != null ? cfg.x : (cfg.start || 40)));
+      S = { cfg, def, lo, hi, items: cfg.items || [], x, sx: x - 20, dir: cfg.dir || 1, sdir: cfg.dir || 1, ph: 0, sph: 0, lastStep: 0, cam: Math.max(lo, Math.min(hi - VW, x - VW * 0.42)), near: undefined, paused: false, walkTo: null, rain: cfg.rain !== false,
         drops: Array.from({ length: Math.round(110 * VW / W) }, () => ({ x: Math.random() * (VW + 40), y: Math.random() * H, v: 0.16 + Math.random() * 0.1, floor: GROUND + 2 + Math.random() * 26 })) };
       keys.left = keys.right = false;
       if (!raf) { last = 0; raf = requestAnimationFrame(frame); }

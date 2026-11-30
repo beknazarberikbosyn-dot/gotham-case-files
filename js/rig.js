@@ -78,6 +78,10 @@
     student: { h: 1.7, top: '#1c1c24', coat: 'hip', pants: '#1c1c24', shoes: '#111', skin: '#d4a682', hair: 'spiky', hairC: '#121216', buttons: '#c9a24a' },
     worker: { h: 1.76, top: '#e8781e', coat: 'hip', vest: '#e8781e', pants: '#3a3e48', shoes: '#2a2420', skin: '#c98e62', hat: 'helmet', hatC: '#f2c522', hair: 'crop', hairC: '#1a1a1a' },
     granny: { h: 1.5, top: '#7a5a8a', coat: 'thigh', pants: '#3a3040', shoes: '#2a2420', skin: '#e8c4a8', hair: 'bun', hairC: '#d8d4cc', female: true, old: true, stoop: 0.25 },
+    miwako: { h: 1.63, top: '#6a1f30', coat: 'knee', skirt: '#6a1f30', pants: '#e9e4da', shoes: '#ece6d8', skin: '#eabda2', hair: 'bun', hairC: '#1c1418', female: true, lips: '#a8242e' },
+    yui: { h: 1.58, top: '#4a6e92', coat: 'hip', pants: '#2c3444', shoes: '#d9d6cc', skin: '#efc0a0', hair: 'bob', hairC: '#4a2e20', female: true },
+    kadzama: { h: 1.75, top: '#1b1c24', coat: 'hip', pants: '#1b1c24', shoes: '#eceae4', skin: '#dcae88', hair: 'spiky', hairC: '#d9a852', shirt: '#ecebe6', tie: '#101116', sweat: true },
+    kuro: { h: 1.81, top: '#14151c', coat: 'hip', pants: '#14151c', shoes: '#0b0b0f', skin: '#cfa07c', hair: 'crop', hairC: '#0c0c12', shirt: '#ecebe6', tie: '#0a0a0e', bulk: 1.1 },
     // Сплит: лицо закрывает маска (a.mask), модель — в js/split-models.js
     split: { h: 1.83, top: '#1c1e2a', coat: 'hip', pants: '#1c1e2a', shoes: '#0c0c11', skin: '#d8bca4', hair: 'crop', hairC: '#0e0e15', shirt: '#ecebe6', tie: '#15151d' }
   };
@@ -522,7 +526,7 @@
 
   function headToward(a, target) {
     // угол поворота головы к точке мира в системе корпуса
-    const B = a.body, hx = a.x, hz = a.z, dy = target[1] - (B.pel + B.neck[1] + B.head[1] + (a.y || 0));
+    const B = a.body, hx = a.x, hz = a.z, sitY = a.sm && a.sm.sitY, dy = target[1] - ((sitY != null ? sitY : B.pel) + B.neck[1] + B.head[1] + (a.y || 0));
     const dx = target[0] - hx, dz = target[2] - hz;
     let yaw = Math.atan2(dx, dz) - a.yaw; while (yaw > Math.PI) yaw -= 2 * Math.PI; while (yaw < -Math.PI) yaw += 2 * Math.PI;
     const pitch = -Math.atan2(dy, Math.hypot(dx, dz));
@@ -542,7 +546,8 @@
     const next = () => { a.step++; a.stepT = 0; if (a.step >= a.script.length) a.step = a.loopFrom; };
     let look = null;
     if (step) {
-      if (step.wait != null) { if (a.stepT > step.wait) next(); }
+      if (step.stance !== undefined) { a.stance = step.stance; next(); }
+      else if (step.wait != null) { if (a.stepT > step.wait) next(); }
       else if (step.walk) {
         const [tx, tz] = step.walk, dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz);
         const want = Math.atan2(dx, dz); let dy = want - a.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI;
@@ -561,6 +566,7 @@
       } else {
         const tt = step.t != null ? step.t : 2.5;
         if (step.look) look = step.look === 'cam' ? a.cam.e : step.look;
+        if (step.say) talking = true;
         if (step.wave) { const wh = a.prop && (a.prop.side || 1) > 0 ? 'L' : 'R', sg = wh === 'L' ? -1 : 1; T.hand[wh] = [sg * (0.32 + Math.sin(a.stepT * 9) * 0.07) * s, 0.82 * s, 0.12 * s]; T.curl[wh] = 0; T.smile = 0.9; T.brow = 0.5; look = a.cam.e; if (a.stepT > (step.t || 2)) next(); }
         else if (step.talk) { talking = true; if (a.stepT > (step.t || 3)) next(); if (step.to) look = ctx.posOf(step.to); }
         else if (step.anim) {
@@ -577,6 +583,13 @@
           else if (k === 'stir') { T.hand.R = [(0.12 + Math.cos(u * 4) * 0.06) * s, 0.15 * s, (0.4 + Math.sin(u * 4) * 0.05) * s]; T.curl.R = 0.9; T.head.pitch = 0.45; T.lean = 0.15; }
           else if (k === 'watch') { T.hand.L = [-0.05 * s, 0.38 * s, 0.25 * s]; T.curl.L = 0.7; T.hand.R = [0.06 * s, 0.4 * s, 0.25 * s]; T.head.pitch = 0.5; T.head.yaw = -0.2; }
           else if (k === 'sit') { T.sitY = (step.y || 0.78); }
+          else if (k === 'chair' || k === 'dread') {
+            // в кресле: стопы на полу, кисти на подлокотниках (подлокотники — в метрах модели кресла)
+            const m = a.body.k || 1, fit = a.fit, on = (sd, y, z) => [sd * 0.262 * m / fit.x, (y * m - 0.55 * m) / fit.y, z * m / fit.z];
+            T.sitY = 0.55 * m; T.chair = true;
+            T.hand.L = on(-1, 0.7, 0.15); T.hand.R = on(1, 0.7, 0.15); T.curl.L = T.curl.R = 0.4; T.lean = -0.04;
+            if (k === 'dread') { T.curl.L = T.curl.R = 1; T.lean = -0.13; T.head.pitch = -0.2; T.head.tilt = 0.1; T.shrugging = 0.045; T.brow = 0.9; T.knit = 0.7; a.dread = 1; }
+          }
           else if (k === 'eat') { T.sitY = (step.y || 0.78); const q = Math.max(0, Math.sin(u * 1.6)); T.hand.R = [0.08 * s, (0.3 + q * 0.32) * s, (0.32 - q * 0.17) * s]; T.curl.R = 0.8; T.hand.L = [-0.12 * s, 0.33 * s, 0.35 * s]; T.head.pitch = 0.3 - q * 0.2; T.mouthBias = q > 0.8 ? 0.4 : 0; }
           else if (k === 'grab') { T.hand.R = [0.1 * s, 0.4 * s, 0.45 * s]; T.hand.L = [-0.05 * s, 0.35 * s, 0.42 * s]; T.curl.L = T.curl.R = 0.95; T.lean = -0.1 + Math.sin(u * 5) * 0.04; T.knit = 0.8; T.brow = -0.2; }
           else if (k === 'struggle') { T.hand.L = [(-0.3 + Math.sin(u * 4) * 0.08) * s, (0.38 + Math.sin(u * 6) * 0.1) * s, 0.2 * s]; T.hand.R = [0.2 * s, 0.3 * s, -0.2 * s]; T.twist = Math.sin(u * 3.3) * 0.35; T.lean = 0.12; T.head.yaw = Math.sin(u * 2.7) * 0.6; T.curl.L = 0.9; }
@@ -641,13 +654,14 @@
     const idleW = Math.sin(t * 0.45 + a.seed) * 0.012 * s;
     // стойка, шаг, сидение и присед плавно перетекают друг в друга — стопы не телепортируются
     const sitY = T.sitY;
+    if (sitY != null) a.chairSit = !!T.chair;
     const ease = (v, to, rate) => v == null ? to : lerp(v, to, 1 - Math.exp(-dt * rate));
     a.walkW = ease(a.walkW, wk, 9); a.sitW = ease(a.sitW, sitY != null ? 1 : 0, 7);
     const blendF = (p, q, k) => [0, 1, 2, 3].map(i => lerp(p[i], q[i], k));
     const crW = clamp(sm.crouch * 1.4, 0, 1);
     const feetOf = (side, walk) => {
       let v = blendF([side * 0.11 * s * g.stand * (a.stance && a.stance.spread || 1), 0.07 * s, side > 0 ? 0.02 * s : -0.01 * s, 0], walk, a.walkW);
-      v = blendF(v, [side * 0.12 * s, 0.07 * s + 0.12, (side > 0 ? 0.44 : 0.42) * s, 0.2], a.sitW);
+      v = blendF(v, a.chairSit ? [side * 0.14 * s, 0.07 * s, (side > 0 ? 0.45 : 0.4) * s, 0] : [side * 0.12 * s, 0.07 * s + 0.12, (side > 0 ? 0.44 : 0.42) * s, 0.2], a.sitW);
       return blendF(v, [side * 0.16 * s, 0.07 * s, (side > 0 ? -0.12 : 0.05) * s, 0], crW);
     };
     const footL = feetOf(-1, fL), footR = feetOf(1, fR);
@@ -667,7 +681,10 @@
     ['yaw', 'pitch', 'tilt'].forEach(q => { sm.head[q] = lerp(sm.head[q], T.head[q], kh); });
     ['lean', 'twist', 'crouch', 'smile', 'brow', 'knit'].forEach(q => { sm[q] = lerp(sm[q], T[q], k); });
     sm.sitY = sitY != null ? (sm.sitY == null ? sitY : lerp(sm.sitY, sitY, k)) : null;
-    sm.shr = lerp(sm.shr || 0, a.shr || 0, k); a.shr = 0;
+    sm.shr = lerp(sm.shr || 0, a.shr || T.shrugging || 0, k); a.shr = 0;
+    // мелкая дрожь ужаса — поверх сглаживания, иначе оно её съест
+    a.shake = lerp(a.shake || 0, a.dread || 0, 1 - Math.exp(-dt * 6)); a.dread = 0;
+    const jit = a.shake * (Math.sin(t * 31 + a.seed) + 0.6 * Math.sin(t * 19.7)) * 0.022;
     a.mouth = lerp(a.mouth, a.mouthTarget || 0, 1 - Math.exp(-dt * 22));
     const breath = Math.sin(t * 1.7 + a.seed) * 0.006 * s;
     const pose = {
@@ -679,8 +696,12 @@
       hand: sm.hand, curl: sm.curl, foot: { L: footL, R: footR },
       tuck: !!(a.stance && a.stance.tuck),
       elbowPole: a.stance && a.stance.pole ? side => [side * a.stance.pole[0], a.stance.pole[1], a.stance.pole[2]] : null,
-      head: { yaw: sm.head.yaw, pitch: sm.head.pitch + Math.sin(t * 0.6 + a.seed) * 0.02, tilt: sm.head.tilt + Math.sin(t * 0.37 + a.seed) * 0.025 }
+      head: { yaw: sm.head.yaw + jit, pitch: sm.head.pitch + Math.sin(t * 0.6 + a.seed) * 0.02 + jit * 0.5, tilt: sm.head.tilt + Math.sin(t * 0.37 + a.seed) * 0.025 - jit * 0.7 }
     };
+    if (a.shake > 0.02) {
+      pose.sway += jit * 0.12;
+      pose.hand = { L: [sm.hand.L[0], sm.hand.L[1] + jit * 0.25, sm.hand.L[2]], R: [sm.hand.R[0], sm.hand.R[1] - jit * 0.2, sm.hand.R[2]] };
+    }
     const face = { open: a.blink > 0 ? 0.05 : (a.mood === 'scared' ? 1.15 : a.look.old ? (a.body.name ? 0.95 : 0.8) : 1), gx: a.gaze[0], gy: a.gaze[1], brow: sm.brow, knit: sm.knit, mouth: a.mouth, smile: sm.smile };
     a.pose = pose; a.face = face;
   }
@@ -702,31 +723,54 @@
       o += `<path d="M${pt(p)}L${f1(q[0] - w)} ${f1(q[1])}L${f1(q[0] + w)} ${f1(q[1])}Z" fill="#fff6d0" opacity=".12" style="mix-blend-mode:screen"/>` + glow(e, 0.09 * a.s, 'rig-glowG', 0.9);
     }
     if (a.look.mask === 'blank') o += glow(J.W(J.head), a.body.headR * 1.9, 'rig-glowG', 0.5 + 0.2 * Math.sin(t * 3));
+    if (a.eyeGlow) o += eyes(a, J, t);
     return o;
   }
-  // нарисовать актёра и вернуть его узел SVG; k — пикселей холста на единицу сцены
-  function paint(a, t, k) {
-    const J = solve(a, a.pose), solid = !!a.body.name;
+  // два огня в прорезях маски: eyeAt — смещение глаза от сустава головы в долях её радиуса
+  function eyes(a, J, t) {
+    const cam = a.cam, R = a.body.headR || 0.11, E = a.eyeAt || [0.36, 0.1, 1.08];
+    const facing = dot(norm(J.Wd(J.hf)), norm(sub(cam.e, J.W(J.head))));
+    if (facing < 0.1) return '';
+    a.glowT = Math.min(1, (a.glowT || 0) + 0.04);
+    const k = a.glowT * (0.85 + 0.15 * Math.sin(t * 7));
+    return [-1, 1].map(sd => {
+      const w = J.W(add(J.head, add(add(mul(J.hr, sd * E[0] * R), mul(J.hu, E[1] * R)), mul(J.hf, E[2] * R))));
+      const p = cam.P(w), r = cam.px(w, R * 0.2);
+      return `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(r * 7)}" fill="url(#rig-glowP)" opacity="${k.toFixed(2)}" style="mix-blend-mode:screen"/><ellipse cx="${f1(p[0])}" cy="${f1(p[1])}" rx="${f1(r * 1.15)}" ry="${f1(r * 0.7)}" fill="#e9ccff" opacity="${k.toFixed(2)}"/>`;
+    }).join('');
+  }
+  // нарисовать актёра и вернуть его узел SVG; k — пикселей холста на единицу сцены.
+  // mates — те, кто стоит вплотную: они рисуются в тот же холст, и руки правильно обхватывают чужую голову
+  function paint(a, t, k, mates) {
+    const all = [a].concat((mates || []).filter(m => !!m.body.name === !!a.body.name));
+    const J = all.map(x => solve(x, x.pose)), solid = !!a.body.name;
     if (!a.fig) a.fig = solid ? Fig3D.layer() : { node: document.createElementNS('http://www.w3.org/2000/svg', 'g') };
     const G = a.fig;
     if (!solid) {
-      const html = draw(a.cam, a, J, a.face, t);
+      const html = all.map((x, i) => draw(x.cam, x, J[i], x.face, t)).join('');
       if (G.html !== html) { G.node.innerHTML = html; G.html = html; }
       return G.node;
     }
-    const P = Fig3D.paint(a, J, a.face, t, k);
+    const P = Fig3D.paint(a, J[0], a.face, t, k, all.slice(1).map((x, i) => ({ a: x, J: J[i + 1], face: x.face })));
     if (P) {
-      const sh = shadow(a.cam, a), over = glows(a, J, P, t);
+      const sh = all.map(x => shadow(x.cam, x)).join(''), over = all.map((x, i) => glows(x, J[i], P[i], t)).join('');
       if (G.sh !== sh) { G.shadow.innerHTML = sh; G.sh = sh; }
       if (G.ov !== over) { G.over.innerHTML = over; G.ov = over; }
     }
     return G.node;
   }
+  // тот же человек в новой роли: остаётся, где стоял, и из этой позы плавно переходит к новой
+  function retarget(a, def) {
+    ['mood', 'stance', 'join', 'eyeGlow', 'prop', 'prop2', 'mask', 'slot', 'variant', 'shadowOp'].forEach(q => { a[q] = def[q]; });
+    a.script = def.script || [{ wait: 4 }]; a.loopFrom = 0; a.step = 0; a.stepT = 0; a.talkT = 0; a.glowT = 0;
+    return a;
+  }
 
   const DEFS = `<radialGradient id="rig-shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".7" stop-color="#000" stop-opacity=".3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
     <radialGradient id="rig-glowR"><stop offset="0" stop-color="#ff5a3a" stop-opacity=".7"/><stop offset="1" stop-color="#ff5a3a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="rig-glowP"><stop offset="0" stop-color="#c58aff" stop-opacity=".9"/><stop offset=".35" stop-color="#9a4af0" stop-opacity=".45"/><stop offset="1" stop-color="#7a2ad8" stop-opacity="0"/></radialGradient>
     <radialGradient id="rig-glowG"><stop offset="0" stop-color="#9affc8" stop-opacity=".45"/><stop offset="1" stop-color="#9affc8" stop-opacity="0"/></radialGradient>
     <pattern id="rig-dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.3" fill="#3d6fa8"/></pattern>`;
 
-  window.Rig = { LOOKS, Actor, update, paint, solve, ik2, hull2, DEFS };
+  window.Rig = { LOOKS, Actor, retarget, update, paint, solve, ik2, hull2, DEFS };
 })();
