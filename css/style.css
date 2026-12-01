@@ -156,9 +156,9 @@ body:not(.in-case) .in-case-only{display:none!important}
 
 /* ---------- сюжетные страницы ---------- */
 .story{position:fixed;inset:0;z-index:50;background:rgba(5,6,13,.94);overflow:auto;display:grid;place-items:center;padding:14px}
-.story-card{width:min(1000px,100%);background:var(--washi);color:#1a1a22;border:3px solid #0c0d16;box-shadow:10px 10px 0 var(--red2)}
+.story-card{width:min(1000px,100%,max(360px,calc((100vh - 232px) * 1.7778)));background:var(--washi);color:#1a1a22;border:3px solid #0c0d16;box-shadow:10px 10px 0 var(--red2)}
 .story-art{position:relative;line-height:0;border-bottom:3px solid #0c0d16;background:#000}
-.story-art svg{width:100%;height:auto;max-height:56vh;display:block}
+.story-art svg{width:100%;height:auto;display:block}
 /* на телефоне живую сцену показываем крупнее: края комнаты уходят за рамку */
 @media (max-width:640px){.story-art.live>svg{aspect-ratio:4/3}}
 .story-title{position:absolute;left:4%;top:8%;margin:0;font-family:var(--head);font-size:clamp(2.2rem,8vw,5rem);letter-spacing:8px;color:#fff;text-shadow:4px 4px 0 var(--red2);line-height:1}
@@ -483,3 +483,106 @@ blockquote{margin:14px 0 18px;padding:10px 14px;border-left:4px solid var(--red)
 .tr-skip{grid-column:1/-1;justify-self:end}
 .tr-skip.ready{animation:rise .25s ease-out;box-shadow:4px 4px 0 #f2ead8}
 @media (max-width:640px){.transit{padding:0}.tr-card{max-height:100dvh;height:100dvh;border-width:0;box-shadow:none}.tr-head b{font-size:.82rem}.tr-opts{grid-template-columns:1fr}.tr-map{overflow-x:auto}.tr-svg{width:150%;max-height:none}}
+
+/* ================= КИНОКАМЕРА ================= */
+.story-art{overflow:hidden}
+.story-title{z-index:6}
+.cine-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.cine-fx>*{position:absolute}
+.cine-vig{inset:0;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 52%,rgba(0,0,0,.5) 100%)}
+.cine-grain{inset:-20%;background-size:128px 128px;opacity:.13;mix-blend-mode:overlay;animation:cgrain .6s steps(5) infinite}
+@keyframes cgrain{0%{transform:translate(0,0)}20%{transform:translate(-4%,3%)}40%{transform:translate(3%,-5%)}60%{transform:translate(-6%,-2%)}80%{transform:translate(5%,4%)}100%{transform:translate(0,0)}}
+.cine-leak{inset:0;background:linear-gradient(105deg,rgba(255,150,60,.0) 55%,rgba(255,150,60,.22) 78%,rgba(255,80,120,.16) 100%);mix-blend-mode:screen;animation:cleak 6s ease-in-out infinite alternate}
+@keyframes cleak{from{opacity:.35;transform:translateX(-4%)}to{opacity:1;transform:translateX(3%)}}
+.cine-dust{width:var(--s);height:var(--s);border-radius:50%;background:#fff3d0;opacity:0;filter:blur(.6px);animation:cdust var(--d) linear infinite}
+@keyframes cdust{0%{opacity:0;transform:translate(0,0)}15%{opacity:.7}80%{opacity:.5}100%{opacity:0;transform:translate(26px,-90px)}}
+.cine-speed{inset:0;width:100%;height:100%;animation:cspeed 1.6s steps(6) infinite}
+@keyframes cspeed{0%{transform:rotate(0)}100%{transform:rotate(14deg)}}
+.cine-rain{inset:0;overflow:hidden}
+.cine-rain svg{position:absolute;left:0;top:-100%;width:100%;height:200%;animation:crain .55s linear infinite}
+@keyframes crain{from{transform:translateY(0)}to{transform:translateY(50%)}}
+.cine-flash{inset:0;background:#fff;opacity:0}
+.cine-flash.go{animation:cflash .5s ease-out}
+@keyframes cflash{0%{opacity:.95}100%{opacity:0}}
+.cine-bar{left:0;right:0;height:9.6%;background:#000;z-index:2}
+.cine-bar.top{top:0;animation:cbart .7s cubic-bezier(.2,.8,.2,1) both}
+.cine-bar.bot{bottom:0;animation:cbarb .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cbart{from{transform:translateY(-100%)}to{transform:none}}
+@keyframes cbarb{from{transform:translateY(100%)}to{transform:none}}
+.cn-sweep{animation:cnsweep 3.6s ease-in-out infinite}
+@keyframes cnsweep{0%,55%{transform:translateX(0)}100%{transform:translateX(1300px)}}
+.cn-breathe{transform-box:fill-box;transform-origin:50% 100%;animation:cnbreath 4.2s ease-in-out infinite}
+@keyframes cnbreath{0%,100%{transform:scale(1)}50%{transform:scale(1.014)}}
+.cn-hat{animation:cnhat 6s ease-in-out infinite alternate}
+@keyframes cnhat{from{transform:translate(0,0) rotate(0)}to{transform:translate(18px,34px) rotate(9deg)}}
+.cn-cord{animation:cncord .35s linear infinite alternate}
+@keyframes cncord{from{transform:translateX(-.8px)}to{transform:translateX(.8px)}}
+.cn-drop{animation:cndrop 3.4s ease-in infinite;transform-box:fill-box}
+@keyframes cndrop{0%{transform:translateY(0);opacity:1}80%{transform:translateY(34px);opacity:.9}100%{transform:translateY(40px);opacity:0}}
+.cn-pulse{animation:cnpulse 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes cnpulse{0%,100%{opacity:.45;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.cine-grain,.cine-leak,.cine-dust,.cine-speed,.cine-rain svg,.cn-sweep,.cn-breathe,.cn-hat,.cn-cord,.cn-drop,.cn-pulse,.cine-bar{animation:none}.cine-dust{opacity:.4}.cine-flash{display:none}}
+
+/* ===== ОМАКЭ: чиби-вставки ===== */
+.story.omake{background:radial-gradient(circle at 50% 40%,rgba(255,170,200,.5),rgba(20,8,30,.96) 70%)}
+.story.omake .story-card{background:#fff8f0;border-color:#2b1b2d;border-radius:22px;box-shadow:8px 8px 0 #ff5a8a;overflow:hidden;animation:o-card .5s cubic-bezier(.3,1.6,.5,1) both}
+.story.omake .story-art{border-bottom-color:#2b1b2d}
+.story.omake .story-cap{color:#ff5a8a}
+.story.omake .story-text{font-family:var(--serif)}
+@keyframes o-card{0%{transform:scale(.7) rotate(-3deg);opacity:0}100%{transform:none;opacity:1}}
+.omake-svg{background:#fff}
+.omake-svg .o-bob{animation:o-bob 1.1s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+.omake-svg .o-shake{animation:o-shake .22s linear infinite;transform-box:fill-box;transform-origin:50% 100%}
+.omake-svg .o-tw{animation:o-tw 1.3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.omake-svg .o-heart{animation:o-hb .9s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.omake-svg .o-heartbeat{animation:o-hb 1.1s ease-in-out infinite}
+.omake-svg .o-sweat{animation:o-sweat 1.4s ease-in infinite;transform-box:fill-box}
+.omake-svg .o-vein{animation:o-vein .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.omake-svg .o-sway{animation:o-sway 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}
+.omake-svg .o-sway2{animation:o-sway2 3.4s ease-in-out infinite;transform-box:fill-box}
+.omake-svg .o-spin{animation:o-spin .9s linear infinite;transform-box:fill-box;transform-origin:center}
+.omake-svg .o-rot{animation:o-spin 40s linear infinite;transform-origin:480px 300px}
+.omake-svg .o-steam{animation:o-steam 2s ease-in-out infinite}
+.omake-svg .o-tears{animation:o-tears 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}
+.omake-svg .o-drool{animation:o-sweat 1.8s ease-in infinite;transform-box:fill-box}
+.omake-svg .o-drift{animation:o-drift 14s ease-in-out infinite alternate}
+.omake-svg .o-drive{animation:o-drive 6s ease-in-out infinite alternate}
+.omake-svg .o-beam{animation:o-beam 3.2s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 0}
+.omake-svg .o-pet{animation:o-pet 8s linear infinite}
+.omake-svg .o-cheek{animation:o-cheek 1.4s ease-in-out infinite}
+.omake-svg .o-title{animation:o-title 2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.omake-svg .o-in{animation:o-in .55s cubic-bezier(.3,1.7,.5,1) both;transform-box:fill-box;transform-origin:50% 100%}
+.omake-svg .o-word{animation:o-word .5s cubic-bezier(.2,2,.4,1) both;transform-box:fill-box;transform-origin:center}
+@keyframes o-bob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-6px) scale(.985,1.02)}}
+@keyframes o-shake{0%{transform:translate(-3px,0) rotate(-1deg)}50%{transform:translate(3px,-2px) rotate(1deg)}100%{transform:translate(-3px,0) rotate(-1deg)}}
+@keyframes o-tw{0%,100%{transform:scale(.45) rotate(0);opacity:.35}50%{transform:scale(1.15) rotate(25deg);opacity:1}}
+@keyframes o-hb{0%,100%{transform:scale(1)}40%{transform:scale(1.12)}}
+@keyframes o-sweat{0%{transform:translateY(-6px);opacity:0}25%{opacity:1}100%{transform:translateY(22px);opacity:0}}
+@keyframes o-vein{from{scale:.85}to{scale:1.2}}
+@keyframes o-sway{0%,100%{rotate:-5deg}50%{rotate:5deg}}
+@keyframes o-sway2{0%,100%{translate:-5px 0}50%{translate:5px 0}}
+@keyframes o-spin{to{transform:rotate(360deg)}}
+@keyframes o-steam{0%{transform:translateY(8px);opacity:0}40%{opacity:.9}100%{transform:translateY(-16px);opacity:0}}
+@keyframes o-tears{0%,100%{transform:scaleY(.9)}50%{transform:scaleY(1.05)}}
+@keyframes o-drift{from{translate:-26px 0}to{translate:26px 0}}
+@keyframes o-drive{from{translate:-30px 0}to{translate:70px 0}}
+@keyframes o-beam{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes o-pet{0%{translate:0 0;rotate:0deg}100%{translate:40px 620px;rotate:540deg}}
+@keyframes o-cheek{0%,100%{opacity:.85}50%{opacity:1}}
+@keyframes o-title{0%,100%{transform:scale(1) rotate(-1deg)}50%{transform:scale(1.04) rotate(1deg)}}
+@keyframes o-in{0%{transform:scale(0) translateY(60px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes o-word{0%{transform:scale(0) rotate(-30deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes oa-draw{from{stroke-dashoffset:1400}to{stroke-dashoffset:0}}
+/* наклейка Спектра при подсказке и итог */
+.o-sticker{position:fixed;right:14px;bottom:14px;z-index:70;width:150px;pointer-events:none;animation:o-stk .45s cubic-bezier(.3,1.7,.5,1) both}
+.o-sticker.out{animation:o-stk-out .5s ease-in both}
+.o-sticker svg{width:100%;height:auto;filter:drop-shadow(0 4px 0 rgba(43,27,45,.35))}
+.o-say{position:absolute;right:104px;bottom:150px;width:190px;background:#fff;color:#2b1b2d;border:3px solid #2b1b2d;border-radius:14px;padding:6px 10px;font:600 .8rem/1.3 var(--label,sans-serif);box-shadow:3px 3px 0 #ff5a8a}
+.o-say:after{content:"";position:absolute;right:-9px;bottom:10px;border:8px solid transparent;border-left-color:#2b1b2d}
+@keyframes o-stk{0%{transform:translateY(120px) scale(.4) rotate(14deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes o-stk-out{to{transform:translateY(160px) rotate(-10deg);opacity:0}}
+.o-result{display:flex;flex-direction:column;align-items:center;margin:8px auto 0;width:min(240px,60%)}
+.o-result svg{width:100%;height:auto}
+.o-result b{font-family:var(--head);color:#ff5a8a;text-shadow:2px 2px 0 #2b1b2d;letter-spacing:2px;font-size:1.05rem;text-align:center}
+@media (max-width:640px){.o-sticker{width:104px;right:6px;bottom:6px}.o-say{right:70px;bottom:104px;width:150px;font-size:.7rem}}
+@media (prefers-reduced-motion:reduce){.omake-svg *{animation:none!important}.o-sticker,.o-sticker.out,.story.omake .story-card{animation:none}}

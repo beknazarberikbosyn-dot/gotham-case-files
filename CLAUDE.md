@@ -35,9 +35,9 @@ Claude-Session: https://claude.ai/code/session_01VNC6DwNhWiv8jpdFyJdPaX
 
 Все скрипты — IIFE, которые вешают объект на `window`. Порядок подключения в `index.html` важен:
 
-`saves, audio, art, kit, art2, art3, art4, art5, figures, split, art6, models, split-models, figure3d, rig, live, scenes2, scenes3, scenes1, scenes4, actors, walk, walk2, walk3, case1, case2, case3, transit, game`. `scenes4` должен идти до `case3` (дело читает `Art.HOT` при загрузке). Ссылки на скрипты и `style.css` с `?v=9`: при правке меняй версию, иначе GitHub Pages и браузер отдадут кэш.
+`saves, audio, art, kit, art2, art3, art4, art5, figures, split, art6, models, split-models, figure3d, rig, live, cine, shots, omake, scenes2, scenes3, scenes1, scenes4, actors, walk, walk2, walk3, case1, case2, case3, transit, game`. `scenes4` должен идти до `case3` (дело читает `Art.HOT` при загрузке). Ссылки на скрипты и `style.css` с `?v=10`: при правке меняй версию, иначе GitHub Pages и браузер отдадут кэш.
 
-Глобальные объекты: `Art`, `Walk`, `Sound`, `Saves`, `CASE1`, `CASE2`, `CASE3`, `Transit`, `Kit`, `MODELS`, `Fig3D`, `Rig`, `Live`, `Split`, `__game`.
+Глобальные объекты: `Art`, `Walk`, `Sound`, `Saves`, `CASE1`, `CASE2`, `CASE3`, `Transit`, `Kit`, `MODELS`, `Fig3D`, `Rig`, `Live`, `Cine`, `CineShots`, `Omake`, `Split`, `__game`.
 
 ### Kit (`js/kit.js`) — 3D на SVG
 
@@ -59,6 +59,14 @@ Claude-Session: https://claude.ai/code/session_01VNC6DwNhWiv8jpdFyJdPaX
 
 Один цикл `requestAnimationFrame` (до ~30 к/с). Узлы актёров живут между кадрами: `arrange` только переставляет их между слотами по глубине. `Live.FX`: flicker, buzz, sway, bob, rain, spin (стрелки часов по настоящему времени), blink, pulse, drift, slot. `Live.mountScene(root, artName, solved)` находит узлы `[data-live]`, рисует актёров по глубине в «слоты» (передние предметы закрывают людей) и каждый кадр применяет FX. Дождь вынесен в CSS-слой `.fx-rain`. `Live.face(svg, who, opts)` оживляет портрет: делит на голову и тело, ищет глаза, зрачки, брови и рот по эвристике, затем дыхание, поворот головы, моргание, взгляд. `Live.say` и `Live.page` синхронизируют губы с печатью текста. При `prefers-reduced-motion` анимации выключены.
 
+### Cine (`js/cine.js`, `js/shots.js`) — камера сюжетных страниц
+
+`Art.page(p)` отдаёт управление в `Cine.page`, если у страницы есть `shot` (иначе обычный «two», но тоже в слоях). SVG делится на три слоя `<g data-cam="bg|mid|fg">` с глубинами 0.42 / 1 / 1.9, поэтому при движении камеры получается настоящий параллакс. `game.js playStory` вызывает `Cine.run` ДО `Live.page` (Cine может двигать узлы). Поля страницы: `shot` (low, high, ots, close, eyes, dutch, split, wide, sil, loom, insert), `focus` ('left'/'right' — кто в кадре главный), `move` (push, pull, panL, panR, tiltUp, tiltDown, crane, still, shake), `fx` (rain, flash, impact, dust, leak, speed), `bars`, `roll`, `dur`, `shake`, `rack`, `sfx`, для `insert` — `art: 'segment'`. Страница `loom` — Гордыня над Спектром, ракурс «Ханами держит Харуту за косичку». Cine.stop() вызывается при закрытии истории и в `toTitle`.
+
+### Omake (`js/omake.js`)
+
+Страница с полем `omake` (postcard, fishgift, heartdiner, zenith, ticket, lantern, soba, scooby, crow) рисуется `Omake.page` и получает класс `omake` на `#story`. Для сцены можно задать `omake: {omake, cap, text}` в объекте сцены: показывается один раз после реплик `outro` (флаг `st.omake`). `Omake.sticker` — наклейка при подсказке, `Omake.result` — чиби-Спектр на экране итога. Звуки: pyon, sparkle, boing, shutter.
+
 ### Остальное
 
 - `js/actors.js` — сценарии актёров по восьми местам (кухня, рыбная лавка, закусочная, гавань, переезд, гараж, Мукаси-гай, Линия Ноль).
@@ -73,6 +81,7 @@ Claude-Session: https://claude.ai/code/session_01VNC6DwNhWiv8jpdFyJdPaX
 
 Последние, от нового к старому:
 
+- Следующий коммит после `11eabd7`: камера (`cine.js`, `shots.js`), омакэ (`omake.js`), правки `case1.js` и `case2.js`: ракурсы на страницах, омакэ-вставки, сон Спектра с Гордыней и крупная вставка эмалевой дужки в конце дела №2.
 - Low-poly модели из Blender: свои пропорции, силуэт и походка у всех шестнадцати героев, новый рендер `figure3d.js`.
 - `ba39b31` Bring crime scenes and portraits to life. Добавлены `rig.js`, `live.js`, `actors.js`; все 8 мест стали живыми сценами (ходьба, жесты, лица, мерцание ламп, качание, дождь, пар, часы); портреты в диалогах, допросах и сюжетных страницах дышат, моргают и двигают губами; `scenes1.js` и `scenes3.js` вынесены отдельно; `walk.js` — люди рядом с игроком становятся полупрозрачными; в `README.md` новые строки таблицы.
 - `9802ed6` Fix held props in portraits and street sprites, tidy story backgrounds.

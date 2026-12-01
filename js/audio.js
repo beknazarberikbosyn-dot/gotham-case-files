@@ -296,6 +296,10 @@
       case 'door': nz(t, 0.35, 500, 0.08, 'bandpass'); tone(150, t, 0.2, 'triangle', 0.06); break;
       case 'slide': nz(t, 0.18, 900, 0.07, 'bandpass'); tone(300, t + 0.12, 0.06, 'triangle', 0.08); break;
       case 'seal': tone(NOTE(62), t, 0.9, 'sine', 0.1); tone(NOTE(69), t + 0.06, 0.9, 'sine', 0.08); nz(t, 0.4, 5000, 0.05); break;
+      case 'pyon': { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(380, t); o.frequency.exponentialRampToValueAtTime(1100, t + 0.12); const g = ctx.createGain(); env(g, t, 0.004, 0.14, 0.2); o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 0.25); tone(NOTE(88), t + 0.13, 0.25, 'triangle', 0.05); break; }
+      case 'sparkle': [88, 93, 97, 100].forEach((n, k) => tone(NOTE(n), t + k * 0.06, 0.35, 'sine', 0.05)); break;
+      case 'boing': { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.2); o.frequency.exponentialRampToValueAtTime(220, t + 0.4); const g = ctx.createGain(); env(g, t, 0.005, 0.16, 0.45); o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 0.5); break; }
+      case 'shutter': nz(t, 0.05, 4500, 0.1); nz(t + 0.07, 0.08, 2500, 0.08); tone(1800, t + 0.02, 0.03, 'square', 0.02); break;
       case 'zap': { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(1800, t); o.frequency.exponentialRampToValueAtTime(120, t + 0.25); const g = ctx.createGain(); env(g, t, 0.003, 0.06, 0.25); o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 0.3); break; }
     }
   }

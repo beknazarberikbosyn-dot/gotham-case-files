@@ -447,18 +447,24 @@
       <ellipse cx="480" cy="0" rx="300" ry="200" fill="#ffe08a" opacity=".12"/>`
   };
 
-  // страница истории: фон + портреты слева/справа
+  // портрет героя в заданной рамке (x, y, ширина, высота); data-who и data-side нужны Live для живого лица
+  function portraitAt(key, mood, x, y, w, h, side, flip) {
+    if (!key || !Art[key]) return '';
+    const inner = Art[key]({ mood }).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+    return `<g transform="translate(${x} ${y})${flip ? ` translate(${w} 0) scale(-1 1)` : ''}"><svg class="pt" data-who="${key}" data-side="${side}" width="${w}" height="${h}" viewBox="0 0 240 300">${inner}</svg></g>`;
+  }
+  // страница истории: фон + портреты слева/справа; кадры с особым ракурсом рисует Cine
   function page(p) {
+    if (window.Cine && Cine.handles(p)) return Cine.page(p, { BG, portraitAt, svg, uniq, VB, INK });
     const put = (key, mood, x, flip, k, y, side) => {
       if (!key || !Art[key]) return '';
       k = k || 1;
-      const inner = Art[key]({ mood }).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
       const w = 330 * k, h = 412 * k;
-      return `<g transform="translate(${x} ${y != null ? y : 540 - h + 22})${flip ? ` translate(${w} 0) scale(-1 1)` : ''}"><svg class="pt" data-who="${key}" data-side="${side}" width="${w}" height="${h}" viewBox="0 0 240 300">${inner}</svg></g>`;
+      return portraitAt(key, mood, x, y != null ? y : 540 - h + 22, w, h, side, flip);
     };
     const t = p.layout === 'title';
-    return uniq(svg(`${(BG[p.bg] || BG.city)()}${put(p.left, p.leftMood, t ? 300 : 40, false, t ? 1.22 : 1, null, 'left')}${put(p.right, p.rightMood, t ? 640 : 590, true, t ? 0.98 : 1, null, 'right')}<rect width="960" height="540" fill="url(#g-grain)" opacity=".16"/>`, VB, 'story-svg').replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" '));
+    return uniq(svg(`<g data-cam="bg">${(BG[p.bg] || BG.city)()}</g><g data-cam="mid">${put(p.left, p.leftMood, t ? 300 : 40, false, t ? 1.22 : 1, null, 'left')}${put(p.right, p.rightMood, t ? 640 : 590, true, t ? 0.98 : 1, null, 'right')}</g><rect width="960" height="540" fill="url(#g-grain)" opacity=".16"/>`, VB, 'story-svg').replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" '));
   }
 
-  Object.assign(window.Art, { kitchen, fishshop, diner, harbor, box, page, BG, rainLines, marker });
+  Object.assign(window.Art, { kitchen, fishshop, diner, harbor, box, page, portraitAt, BG, rainLines, marker });
 })();

@@ -116,21 +116,31 @@
     if (window.Walk) Walk.pause(true);
     function render() {
       const p = pages[i];
-      // страница может быть картинкой с портретами или живой 3D-сценой (p.live — функция Art, p.state — её состояние)
-      $('storyArt').innerHTML = (p.live ? Art[p.live](p.state) : Art.page(p)) + (p.title ? `<h1 class="story-title">${p.title}</h1>` : '');
-      $('storyArt').classList.toggle('live', !!p.live);
-      $('storyCap').textContent = p.cap || '';
+      // страница может быть картинкой с портретами, омакэ или живой 3D-сценой (p.live — функция Art, p.state — её состояние)
+      const om = !!(p.omake && window.Omake);
+      box.classList.toggle('omake', om);
+      if (window.Cine) Cine.stop();
+      if (om) {
+        $('storyArt').innerHTML = Omake.page(p);
+        $('storyArt').classList.remove('live');
+        sfx(p.sfx || 'pyon');
+      } else {
+        $('storyArt').innerHTML = (p.live ? Art[p.live](p.state) : Art.page(p)) + (p.title ? `<h1 class="story-title">${p.title}</h1>` : '');
+        $('storyArt').classList.toggle('live', !!p.live);
+        if (window.Cine && !p.live) Cine.run($('storyArt'), p, { calm: !!settings.calm });
+        if (p.sfx) sfx(p.sfx);
+      }
+      $('storyCap').textContent = om ? (p.cap || 'ОМАКЭ') : (p.cap || '');
       type($('storyText'), p.text, 13);
-      if (p.sfx) sfx(p.sfx);
       if (p.music) music(p.music);
-      if (window.Live) { if (p.live) Live.mountScene($('storyArt'), p.live, p.state); else Live.page($('storyArt'), p, $('storyText')); }
+      if (window.Live && !om) { if (p.live) Live.mountScene($('storyArt'), p.live, p.state); else Live.page($('storyArt'), p, $('storyText')); }
       $('storyNext').textContent = i === pages.length - 1 ? (lastLabel || 'ДАЛЬШЕ →') : 'ДАЛЬШЕ →';
       box.scrollTop = 0;
     }
     $('storyNext').onclick = () => {
       if (finishType($('storyText'))) return;
       sfx('page'); i++;
-      if (i >= pages.length) { box.hidden = true; $('storyArt').innerHTML = ''; onEnd(); } else render();
+      if (i >= pages.length) { box.hidden = true; box.classList.remove('omake'); if (window.Cine) Cine.stop(); $('storyArt').innerHTML = ''; onEnd(); } else render();
     };
     box.hidden = false;
     render();
@@ -260,7 +270,12 @@
     st.announced[i] = true; saveRun();
     if (allDone()) { setTimeout(finish, 600); return; }
     const there = transit() && nextZone() && nextZone() !== zoneAt(sc.door.x).id ? transit().zones.find(z => z.id === nextZone()).name : null;
-    say(sc.outro, () => tip(there ? `Место осмотрено. Дальше — квартал ${there}: выйди на улицу и поймай транспорт на остановке.` : 'Место осмотрено. Дальше — на улицу: следующая дверь отмечена жёлтым флажком.', 'ВЕЛИКИЙ СПЕКТР', { label: 'НА УЛИЦУ →', fn: leaveScene }));
+    const after = () => tip(there ? `Место осмотрено. Дальше — квартал ${there}: выйди на улицу и поймай транспорт на остановке.` : 'Место осмотрено. Дальше — на улицу: следующая дверь отмечена жёлтым флажком.', 'ВЕЛИКИЙ СПЕКТР', { label: 'НА УЛИЦУ →', fn: leaveScene });
+    say(sc.outro, () => {
+      st.omake = st.omake || {};
+      if (sc.omake && window.Omake && !st.omake[C.id + i]) { st.omake[C.id + i] = true; saveRun(); setTimeout(() => playStory([].concat(sc.omake), after, 'ЛАДНО, ДАЛЬШЕ →'), 350); }
+      else after();
+    });
   }
 
   function renderNotes() {
@@ -819,6 +834,7 @@
     if (lv < hints.length) { lv++; st.hintLevel[clue.id] = lv; st.hintsUsed++; }
     st.helped[clue.id] = true;
     sfx('hint');
+    if (window.Omake && !settings.calm) Omake.sticker(document.body, lv);
     tip(hints[lv - 1], `ПОДСКАЗКА ${lv}/3`);
     hintLabel(); hud(); saveRun();
   }
@@ -857,6 +873,7 @@
     $('resQuote').textContent = info[1];
     $('resFace').innerHTML = face('spectre');
     if (window.Live) Live.face($('resFace').querySelector('svg'), 'spectre');
+    if (window.Omake) Omake.result($('resFace').parentNode, pts);
     let n = 0;
     const t = setInterval(() => { n = Math.min(pts, n + 5); $('resNum').textContent = n; if (n >= pts) clearInterval(t); }, 40);
     const best = store.get('best_' + C.id);
@@ -888,7 +905,7 @@
     if (window.Walk) Walk.stop();
     saveRun();
     $('modal').hidden = true; document.body.classList.remove('modal-open', 'in-case', 'talking');
-    $('dlg').hidden = true; dlg = null; $('story').hidden = true; $('storyArt').innerHTML = ''; tipHide(); toggleNotes(false);
+    $('dlg').hidden = true; dlg = null; $('story').hidden = true; $('story').classList.remove('omake'); if (window.Cine) Cine.stop(); $('storyArt').innerHTML = ''; tipHide(); toggleNotes(false);
     if (window.Transit) Transit.close();
     mode = 'title'; renderMenu(); show('title'); music('title');
   }
