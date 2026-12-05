@@ -206,19 +206,11 @@
     return true;
   }
 
-  // сюжетная страница: два портрета; кто говорит — по строкам «— …» по очереди, начиная с правого
+  // сюжетная страница: губы двигает тот портрет, чей герой говорит сейчас. Говорящий записан в данных страницы
+  // (p.lines — пары [кто, текст]); игра кладёт его в textEl._speaker, пока печатается его реплика
   Live.page = function (container, p, textEl) {
     container.querySelectorAll('svg.pt').forEach(svg => {
-      const side = svg.dataset.side;
-      Live.face(svg, svg.dataset.who, { talk: () => {
-        if (!textEl || !textEl._t) return false;
-        const txt = textEl.textContent, lines = txt.split('\n'), cur = lines[lines.length - 1];
-        const both = container.querySelectorAll('svg.pt').length > 1;
-        if (!both) return /^[—«]/.test(cur) || /«[^»]*$/.test(txt);
-        if (!/^—/.test(cur)) return false;
-        const n = lines.filter(l => /^—/.test(l)).length - 1, sp = n % 2 === 0 ? (p.first || 'right') : (p.first === 'left' ? 'right' : 'left');
-        return sp === side;
-      } });
+      Live.face(svg, svg.dataset.who, { talk: () => !!(textEl && textEl._t && textEl._speaker && textEl._speaker === svg.dataset.who) });
     });
   };
 

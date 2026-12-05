@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Old+Mincho:wght@400;700;900&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=DotGothic16&family=Oswald:wght@500;600&family=Caveat:wght@600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&text=%E4%BA%94%E5%85%AD%E4%B8%83%E6%B0%B7%E9%AD%9A%E6%8E%A2%E5%81%B5%E5%A1%A9%E9%9C%8A%E6%98%9F%E5%B7%9D&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
 <!-- общие градиенты и узоры для всей графики -->
@@ -79,6 +79,8 @@
   </div>
 </header>
 
+<p class="goal" id="goal" hidden aria-live="polite"></p>
+
 <!-- ============ УЛИЦА ============ -->
 <section id="street" class="screen" aria-label="Улица Чекпек">
   <div class="walk-wrap">
@@ -99,6 +101,8 @@
     <div class="scene-top"><button type="button" class="btn small" id="backBtn">← НА УЛИЦУ</button><span class="loc" id="loc"></span><span class="scene-count" id="sceneCount"></span></div>
     <div class="scene-pan" id="scenePan"><div class="scene" id="scene"></div></div>
     <p class="pan-help">← листай картинку пальцем →</p>
+    <p class="scene-goal" id="sceneGoal" hidden aria-live="polite"></p>
+    <p class="scene-legend"><b>◆</b> следующая · ✓ изучено · «закрыто» — нужна другая улика · «деталь» — по желанию, даёт очки находок</p>
     <p class="narr" id="narr"></p>
   </div>
 </section>
@@ -112,6 +116,7 @@
       <p class="res-rank">ЗВАНИЕ: <b id="resRank"></b></p>
       <p class="res-num"><b id="resNum">0</b><span>/ 100</span></p>
       <p class="res-detail" id="resDetail"></p>
+      <div class="res-break" id="resBreak"></div>
       <blockquote id="resQuote"></blockquote>
       <button type="button" class="btn red" id="resBack">В ГЛАВНОЕ МЕНЮ</button>
     </div>
@@ -131,16 +136,16 @@
   <div class="dlg-body"><b class="dlg-name" id="dlgName"></b><p class="dlg-text" id="dlgText"></p><span class="dlg-next" id="dlgNext">▼</span></div>
 </div>
 
+<div class="loading" id="loading" hidden role="status" aria-live="polite">ЗАГРУЖАЮ ПЕРСОНАЖЕЙ…</div>
 <div class="tip" id="tip" hidden aria-live="polite">
   <div class="tip-face" id="tipFace"></div>
   <div class="tip-body"><b class="tip-tag" id="tipTag"></b><p class="tip-text" id="tipText"></p><button type="button" class="btn small red" id="tipAct" hidden></button></div>
   <button type="button" class="tip-x" id="tipClose" aria-label="Закрыть">×</button>
 </div>
 
-<aside class="notebook" id="notebook" hidden aria-label="Блокнот Сана">
-  <header><h3>Блокнот Сана</h3><button type="button" class="btn small ghost" id="notesClose">×</button></header>
-  <p class="dim" id="notesEmpty">Пока пусто. Найденные улики Сан записывает сюда — их можно предъявлять на допросе.</p>
-  <ol id="notes"></ol>
+<aside class="notebook" id="notebook" hidden aria-label="Блокнот Сана и доска расследования">
+  <header><h3>Блокнот Сана</h3><button type="button" class="btn small ghost" id="notesClose" aria-label="Закрыть блокнот">×</button></header>
+  <div id="nbBody" class="nb-body"></div>
 </aside>
 
 <div class="modal" id="modal" hidden>
@@ -163,37 +168,38 @@
 
 <div class="wipe" id="wipe" aria-hidden="true"></div>
 
-<script src="js/saves.js?v=10"></script>
-<script src="js/audio.js?v=10"></script>
-<script src="js/art.js?v=10"></script>
-<script src="js/kit.js?v=10"></script>
-<script src="js/art2.js?v=10"></script>
-<script src="js/art3.js?v=10"></script>
-<script src="js/art4.js?v=10"></script>
-<script src="js/art5.js?v=10"></script>
-<script src="js/figures.js?v=10"></script>
-<script src="js/split.js?v=10"></script>
-<script src="js/art6.js?v=10"></script>
-<script src="js/models.js?v=10"></script>
-<script src="js/split-models.js?v=10"></script>
-<script src="js/figure3d.js?v=10"></script>
-<script src="js/rig.js?v=10"></script>
-<script src="js/live.js?v=10"></script>
-<script src="js/cine.js?v=10"></script>
-<script src="js/shots.js?v=10"></script>
-<script src="js/omake.js?v=10"></script>
-<script src="js/scenes2.js?v=10"></script>
-<script src="js/scenes3.js?v=10"></script>
-<script src="js/scenes1.js?v=10"></script>
-<script src="js/scenes4.js?v=10"></script>
-<script src="js/actors.js?v=10"></script>
-<script src="js/walk.js?v=10"></script>
-<script src="js/walk2.js?v=10"></script>
-<script src="js/walk3.js?v=10"></script>
-<script src="js/case1.js?v=10"></script>
-<script src="js/case2.js?v=10"></script>
-<script src="js/case3.js?v=10"></script>
-<script src="js/transit.js?v=10"></script>
-<script src="js/game.js?v=10"></script>
+<script src="js/saves.js?v=11"></script>
+<script src="js/audio.js?v=11"></script>
+<script src="js/art.js?v=11"></script>
+<script src="js/kit.js?v=11"></script>
+<script src="js/art2.js?v=11"></script>
+<script src="js/art3.js?v=11"></script>
+<script src="js/art4.js?v=11"></script>
+<script src="js/art5.js?v=11"></script>
+<script src="js/figures.js?v=11"></script>
+<script src="js/split.js?v=11"></script>
+<script src="js/art6.js?v=11"></script>
+<script src="js/figure3d.js?v=11"></script>
+<script src="js/rig.js?v=11"></script>
+<script src="js/live.js?v=11"></script>
+<script src="js/cine.js?v=11"></script>
+<script src="js/shots.js?v=11"></script>
+<script src="js/omake.js?v=11"></script>
+<script src="js/scenes2.js?v=11"></script>
+<script src="js/scenes3.js?v=11"></script>
+<script src="js/scenes1.js?v=11"></script>
+<script src="js/scenes4.js?v=11"></script>
+<script src="js/actors.js?v=11"></script>
+<script src="js/walk.js?v=11"></script>
+<script src="js/walk2.js?v=11"></script>
+<script src="js/walk3.js?v=11"></script>
+<script src="js/case1.js?v=11"></script>
+<script src="js/case2.js?v=11"></script>
+<script src="js/case3.js?v=11"></script>
+<script src="js/transit.js?v=11"></script>
+<script src="js/score.js?v=11"></script>
+<script src="js/board.js?v=11"></script>
+<script src="js/boards.js?v=11"></script>
+<script src="js/game.js?v=11"></script>
 </body>
 </html>

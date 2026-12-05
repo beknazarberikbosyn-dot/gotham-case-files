@@ -5,14 +5,38 @@
    в обычный canvas внутри SVG-сцены, поэтому прилавки и столбы по-прежнему загораживают людей.
    Без WebGL2 или без моделей Fig3D.ok = false, и Rig рисует людей по-старому. */
 (function () {
-  const F = window.Fig3D = { ok: false, body: () => null };
-  const DATA = window.MODELS;
-  if (!DATA) return;
+  /* Загрузка по требованию. Файл js/models.js весит около 6 МБ, js/split-models.js — ещё 1,6 МБ, поэтому в index.html
+     их тегов нет: Fig3D.load() подтягивает основные модели в простое после первого экрана, Fig3D.need('split') —
+     модели Сплита, когда до них дойдёт дело (финал дела №3). Без WebGL2 модели не качаются вовсе: работает плоское рисование.
+     Fig3D.ok — модели разобраны и рисуются; Fig3D.settled — загрузка закончена (успехом или нет); Fig3D.onReady(fn) — коллбэк. */
+  const SRC = document.currentScript ? document.currentScript.src : '';
+  const BASE = SRC.replace(/figure3d\.js.*$/, ''), VER = SRC.split('?')[1] || '';
+  const F = window.Fig3D = { ok: false, settled: false, body: () => null, load, need, onReady };
+  const waiters = [];
   const surface = document.createElement('canvas');
   surface.width = 512; surface.height = 768;
   const gl = surface.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true });
-  if (!gl) return;
+  const settle = ok => { F.settled = true; waiters.splice(0).forEach(f => { try { f(ok); } catch (e) { /* коллбэк не должен ронять загрузку */ } }); return ok; };
+  const fetchJs = file => new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = BASE + file + (VER ? '?' + VER : '');
+    sc.onload = () => res(true); sc.onerror = () => rej(new Error('не загрузился ' + file)); document.head.appendChild(sc);
+  });
+  let pMain = null, pSplit = null;
+  function load() {
+    if (F.settled) return Promise.resolve(F.ok);
+    if (!gl) return Promise.resolve(settle(false));
+    if (!pMain) pMain = (window.MODELS ? Promise.resolve() : fetchJs('models.js')).then(() => { boot(window.MODELS); return settle(F.ok); }).catch(e => { if (window.console) console.warn('Fig3D:', e.message || e); return settle(false); });
+    return pMain;
+  }
+  function need(what) {
+    return load().then(ok => {
+      if (!ok || what !== 'split' || (window.MODELS.chars || {}).split) return ok;
+      return pSplit || (pSplit = fetchJs('split-models.js').then(() => true, () => false));
+    });
+  }
+  function onReady(fn) { if (F.settled) fn(F.ok); else waiters.push(fn); }
 
+  function boot(DATA) {
   const BONE = {}; DATA.bones.forEach((n, i) => { BONE[n] = i; });
   const NB = DATA.bones.length;
 
@@ -399,4 +423,9 @@
   };
 
   F.ok = true;
+  }
+
+  // страница подключила модели сама (split.html): разбираем сразу
+  if (gl && window.MODELS) { try { boot(window.MODELS); settle(true); } catch (e) { if (window.console) console.warn('Fig3D:', e.message || e); settle(false); } }
+  else if (!gl) settle(false);
 })();

@@ -420,6 +420,7 @@
       if (mx < -10 || mx > VW + 10) return;
       if (m.kind === 'next') { P(mx - 2, my - 9, 5, 7, '#ffd34a'); P(mx - 2, my, 5, 2, '#ffd34a'); P(mx - 3, my - 10, 7, 1, '#000'); }
       else if (m.kind === 'done') { P(mx - 3, my - 2, 2, 2, '#5fe08a'); P(mx - 1, my, 2, 2, '#5fe08a'); P(mx + 1, my - 2, 2, 2, '#5fe08a'); P(mx + 3, my - 4, 2, 2, '#5fe08a'); }
+      else if (m.kind === 'new') { P(mx, my - 10, 1, 1, '#fff'); P(mx - 1, my - 9, 3, 1, '#7fd8ff'); P(mx - 2, my - 8, 5, 3, '#7fd8ff'); P(mx - 1, my - 5, 3, 1, '#7fd8ff'); P(mx, my - 4, 1, 1, '#7fd8ff'); }
       else if (m.kind === 'talk') { P(mx - 3, my - 4, 7, 5, '#f2efe6'); P(mx - 1, my + 1, 2, 2, '#f2efe6'); P(mx - 2, my - 2, 1, 1, '#333'); P(mx, my - 2, 1, 1, '#333'); P(mx + 2, my - 2, 1, 1, '#333'); }
     });
     // прохожие

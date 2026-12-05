@@ -1,0 +1,25 @@
+{
+ "label": "baseline",
+ "runs": [
+  {
+   "cpuThrottle": "1x",
+   "menuMs": 401,
+   "domContentLoadedMs": 386,
+   "loadMs": 0,
+   "jsKB": 8962,
+   "scripts": 32
+  },
+  {
+   "cpuThrottle": "4x",
+   "menuMs": 1153,
+   "domContentLoadedMs": 1094,
+   "loadMs": 1104,
+   "jsKB": 8962,
+   "scripts": 32
+  }
+ ],
+ "gzipKB": {
+  "models.js": 2595,
+  "split-models.js": 686
+ }
+}

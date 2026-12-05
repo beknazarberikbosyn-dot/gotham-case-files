@@ -17,9 +17,11 @@
 
   /* ---------- настройки ---------- */
   const SET_KEY = PREFIX + 'settings';
-  const settings = Object.assign({ music: 60, sfx: 70, bright: 100, contrast: 100, text: 'normal', rain: true, big: false, calm: false },
+  const settings = Object.assign({ music: 60, sfx: 70, bright: 100, contrast: 100, text: 'normal', rain: true, big: false, calm: false, qte: 'normal' },
     (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
   const TEXT_SPEED = { instant: 0, fast: 0.4, normal: 1, slow: 1.9 };
+  // запас времени в быстрых решениях: настройка игрока, с логической сложностью не связана
+  const QTE_PACE = { relaxed: 1.8, normal: 1, quick: 0.8 };
   function applySettings() {
     const r = document.documentElement.style;
     r.setProperty('--bright', settings.bright / 100);
@@ -54,12 +56,50 @@
   /* ---------- печатная машинка ---------- */
   function type(node, text, speed) {
     if (node._t) clearInterval(node._t);
+    node._t = null; node._finish = null; node._speaker = null;
     node._full = text;
     if (settings.text === 'instant' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { node.textContent = text; return; }
     let i = 0; node.textContent = '';
     node._t = setInterval(() => { i += 2; node.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(node._t); node._t = null; } }, (speed || 16) * TEXT_SPEED[settings.text]);
   }
-  function finishType(node) { if (node._t) { clearInterval(node._t); node._t = null; node.textContent = node._full; return true; } return false; }
+  function finishType(node) {
+    if (node._t) { clearInterval(node._t); node._t = null; if (node._finish) node._finish(); else node.textContent = node._full; return true; }
+    return false;
+  }
+  /* сюжетная страница: реплики с явным говорящим. Строка — [кто, текст]; 'narr' — рассказчик.
+     Имя показывается на первой реплике каждого говорящего подряд; печатается по порядку, node._speaker — кто говорит сейчас. */
+  const WHO_COLOR = { spectre: '#a82c1e', san: '#2a4f8f', oda: '#2f6b57', zenith: '#b8860b', pride: '#8a5cd6', gendzo: '#3a3a4a', ryuto: '#6b4a2a', yamabuki: '#4a7a2a' };
+  const whoColor = who => WHO_COLOR[who] || `hsl(${[...String(who)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)} 38% 36%)`;
+  const pageLines = p => (p.lines && p.lines.length) ? p.lines : (p.text ? [['narr', p.text]] : []);
+  function typeLines(node, lines) {
+    if (node._t) clearInterval(node._t);
+    node._t = null; node._speaker = null;
+    node.textContent = '';
+    let prev = null;
+    const rows = lines.map(([who, text]) => {
+      const row = el('span', 'sl sl-' + (who === 'narr' ? 'narr' : 'say'));
+      row.dataset.who = who; row.style.setProperty('--c', whoColor(who));
+      if (who !== 'narr' && who !== prev) row.appendChild(el('b', 'sl-who who-' + who, esc(nameOf(who) || who)));
+      const t = el('span', 'sl-t'); row.appendChild(t); node.appendChild(row); prev = who;
+      return { who, text, t };
+    });
+    node._full = lines.map(l => l[1]).join('\n');
+    const showAll = () => { rows.forEach(r => { r.t.textContent = r.text; r.t.parentNode.classList.add('on'); }); node._speaker = null; };
+    if (settings.text === 'instant' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { showAll(); return; }
+    let ri = 0, ci = 0;
+    rows.forEach(r => r.t.parentNode.classList.add('wait'));
+    const step = () => {
+      const r = rows[ri];
+      if (!r) { clearInterval(node._t); node._t = null; node._speaker = null; return; }
+      r.t.parentNode.classList.remove('wait'); r.t.parentNode.classList.add('on');
+      node._speaker = r.who === 'narr' ? null : r.who;
+      ci += 2; r.t.textContent = r.text.slice(0, ci);
+      if (ci >= r.text.length) { r.t.textContent = r.text; ri++; ci = 0; if (!rows[ri]) { clearInterval(node._t); node._t = null; node._speaker = null; } }
+    };
+    node._finish = () => { rows.forEach(r => r.t.parentNode.classList.remove('wait')); showAll(); };
+    node._t = setInterval(step, 13 * TEXT_SPEED[settings.text]);
+    step();
+  }
   const face = (who, mood) => (Art[who] ? Art[who]({ mood }) : '');
 
   /* ---------- диалог: реплики по очереди ---------- */
@@ -67,6 +107,7 @@
   function say(lines, done) {
     if (!lines || !lines.length) { if (done) done(); return; }
     dlg = { lines, i: 0, done };
+    tipHide(); // реплика важнее подсказки: на телефоне подсказка закрывала бы диалог целиком
     if (window.Walk) Walk.pause(true);
     $('dlg').hidden = false; document.body.classList.add('talking');
     renderDlg();
@@ -105,6 +146,8 @@
     const a = $('tipAct'); a.hidden = !act; if (act) { a.textContent = act.label; a.onclick = act.fn; }
     b.hidden = false; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
     type($('tipText'), text, 12);
+    // поверх окна улики подсказка живёт недолго и не перехватывает нажатия: иначе она закрывает «ПРОВЕРИТЬ»
+    clearTimeout(b._to); if (!act && !$('modal').hidden) b._to = setTimeout(tipHide, 7000);
   }
   function tipHide() { $('tip').hidden = true; }
 
@@ -131,7 +174,7 @@
         if (p.sfx) sfx(p.sfx);
       }
       $('storyCap').textContent = om ? (p.cap || 'ОМАКЭ') : (p.cap || '');
-      type($('storyText'), p.text, 13);
+      typeLines($('storyText'), pageLines(p));
       if (p.music) music(p.music);
       if (window.Live && !om) { if (p.live) Live.mountScene($('storyArt'), p.live, p.state); else Live.page($('storyArt'), p, $('storyText')); }
       $('storyNext').textContent = i === pages.length - 1 ? (lastLabel || 'ДАЛЬШЕ →') : 'ДАЛЬШЕ →';
@@ -153,10 +196,38 @@
   const ALL_COUNT = () => C.scenes.reduce((n, sc) => n + sc.clues.length, 0);
   const nextScene = () => C.scenes.findIndex((_, i) => !sceneDone(i) && !sceneLocked(i));
 
+  const reqSolved = () => C.scenes.reduce((n, sc) => n + sc.clues.filter(c => st.solved[c.id]).length, 0);
   function hud() {
-    $('hudClues').textContent = Object.keys(st.solved).length + '/' + ALL_COUNT();
+    $('hudClues').textContent = reqSolved() + '/' + ALL_COUNT();
     $('hudHints').textContent = st.hintsUsed;
     $('hudDiff').textContent = DIFFS[diff].name;
+    goal(); nbBadge();
+  }
+  /* цель: что делать дальше. Считается из данных дела, чтобы игрок не гадал, куда идти */
+  function goalText() {
+    if (!C || !st || st.finished) return '';
+    if (mode === 'scene' && st.inScene != null) {
+      const sc = C.scenes[st.inScene], open = sc.clues.filter(c => !st.solved[c.id] && !(c.needs && !st.solved[c.needs]));
+      if (!open.length) return sceneDone(st.inScene) ? 'Место осмотрено — выходи на улицу.' : '';
+      return 'Сейчас: ' + open[0].name + (open.length > 1 ? ` (и ещё ${open.length - 1})` : '');
+    }
+    const nx = nextScene();
+    if (nx < 0) return '';
+    const sc = C.scenes[nx], left = sc.clues.filter(c => !st.solved[c.id]).length;
+    const z = transit() && nextZone() && zoneAt(Walk.x) && zoneAt(Walk.x).id !== nextZone() ? ' · квартал ' + transit().zones.find(q => q.id === nextZone()).name : '';
+    return `Цель: ${sc.door.label}${z} · улик ${left}`;
+  }
+  function goal() {
+    const t = goalText(), g = $('goal'), sg = $('sceneGoal');
+    if (g) { g.textContent = t; g.hidden = !t || mode !== 'street'; }
+    if (sg) { sg.textContent = t; sg.hidden = !t || mode !== 'scene'; }
+  }
+  /* значок на кнопке блокнота: сколько записей появилось с последнего раза */
+  function nbBadge() {
+    const b = $('notesBtn'); if (!b || !C || !st) return;
+    const n = window.Board ? Board.count(C, st) : 0, seen = st.nbSeen || 0, fresh = Math.max(0, n - seen), can = window.Board ? Board.available(C, st) : 0;
+    b.dataset.fresh = fresh > 0 ? String(fresh) : ''; b.classList.toggle('has-new', fresh > 0 || can > 0);
+    b.setAttribute('aria-label', 'Блокнот' + (fresh ? `, новых записей: ${fresh}` : '') + (can ? `, можно связать: ${can}` : ''));
   }
 
   function streetItems() {
@@ -164,14 +235,18 @@
     C.scenes.forEach((sc, i) => items.push({ kind: 'door', x: sc.door.x, label: sc.door.label, scene: i }));
     S.npcs.forEach(n => items.push({ kind: 'npc', x: n.x, label: n.label || n.id, sprite: n.sprite, npc: n, hidden: n.hidden ? () => !allDone() : null }));
     S.lore.forEach(l => items.push({ kind: 'lore', x: l.x, label: l.label, lore: l }));
+    // места, которые открывают выводы на доске: до вывода их на улице нет
+    boardOf().extras.forEach(x => items.push({ kind: 'extra', x: x.x, label: x.label, extra: x, hidden: () => !(st.ded || {})[x.needs] }));
     if (S.transit) S.transit.zones.forEach(z => items.push({ kind: 'stop', x: z.stop, label: 'Остановка · ' + z.name, zone: z.id }));
     return items;
   }
   /* ---------- кварталы и транспорт ---------- */
+  const boardOf = () => Object.assign({ cards: [], deductions: [], extras: [], threads: [], lore: {} }, (C && C.board) || {});
+  const topicsOf = npcId => boardOf().deductions.filter(d => d.unlock && d.unlock.topic && d.unlock.topic.npc === npcId && (st.ded || {})[d.id] && !(st.topics || {})[d.id]);
   const transit = () => C && C.street.transit;
   const zoneAt = x => transit() ? Transit.zoneAt(transit(), x) : null;
   const nextZone = () => { const i = nextScene(); return i < 0 || !transit() ? null : zoneAt(C.scenes[i].door.x).id; };
-  const streetFree = () => mode === 'street' && window.Walk && !dlg && $('story').hidden && $('notebook').hidden && $('settings').hidden && !(window.Transit && Transit.isOpen);
+  const streetFree = () => mode === 'street' && window.Walk && !dlg && $('story').hidden && $('notebook').hidden && $('settings').hidden && $('modal').hidden && !(window.Transit && Transit.isOpen);
   function openTransit() {
     Walk.pause(true); tipHide();
     const T = transit(), here = zoneAt(Walk.x);
@@ -193,15 +268,24 @@
     C.scenes.forEach((sc, i) => { if (sceneDone(i)) m.push({ x: sc.door.x, kind: 'done' }); else if (i === nx) m.push({ x: sc.door.x, kind: 'next' }); });
     // следующее место в другом квартале — флажок встаёт над остановкой
     if (transit() && nextZone()) { const here = zoneAt(Walk.x); if (here.id !== nextZone()) m.push({ x: here.stop, kind: 'next' }); }
-    C.street.npcs.forEach(n => { if (!st.talked[n.id] && !(n.hidden && !allDone())) m.push({ x: n.x, kind: 'talk' }); });
+    C.street.npcs.forEach(n => { if ((!st.talked[n.id] || topicsOf(n.id).length) && !(n.hidden && !allDone())) m.push({ x: n.x, kind: 'talk' }); });
+    boardOf().extras.forEach(x => { if ((st.ded || {})[x.needs] && !(st.visited || {})[x.id]) m.push({ x: x.x, kind: 'new' }); });
     return m;
   }
-  const VERB = { door: 'ВОЙТИ', npc: 'ГОВОРИТЬ', lore: 'ОСМОТРЕТЬ', stop: 'ЕХАТЬ' };
+  const VERB = { door: 'ВОЙТИ', npc: 'ГОВОРИТЬ', lore: 'ОСМОТРЕТЬ', stop: 'ЕХАТЬ', extra: 'ОСМОТРЕТЬ' };
+  function promptNote(it) {
+    if (it.kind === 'door') return sceneLocked(it.scene) ? '· закрыто' : sceneDone(it.scene) ? '· ✓' : (it.scene === nextScene() ? '· цель' : '');
+    if (it.kind === 'npc') return topicsOf(it.npc.id).length ? '· новый вопрос' : st.talked[it.npc.id] ? '· ✓' : '';
+    if (it.kind === 'lore') return (st.lore || {})['s:' + it.lore.id] ? '· ✓' : '· необязательно';
+    if (it.kind === 'extra') return (st.visited || {})[it.extra.id] ? '· ✓' : '· новое место';
+    return '';
+  }
   function prompt(it) {
     const p = $('prompt');
     if (!it) { p.hidden = true; return; }
-    const lock = it.kind === 'door' && sceneLocked(it.scene);
-    $('promptBtn').innerHTML = `<b>${VERB[it.kind]}</b> ${esc(it.label)}${lock ? ' <i>· закрыто</i>' : it.kind === 'door' && sceneDone(it.scene) ? ' <i>· ✓</i>' : ''}`;
+    const note = promptNote(it);
+    $('promptBtn').innerHTML = `<b>${VERB[it.kind]}</b> ${esc(it.label)}${note ? ` <i>${note}</i>` : ''}`;
+    p.dataset.kind = it.kind;
     p.hidden = false;
   }
   function onAct(it) {
@@ -212,10 +296,24 @@
       enterScene(it.scene);
     } else if (it.kind === 'npc') {
       const n = it.npc, k = Object.keys(n.after || {}).filter(s => sceneDone(+s)).pop();
-      const lines = st.talked[n.id] && k != null ? n.after[k] : n.talk;
-      st.talked[n.id] = true; saveRun();
+      let lines = st.talked[n.id] && k != null ? n.after[k] : n.talk;
+      // вопросы, которые открыли выводы на доске: каждый звучит один раз, потом человек говорит как раньше
+      const tp = topicsOf(n.id);
+      if (tp.length) { st.topics = st.topics || {}; lines = tp.reduce((a, d) => { st.topics[d.id] = true; return a.concat(d.unlock.topic.lines); }, []); }
+      st.talked[n.id] = true; saveRun(); nbBadge();
       say(lines);
-    } else say(it.lore.say);
+    } else if (it.kind === 'extra') visitExtra(it.extra);
+    else { st.lore = st.lore || {}; st.lore['s:' + it.lore.id] = true; saveRun(); nbBadge(); say(it.lore.say); }
+  }
+  /* дополнительное место: короткая сюжетная сцена и необязательная загадка. Очки за него — в «находках» */
+  function visitExtra(x) {
+    st.visited = st.visited || {};
+    const first = !st.visited[x.id];
+    st.visited[x.id] = true;
+    if (!x.clue) { st.lore = st.lore || {}; st.lore['x:' + x.id] = true; }
+    saveRun(); nbBadge();
+    const after = () => { if (x.clue && !st.solved[x.id]) openClue(Object.assign({ id: x.id, name: x.label, hot: null }, x.clue)); else if (streetFree()) Walk.pause(false); };
+    if (x.pages && first) playStory(x.pages, after, x.cta || 'ОСМОТРЕТЬСЯ →'); else after();
   }
   function goStreet(x, dir) {
     mode = 'street'; st.inScene = null;
@@ -239,18 +337,25 @@
   }
   function renderScene() {
     const sc = C.scenes[st.inScene];
-    $('scene').innerHTML = Art[sc.art](st.solved) + sc.clues.map(c =>
-      `<button class="hot${st.solved[c.id] ? ' solved' : ''}${c.needs && !st.solved[c.needs] ? ' later' : ''}" data-id="${c.id}" aria-label="${c.name}" style="left:${c.hot.x}%;top:${c.hot.y}%;width:${c.hot.w}%;height:${c.hot.h}%"><span class="hot-label">${c.name}</span></button>`).join('') +
-      (sc.lore || []).map(l => `<button class="hot lore${st.lore[l.id] ? ' seen' : ''}" data-lore="${l.id}" aria-label="Деталь: ${l.name}" style="left:${l.hot.x}%;top:${l.hot.y}%;width:${l.hot.w}%;height:${l.hot.h}%"><span class="hot-label">${l.name}</span></button>`).join('');
+    // состояния точек: решена · закрыта (нужна другая улика) · следующая по ходу дела · необязательная деталь
+    const lockedBy = c => c.needs && !st.solved[c.needs] ? (sc.clues.find(x => x.id === c.needs) || {}).name : null;
+    const firstOpen = sc.clues.find(c => !st.solved[c.id] && !lockedBy(c));
+    $('scene').innerHTML = Art[sc.art](st.solved) + sc.clues.map(c => {
+      const lk = lockedBy(c), state = st.solved[c.id] ? 'solved' : lk ? 'later' : (firstOpen && firstOpen.id === c.id ? 'now' : 'open');
+      const aria = c.name + ' — ' + { solved: 'изучено', later: 'закрыто: сначала ' + lk, now: 'следующая улика', open: 'улика' }[state];
+      return `<button class="hot req ${state}" data-id="${c.id}" aria-label="${aria}" style="left:${c.hot.x}%;top:${c.hot.y}%;width:${c.hot.w}%;height:${c.hot.h}%"><span class="hot-label">${c.name}${lk ? ' · закрыто' : ''}</span></button>`;
+    }).join('') +
+      (sc.lore || []).map(l => `<button class="hot lore${st.lore[l.id] ? ' seen' : ''}" data-lore="${l.id}" aria-label="Деталь, необязательная: ${l.name}" style="left:${l.hot.x}%;top:${l.hot.y}%;width:${l.hot.w}%;height:${l.hot.h}%"><span class="hot-label">${l.name}</span></button>`).join('');
     if (window.Live) Live.mountScene($('scene'), sc.art, st.solved);
     $('scene').querySelectorAll('.hot[data-id]').forEach(b => b.onclick = () => openClue(sc.clues.find(c => c.id === b.dataset.id)));
     $('scene').querySelectorAll('.hot[data-lore]').forEach(b => b.onclick = () => openLore(sc.lore.find(l => l.id === b.dataset.lore), b));
     const done = sc.clues.filter(c => st.solved[c.id]).length;
     const pan = $('scenePan'); if (pan.scrollWidth > pan.clientWidth && !pan._set) { pan._set = true; pan.scrollLeft = (pan.scrollWidth - pan.clientWidth) / 2; }
-    $('sceneCount').textContent = `улик ${done} из ${sc.clues.length}`;
+    const lt = (sc.lore || []).length, ls = (sc.lore || []).filter(l => st.lore[l.id]).length;
+    $('sceneCount').textContent = `улик ${done} из ${sc.clues.length}` + (lt ? ` · деталей ${ls} из ${lt}` : '');
   }
   function loadScene(i) {
-    mode = 'scene'; st.inScene = i;
+    mode = 'scene'; st.inScene = i; tipHide();
     const sc = C.scenes[i];
     show('sceneScr');
     music(sc.music || (i === 3 ? 'ghost' : 'scene'));
@@ -270,7 +375,7 @@
     st.announced[i] = true; saveRun();
     if (allDone()) { setTimeout(finish, 600); return; }
     const there = transit() && nextZone() && nextZone() !== zoneAt(sc.door.x).id ? transit().zones.find(z => z.id === nextZone()).name : null;
-    const after = () => tip(there ? `Место осмотрено. Дальше — квартал ${there}: выйди на улицу и поймай транспорт на остановке.` : 'Место осмотрено. Дальше — на улицу: следующая дверь отмечена жёлтым флажком.', 'ВЕЛИКИЙ СПЕКТР', { label: 'НА УЛИЦУ →', fn: leaveScene });
+    const after = () => st.inScene === i && mode === 'scene' && tip(there ? `Место осмотрено. Дальше — квартал ${there}: выйди на улицу и поймай транспорт на остановке.` : 'Место осмотрено. Дальше — на улицу: следующая дверь отмечена жёлтым флажком.', 'ВЕЛИКИЙ СПЕКТР', { label: 'НА УЛИЦУ →', fn: leaveScene });
     say(sc.outro, () => {
       st.omake = st.omake || {};
       if (sc.omake && window.Omake && !st.omake[C.id + i]) { st.omake[C.id + i] = true; saveRun(); setTimeout(() => playStory([].concat(sc.omake), after, 'ЛАДНО, ДАЛЬШЕ →'), 350); }
@@ -278,21 +383,24 @@
     });
   }
 
-  function renderNotes() {
-    const ol = $('notes'); ol.innerHTML = '';
-    C.scenes.forEach(sc => {
-      const got = sc.clues.filter(c => st.solved[c.id]);
-      if (!got.length) return;
-      ol.appendChild(el('li', 'place', esc(sc.loc.split(' · ').slice(1).join(' · ') || sc.loc)));
-      got.forEach(c => { const li = el('li', st.helped[c.id] ? 'helped' : ''); li.innerHTML = `<b>${c.name}</b>`; li.appendChild(document.createTextNode(c.done)); ol.appendChild(li); });
-    });
-    $('notesEmpty').hidden = !!ol.children.length;
+  /* блокнот и доска расследования — js/board.js; контекст отдаёт ему состояние дела и последствия выводов */
+  const boardCtx = () => ({ root: $('nbBody'), C, st, save: saveRun, onDeduce });
+  function renderNotes() { if (window.Board && C && st) Board.render(boardCtx()); }
+  function onDeduce(d) {
+    sfx('ok');
+    const u = d.unlock || {};
+    tip(d.title + '. ' + (d.kind === 'contradiction' ? 'Противоречие найдено.' : 'Вывод записан.'), 'ВЫВОД');
+    if (u.topic) st.topics = st.topics || {};
+    saveRun(); hud(); renderNotes();
+    // реплики героев после вывода: у Сана свой голос, у Спектра свой; игрок видит их поверх блокнота
+    if (d.after && d.after.length) say(d.after);
   }
   function toggleNotes(on) {
     const n = $('notebook');
     const open = on != null ? on : n.hidden;
-    if (open) renderNotes();
+    if (open) { renderNotes(); st.nbSeen = window.Board ? Board.count(C, st) : 0; saveRun(); nbBadge(); }
     n.hidden = !open; $('notesBtn').setAttribute('aria-pressed', String(open));
+    document.body.classList.toggle('nb-open', open);
     if (window.Walk && mode === 'street') Walk.pause(open || !!dlg);
     sfx('page');
   }
@@ -431,25 +539,76 @@
       render();
       return { empty: () => !Object.keys(where).length, check: () => { if (Object.keys(where).length < v.items.length) return 'Разложи все записи.'; const ok = v.items.filter(i => where[i.id] === i.bin).length; return ok === v.items.length ? true : `Верно лежат ${ok} из ${v.items.length}.`; } };
     },
-    /* допрос: предъяви запись, когда он лжёт */
+    /* допрос. Свидетель может лгать (предъяви запись), недоговаривать (надави: «Это не всё») или говорить правду (поверь).
+       Раунд: { line, kind: 'lie'|'partial'|'truth', options, answer: [номера], all: нужны все записи сразу, reply, mock, optional, needs: вывод на доске }.
+       Необязательные раунды появляются только после вывода на доске и дают находку, а не очки за улику. */
     interrogate(v, A, ctx) {
-      let r = 0;
+      const all = v.rounds, mainIdx = all.map((r, i) => i).filter(i => !all[i].optional);
+      const optIdx = all.map((r, i) => i).filter(i => all[i].optional && (!all[i].needs || (st.ded || {})[all[i].needs]));
+      const lockedOpt = all.some((r, i) => r.optional && r.needs && !(st.ded || {})[r.needs]);
+      let queue = mainIdx.slice(), at = 0, picked = new Set(), offered = false, busy = false;
       const box = el('div', 'interro');
-      box.innerHTML = `<div class="i-face">${face(v.portrait || 'ken')}</div><div class="i-talk"><div class="i-log"></div><div class="i-now"></div><div class="order-h">${v.optsLabel || 'ПРЕДЪЯВИТЬ'}</div><div class="i-opts opts"></div><div class="i-step"></div></div>`;
-      const log = box.querySelector('.i-log'), now = box.querySelector('.i-now'), opts = box.querySelector('.i-opts'), step = box.querySelector('.i-step');
+      box.innerHTML = `<div class="i-face">${face(v.portrait || 'ken')}</div><div class="i-talk"><div class="i-log"></div><div class="i-now"></div><div class="order-h">${v.optsLabel || 'ПРЕДЪЯВИТЬ'}</div><div class="i-opts opts"></div><div class="i-acts"></div><div class="i-step"></div></div>`;
+      const log = box.querySelector('.i-log'), now = box.querySelector('.i-now'), opts = box.querySelector('.i-opts'), acts = box.querySelector('.i-acts'), step = box.querySelector('.i-step'), head = box.querySelector('.order-h');
+      const who = v.speaker || 'Сан';
+      const fin = () => { now.innerHTML = ''; opts.innerHTML = ''; acts.innerHTML = ''; head.hidden = true; step.textContent = ''; setTimeout(() => ctx.solve(), 300); };
+      const talk = text => { if (window.Live) { const fs = box.querySelector('.i-face svg'); Live.face(fs, v.portrait || 'ken'); Live.faceTalk(fs, Math.min(5, 0.9 + text.length / 26)); } };
+      const advance = (R, said, ri) => {
+        sfx('ok');
+        log.insertAdjacentHTML('beforeend', `<p class="i-old">${R.line}</p><p class="i-ev">${esc(who)}: «${said}».</p><p class="i-rep">${R.reply}</p>`);
+        if (R.optional) { st.lore = st.lore || {}; st.lore['opt:' + current.clue.id + ':' + ri] = true; saveRun(); nbBadge(); }
+        picked = new Set(); at++;
+        if (at >= queue.length) {
+          // после основных вопросов — предложить необязательные, если вывод на доске их открыл
+          if (!offered && optIdx.length && !queue.some(i => all[i].optional)) { offer(); return; }
+          fin();
+        } else render();
+      };
+      const offer = () => {
+        offered = true; opts.innerHTML = ''; acts.innerHTML = ''; head.hidden = true; step.textContent = '';
+        now.innerHTML = `<p class="i-line i-offer">Спектр, не оборачиваясь: «Основное он сказал. Но вывод, который ты записал, подсказывает ещё вопрос. Необязательный».</p>`;
+        acts.append(btn('btn red', 'ЗАДАТЬ ЕЩЁ ВОПРОС', () => { queue = optIdx.slice(); at = 0; head.hidden = false; render(); }), btn('btn ghost', 'ХВАТИТ', fin));
+      };
+      const press = (R, ri) => {
+        const kind = R.kind || 'lie';
+        if (kind === 'partial') return advance(R, R.pressSay || 'Это не всё. Договаривайте', ri);
+        if (kind === 'truth') return wrong(R.pressMock || 'Он не прячет ничего: тут нечего давить. Ты просто тратишь его доверие.', true);
+        wrong(R.pressMock || 'Он не недоговаривает — он врёт в лицо. Давить тут нечем, нужна запись из блокнота.', true);
+      };
+      const believe = (R, ri) => {
+        const kind = R.kind || 'lie';
+        if (kind === 'truth') return advance(R, R.believeSay || 'Понятно. Верю', ri);
+        wrong(kind === 'partial' ? (R.believeMock || 'Он сказал правду, но не всю. Поверить сейчас — значит оставить дыру в деле.') : (R.believeMock || 'Верить нельзя: это неправда, и запись, которая её опровергает, у тебя в блокноте.'));
+      };
+      const present = (R, ri, idxs) => {
+        const kind = R.kind || 'lie';
+        if (kind === 'partial') return wrong(R.partialMock || 'Это не ложь — он просто не договорил. Записью тут не ударишь: попроси продолжить.', true);
+        if (kind === 'truth') return wrong(R.truthMock || 'Он не лжёт. Предъявлять записи честному свидетелю — только злить его.');
+        const need = R.answer;
+        const okSet = R.all ? (idxs.length === need.length && need.every(i => idxs.includes(i))) : idxs.length === 1 && need.includes(idxs[0]);
+        if (okSet) return advance(R, idxs.map(i => R.options[i]).join('» и «'), ri);
+        if (R.all && idxs.every(i => need.includes(i))) return wrong(R.comboMock || 'Одной записи мало: это ложь, которую опровергает только пара записей.', true);
+        wrong(v.mock ? v.mock[idxs[0] % v.mock.length] : null);
+      };
       const render = () => {
-        const R = v.rounds[r];
+        const ri = queue[at], R = all[ri], kind = R.kind || 'lie';
         now.innerHTML = `<p class="i-line">${R.line}</p>`;
-        if (window.Live) { const fs = box.querySelector('.i-face svg'); Live.face(fs, v.portrait || 'ken'); Live.faceTalk(fs, Math.min(5, 0.9 + R.line.length / 26)); }
-        step.textContent = `${v.stepWord || 'Ложь'} ${r + 1} из ${v.rounds.length}`;
-        opts.replaceChildren(...R.options.map((o, i) => btn('opt', o, () => {
-          if (R.answer.includes(i)) {
-            sfx('ok');
-            log.insertAdjacentHTML('beforeend', `<p class="i-old">${R.line}</p><p class="i-ev">${v.speaker || 'Сан'}: «${o}».</p><p class="i-rep">${R.reply}</p>`);
-            r++;
-            if (r >= v.rounds.length) { now.innerHTML = ''; opts.innerHTML = ''; step.textContent = ''; setTimeout(() => ctx.solve(), 300); } else render();
-          } else wrong(v.mock ? v.mock[i % v.mock.length] : null);
-        })));
+        talk(R.line);
+        const n = queue.length;
+        step.textContent = `${R.optional ? 'Необязательный вопрос' : kind === 'partial' ? 'Недосказано' : kind === 'truth' ? 'Показание' : (v.stepWord || 'Ложь')} ${at + 1} из ${n}`;
+        head.textContent = R.all ? 'ВЫБЕРИ ДВЕ ЗАПИСИ' : (v.optsLabel || 'ПРЕДЪЯВИТЬ');
+        picked = new Set();
+        const ev = R.options.map((o, i) => btn('opt', o, () => {
+          if (!R.all) { present(R, ri, [i]); return; }
+          if (picked.has(i)) picked.delete(i); else picked.add(i);
+          ev.forEach((b, k) => { b.classList.toggle('sel', picked.has(k)); b.setAttribute('aria-pressed', String(picked.has(k))); });
+          go.disabled = picked.size < 2;
+        }));
+        ev.forEach(b => b.setAttribute('aria-pressed', 'false'));
+        opts.replaceChildren(...ev);
+        const go = btn('btn red small', 'ПРЕДЪЯВИТЬ ОБЕ', () => present(R, ri, [...picked])); go.disabled = true; go.hidden = !R.all;
+        acts.replaceChildren(go, btn('btn small i-press', 'ДАВИТЬ: «ЭТО НЕ ВСЁ»', () => press(R, ri)), btn('btn small ghost i-believe', 'ПОВЕРИТЬ', () => believe(R, ri)));
+        if (lockedOpt && !offered && at === 0 && !R.optional) acts.appendChild(el('p', 'i-whisper', 'Спектр шепчет: «Кажется, тут спрятан ещё один вопрос. Загляни на доску».'));
       };
       A.appendChild(box); render();
       return { noCheck: true, empty: () => true, check: () => false };
@@ -502,28 +661,46 @@
         check: () => { const ok = letters.filter(l => val[l] === l).length; return ok === letters.length ? true : `Надпись не складывается. Верных знаков: ${ok} из ${letters.length}.`; }
       };
     },
-    /* быстрые решения на время */
+    /* быстрые решения на время.
+       Время считается по кадрам и стоит, пока вкладка скрыта: фоновая вкладка не проваливает решение.
+       Запас времени задаёт настройка «Темп быстрых решений» и не зависит от сложности дела.
+       Провал возвращает на тот же шаг; после двух провалов подряд на нём Спектр прибавляет четверть времени. */
     qte(v, A, ctx) {
-      const T = v.time || 6;
-      let k = 0, tm = 0, raf = 0, t0 = 0, live = false;
+      const base = (v.time || 6) * QTE_PACE[settings.qte || 'normal'];
+      let k = 0, raf = 0, last = 0, left = 0, total = 0, live = false, lock = 0, fails = 0, bonus = 0;
       const wrap = el('div', 'qte');
-      const stop = () => { clearTimeout(tm); cancelAnimationFrame(raf); live = false; };
+      const stop = () => { cancelAnimationFrame(raf); raf = 0; live = false; document.removeEventListener('visibilitychange', vis); };
+      const vis = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (live && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
       current.cleanup.push(stop);
-      const fail = msg => { stop(); sfx('wrong'); wrap.innerHTML = `<div class="qt-fail"><p>${msg}</p></div>`; const b = btn('btn', 'ЕЩЁ РАЗ', () => { k = 0; step(); }); b.classList.add('qt-retry'); wrap.appendChild(b); wrong(v.failSay || 'Ещё раз, Сан. Медленно думать — можно. Медленно двигаться — нет.'); };
+      const fail = msg => {
+        stop(); fails++;
+        wrap.innerHTML = `<div class="qt-fail"><p>${msg}</p></div>`;
+        const b = btn('btn qt-retry', fails >= 2 ? 'ЕЩЁ РАЗ · ДАМ ВРЕМЕНИ' : 'ЕЩЁ РАЗ С ЭТОГО ШАГА', () => { if (fails >= 2) bonus = Math.min(0.75, bonus + 0.25); step(); });
+        wrap.appendChild(b); wrong(v.failSay || 'Ещё раз, Сан. Медленно думать — можно. Медленно двигаться — нельзя.', true);
+      };
+      let bar = null;
+      const tick = now => {
+        if (!live) return;
+        left -= Math.min(100, now - last) / 1000; last = now;
+        if (bar) bar.style.width = Math.max(0, left / total * 100) + '%';
+        if (left <= 0) { fail(v.steps[k].late || 'Слишком долго.'); return; }
+        raf = requestAnimationFrame(tick);
+      };
       const step = () => {
         stop();
         if (k >= v.steps.length) { wrap.innerHTML = `<div class="qt-win">${v.winText || 'Успел.'}</div>`; sfx('ok'); setTimeout(() => ctx.solve(), 900); return; }
         const s = v.steps[k];
         const order = s.options.map((_, i) => i).sort((a, b) => ((a * 7 + k * 3) % 5) - ((b * 7 + k * 3) % 5));
         wrap.innerHTML = `<div class="qt-top"><span>${k + 1} / ${v.steps.length}</span><i class="qt-bar"><b></b></i></div><p class="qt-text">${s.text}</p><div class="qt-opts"></div>`;
-        const box = wrap.querySelector('.qt-opts'), bar = wrap.querySelector('.qt-bar b');
-        order.forEach(i => { const b = btn('opt qt-o', s.options[i], () => { if (!live) return; if (i === s.answer) { sfx('tick'); k++; step(); } else fail(s.fail || 'Не то.'); }); box.appendChild(b); });
-        live = true; t0 = performance.now();
-        const tick = now => { const p = Math.min(1, (now - t0) / (T * 1000)); bar.style.width = (100 - p * 100) + '%'; if (p < 1) raf = requestAnimationFrame(tick); };
+        const box = wrap.querySelector('.qt-opts'); bar = wrap.querySelector('.qt-bar b');
+        order.forEach(i => { const b = btn('opt qt-o', s.options[i], () => { if (!live || performance.now() < lock) return; if (i === s.answer) { sfx('tick'); fails = 0; bonus = 0; k++; step(); } else fail(s.fail || 'Не то.'); }); box.appendChild(b); });
+        total = left = base * (1 + bonus);
+        live = true; last = performance.now(); lock = last + 220; // короткая блокировка: палец, нажавший прошлый вариант, не выберет новый
+        document.addEventListener('visibilitychange', vis);
         raf = requestAnimationFrame(tick);
-        tm = setTimeout(() => fail(s.late || 'Слишком долго.'), T * 1000);
       };
-      wrap.innerHTML = `<p class="qt-text">${v.intro || ''}</p>`;
+      const secs = Math.round(base * 10) / 10;
+      wrap.innerHTML = `<p class="qt-text">${v.intro || ''}</p><p class="qt-note">На каждый шаг — ${secs} с. Таймер стоит, пока вкладка скрыта. Темп можно поменять в настройках.</p>`;
       const go = btn('btn red', v.startLabel || 'НАЧАТЬ', () => step()); go.classList.add('qt-go');
       wrap.appendChild(go); A.appendChild(wrap);
       return { noCheck: true, empty: () => true, check: () => false };
@@ -681,7 +858,7 @@
     capture(v, A, ctx) {
       const need = v.hits || 3, maxLives = v.lives || 3, sp = v.speed || 1;
       const Z = { x: 196, y: 186, r: diff === 'easy' ? 52 : 44 };
-      let hits = 0, lives = maxLives, raf = 0, t0 = 0, last = 0, warnAt = 0, warn = 0, phase = 'idle', flash = 0, gx = 240, gy = 100, pull = 0, dodged = false;
+      let hits = 0, lives = maxLives, raf = 0, t0 = 0, tAcc = 0, last = 0, warnAt = 0, warn = 0, phase = 'idle', flash = 0, gx = 240, gy = 100, pull = 0, dodged = false;
       const wrap = el('div', 'capture');
       wrap.innerHTML = `<svg viewBox="0 0 480 300" class="cp-svg">
         <defs><radialGradient id="cp-beam"><stop offset="0" stop-color="#fff3c8" stop-opacity=".55"/><stop offset="1" stop-color="#fff3c8" stop-opacity="0"/></radialGradient>
@@ -722,7 +899,7 @@
       q('.cp-call').onclick = call; q('.cp-dodge').onclick = dodge;
       const loop = now => {
         raf = requestAnimationFrame(loop);
-        const t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+        const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; tAcc += dt; const t = tAcc;
         const k = sp * (1 + hits * 0.18);
         gx = 240 + Math.sin(t * 0.9 * k) * 170 + Math.sin(t * 2.3 * k) * 20;
         gy = 120 + Math.sin(t * 1.4 * k + 1) * 62;
@@ -738,7 +915,7 @@
         } else if (t > warnAt) { warn = (diff === 'easy' ? 1.4 : diff === 'hard' ? 0.85 : 1.1); dodged = false; sfx('alarm'); say1('Соль вспыхнула! Сейчас полетят кости!'); }
       };
       q('.cp-go').onclick = () => {
-        hits = 0; lives = maxLives; upd(); phase = 'run'; t0 = last = performance.now(); warnAt = 3; warn = 0; pull = 0;
+        hits = 0; lives = maxLives; upd(); phase = 'run'; t0 = last = performance.now(); tAcc = 0; warnAt = 3; warn = 0; pull = 0;
         G.style.transition = ''; G.style.opacity = ''; q('.cp-go').hidden = true; say1('Жди, пока она войдёт в круг света. Тогда — зови.');
         document.addEventListener('keydown', key); raf = requestAnimationFrame(loop); sfx('boost');
       };
@@ -749,7 +926,11 @@
   };
 
   /* ================= ОКНО УЛИКИ ================= */
-  function variant(clue) { return Object.assign({}, clue, clue[diff] || {}); }
+  function variant(clue) {
+    const v = Object.assign({}, clue, clue[diff] || {});
+    if (clue.type === 'qte') v.time = clue.time; // время на решение зависит только от настройки темпа, не от сложности
+    return v;
+  }
   function openClue(clue) {
     if (dlg) return;
     if (clue.needs && !st.solved[clue.needs]) { tip(clue.needsSay || 'Сначала разберись с другой уликой.', nameOf(clue.needsTag) || 'ВЕЛИКИЙ СПЕКТР'); sfx('clunk'); return; }
@@ -784,7 +965,8 @@
     if (dlg) return;
     if (current) current.cleanup.forEach(f => f());
     current = { clue: { id: 'lore:' + l.id }, v: {}, cleanup: [] };
-    st.lore[l.id] = true; if (b) b.classList.add('seen'); saveRun();
+    st.lore[l.id] = true; if (b) b.classList.add('seen'); saveRun(); renderNotes(); nbBadge();
+    if (mode === 'scene') { const sc = C.scenes[st.inScene], lt = (sc.lore || []).length; $('sceneCount').textContent = `улик ${sc.clues.filter(c => st.solved[c.id]).length} из ${sc.clues.length}` + (lt ? ` · деталей ${(sc.lore || []).filter(q => st.lore[q.id]).length} из ${lt}` : ''); }
     $('mTitle').textContent = l.name;
     $('mExhibit').innerHTML = l.card();
     $('mQuestion').textContent = ''; $('mFeedback').textContent = '';
@@ -793,9 +975,12 @@
     $('modal').hidden = false; $('modal').classList.add('lore-open'); document.body.classList.add('modal-open');
     sfx('page');
   }
-  function wrong(msg) {
+  /* неверный ответ. В быстрых решениях и поимке ошибка — промах рукой, а не головой: очки за неё не снимаются */
+  function wrong(msg, free) {
     sfx('wrong');
     st.wrongN = (st.wrongN || 0) + 1;
+    const cl = current && current.clue;
+    if (cl && !free && !(current.v && (current.v.type === 'qte' || current.v.type === 'capture'))) { st.wrongs = st.wrongs || {}; st.wrongs[cl.id] = (st.wrongs[cl.id] || 0) + 1; saveRun(); }
     $('mFeedback').textContent = 'Неверно.';
     tip(msg || C.wrong[st.wrongN % C.wrong.length]);
     const card = document.querySelector('.modal-card');
@@ -821,7 +1006,8 @@
     $('mConclusion').hidden = false;
     $('mCheck').hidden = true; $('mHint').hidden = true;
     tipHide(); sfx('ok');
-    renderScene(); renderNotes(); hud(); saveRun();
+    if (mode === 'scene') renderScene();
+    renderNotes(); hud(); saveRun();
     $('mConclusion').scrollIntoView({ block: 'nearest', behavior: settings.calm ? 'auto' : 'smooth' });
   }
   function hintLabel() {
@@ -847,47 +1033,63 @@
   }
 
   /* ================= ФИНАЛ ================= */
-  function score() {
-    const h = Object.keys(st.helped).length;
-    if (h === 0) return 100;
-    if (h <= 3) return 75;
-    if (h <= Math.ceil(TOTAL * 0.6)) return 50;
-    return 25;
-  }
+  const score = () => Score.compute(C, st, diff);
   function finish() {
     if (st.finished) return;
     st.finished = true;
     tipHide();
     music('end');
-    playStory(C.finale, () => wipe(result), C.finaleCta);
+    const play = () => playStory(C.finale, () => wipe(result), C.finaleCta);
+    if (window.Fig3D && C.finale.some(p => p.live === 's3Office')) Promise.race([Fig3D.need('split'), new Promise(r => setTimeout(r, 15000))]).then(play); else play();
   }
   function result() {
     mode = 'result';
-    show('result'); document.body.classList.remove('in-case');
-    const pts = score(), h = Object.keys(st.helped).length;
-    const easiest = Object.keys(st.diffs).sort((a, b) => DIFF_RANK[a] - DIFF_RANK[b])[0] || diff;
-    const RANKS = { 100: 'ВЕЛИКИЙ ДЕТЕКТИВ', 75: 'ДЕТЕКТИВ', 50: 'УЧЕНИК', 25: 'НОВИЧОК' };
-    const info = [RANKS[pts], (C.result || {})[pts] || '«Дело закрыто. Иди спать, Сан».'];
-    $('resRank').textContent = info[0];
-    $('resDetail').textContent = `СЛОЖНОСТЬ: ${DIFFS[easiest].name}${Object.keys(st.diffs).length > 1 ? ' (менялась)' : ''} · С ПОДСКАЗКОЙ: ${h} ИЗ ${TOTAL}`;
-    $('resQuote').textContent = info[1];
+    show('result'); document.body.classList.remove('in-case'); goal();
+    const sc = score(), pts = sc.total, h = sc.hints;
+    $('resRank').textContent = sc.rank;
+    $('resDetail').textContent = `СЛОЖНОСТЬ: ${DIFFS[sc.easiest].name}${Object.keys(st.diffs).length > 1 ? ' (менялась)' : ''} · ПОДСКАЗОК: ${h} · НЕВЕРНЫХ ОТВЕТОВ: ${sc.wrongs}`;
+    $('resQuote').textContent = (C.result || {})[sc.tier] || '«Дело закрыто. Иди спать, Сан».';
     $('resFace').innerHTML = face('spectre');
     if (window.Live) Live.face($('resFace').querySelector('svg'), 'spectre');
-    if (window.Omake) Omake.result($('resFace').parentNode, pts);
+    if (window.Omake) Omake.result($('resFace').parentNode, sc.tier);
+    // разбор очков: из чего сложился итог
+    const br = $('resBreak');
+    br.innerHTML = sc.parts.map(p => `<div class="rb-row"><span class="rb-l">${p.label}</span><i class="rb-bar"><b style="width:${Math.round(p.pts / p.max * 100)}%"></b></i><span class="rb-n">${Math.round(p.pts * 10) / 10 % 1 === 0 ? Math.round(p.pts) : (Math.round(p.pts * 10) / 10)} / ${p.max}</span><small>${esc(p.note)}</small></div>`).join('')
+      + `<details class="rb-more"><summary>Улики по одной</summary><table>${sc.rows.map(r => `<tr><td>${esc(r.name)}</td><td>${r.hints ? 'подсказок ' + r.hints : '—'}</td><td>${r.wrongs ? 'ошибок ' + r.wrongs : '—'}</td><td>${(Math.round(r.pts * 10) / 10).toString().replace('.', ',')} / ${(Math.round(r.max * 10) / 10).toString().replace('.', ',')}</td></tr>`).join('')}</table></details>`
+      + `<p class="rb-rule">Как считаем: подсказка снимает 20 % веса улики (не больше 60 %); две первые ошибки на улике бесплатны, дальше −5 %; время в быстрых решениях очки не снимает. Находки и выводы на доске добавляют до 25 очков.</p>`;
+    // вопросы, которые дело оставило открытыми намеренно
+    const open = window.Board ? Board.threads(C, st, true) : [];
+    if (open.length) br.innerHTML += `<div class="res-threads"><h3>ОСТАЛОСЬ ОТКРЫТЫМ</h3>${open.map(t => `<div class="thread"><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>`).join('')}</div>`;
     let n = 0;
-    const t = setInterval(() => { n = Math.min(pts, n + 5); $('resNum').textContent = n; if (n >= pts) clearInterval(t); }, 40);
-    const best = store.get('best_' + C.id);
-    if (!best || pts > best.pts || (pts === best.pts && DIFF_RANK[easiest] > DIFF_RANK[best.diff])) store.set('best_' + C.id, { pts, diff: easiest });
+    const t = setInterval(() => { n = Math.min(pts, n + 3); $('resNum').textContent = n; if (n >= pts) clearInterval(t); }, 30);
+    const best = store.get('best_' + C.id), easiest = sc.easiest;
+    // старый рекорд (шкала 25/50/75/100) заменяется первым результатом новой шкалы
+    if (!best || !best.v || pts > best.pts || (pts === best.pts && DIFF_RANK[easiest] > DIFF_RANK[best.diff])) store.set('best_' + C.id, { pts, diff: easiest, v: 2 });
     store.del('run_' + C.id);
-    if (window.Saves) Saves.logRun({ id: C.id, title: C.title, label: 'Дело №' + C.no, diff: easiest, pts, hints: h, total: TOTAL });
+    if (window.Saves) Saves.logRun({ id: C.id, title: C.title, label: 'Дело №' + C.no, diff: easiest, pts, hints: h, total: sc.totalN, rank: sc.rank, wrongs: sc.wrongs, v: 2 });
   }
 
   /* ================= ЗАПУСК ДЕЛА ================= */
+  /* Модели людей (js/models.js, ~6 МБ) качаются отдельно, в простое после первого экрана. Если игрок успел нажать «начать»
+     раньше — коротко ждём с надписью; не больше 20 секунд, потом играем с плоским рисованием. Без WebGL2 ждать нечего. */
+  function whenModels(cb) {
+    const F = window.Fig3D;
+    if (!F || F.settled) { cb(); return; }
+    const ld = $('loading'); ld.hidden = false;
+    Promise.race([F.load(), new Promise(r => setTimeout(r, 20000))]).then(() => { ld.hidden = true; cb(); });
+  }
   function startCase(cs, fresh) {
+    whenModels(() => startCaseNow(cs, fresh));
+    // модели Сплита нужны только в финале дела №3: тянем их заранее, в фоне
+    if (window.Fig3D && (cs.finale || []).some(p => p.live === 's3Office')) Fig3D.need('split');
+  }
+  function startCaseNow(cs, fresh) {
     C = cs;
     TOTAL = ALL_COUNT();
     const saved = !fresh && store.get('run_' + C.id);
-    st = saved ? Object.assign({ talked: {}, intro: {}, lore: {}, announced: {}, diffs: {} }, saved) : { solved: {}, helped: {}, hintLevel: {}, hintsUsed: 0, announced: {}, diffs: {}, talked: {}, intro: {}, lore: {}, x: C.street.start };
+    // поля новой системы очков и доски читаются из старых записей как пустые: сохранения прежних версий открываются без потерь
+    const blank = () => ({ solved: {}, helped: {}, hintLevel: {}, hintsUsed: 0, announced: {}, diffs: {}, talked: {}, intro: {}, lore: {}, wrongs: {}, ded: {}, dedHint: {}, dedMiss: 0, topics: {}, visited: {}, nbSeen: 0, x: C.street.start });
+    st = saved ? Object.assign(blank(), saved) : blank();
     st.finished = false; st.leaving = false;
     if (window.Transit) Transit.close();
     if (saved && saved.diff) diff = saved.diff;
@@ -898,8 +1100,10 @@
     renderNotes();
     if (saved) { if (saved.inScene != null) loadScene(saved.inScene); else goStreet(st.x); return; }
     store.set('run_' + C.id, st);
-    mode = 'story'; show('street'); music('title');
-    playStory(C.briefing, () => goStreet(C.street.start, 1), 'НА УЛИЦУ →');
+    mode = 'story'; show('street'); music('title'); goal();
+    // дела №2 и №3 открываются коротким «ранее»: кто мы, что было и что осталось открытым
+    const pages = (C.recap || []).concat(C.briefing);
+    playStory(pages, () => goStreet(C.street.start, 1), 'НА УЛИЦУ →');
   }
   function toTitle() {
     if (window.Walk) Walk.stop();
@@ -916,8 +1120,9 @@
     CASES.forEach(cs => {
       const best = store.get('best_' + cs.id), run = store.get('run_' + cs.id);
       const done = run ? Object.keys(run.solved || {}).length : 0, all = cs.scenes.reduce((n, sc) => n + sc.clues.length, 0);
-      const b = el('div', 'case-card', `<span class="cc-no">ДЕЛО №${cs.no}</span><b>${cs.title}</b><i>${cs.teaser}</i>${best ? `<em>Закрыто · лучший счёт ${best.pts} · ${DIFFS[best.diff].name}</em>` : ''}${run ? `<em class="cc-run">Не закончено: улик ${done} из ${all}</em>` : ''}`);
+      const b = el('div', 'case-card', `<span class="cc-no">ДЕЛО №${cs.no}</span><b>${cs.title}</b><i>${cs.teaser}</i>${best ? `<em>Закрыто · лучший счёт ${best.pts} · ${(DIFFS[best.diff] || DIFFS.medium).name}</em>` : ''}${run ? `<em class="cc-run">Не закончено: улик ${done} из ${all}</em>` : ''}`);
       const row = el('div', 'cc-btns');
+      if (cs.recap && cs.recap.length) row.append(btn('btn ghost small cc-recap', 'ЧТО БЫЛО РАНЬШЕ', () => { sfx('click'); mode = 'story'; playStory(cs.recap, () => { mode = 'title'; $('story').hidden = true; }, 'НАЗАД В МЕНЮ'); }));
       if (run) row.append(btn('btn red', 'ПРОДОЛЖИТЬ', () => { sfx('click'); wipe(() => startCase(cs)); }), btn('btn ghost', 'ЗАНОВО', () => askDiff(cs, true)));
       else row.append(btn('btn red', best ? 'СЫГРАТЬ ЕЩЁ РАЗ' : 'НАЧАТЬ ДЕЛО', () => askDiff(cs, true)));
       b.appendChild(row); box.appendChild(b);
@@ -1023,6 +1228,8 @@
       el('h4', 'set-h', 'ТЕКСТ'),
       seg('СКОРОСТЬ ТЕКСТА', [['slow', 'МЕДЛ.'], ['normal', 'ОБЫЧН.'], ['fast', 'БЫСТР.'], ['instant', 'СРАЗУ']], () => settings.text, v => { settings.text = v; applySettings(); }),
       seg('КРУПНЫЙ ТЕКСТ', [[false, 'ВЫКЛ'], [true, 'ВКЛ']], () => settings.big, v => { settings.big = v; applySettings(); }),
+      el('h4', 'set-h', 'БЫСТРЫЕ РЕШЕНИЯ'),
+      seg('ВРЕМЯ НА ШАГ', [['relaxed', '+80 %'], ['normal', 'ОБЫЧНОЕ'], ['quick', '−20 %']], () => settings.qte || 'normal', v => { settings.qte = v; applySettings(); }),
       el('h4', 'set-h in-case-only', 'ДЕЛО'),
       seg('СЛОЖНОСТЬ', Object.entries(DIFFS).map(([k, d]) => [k, d.name]), () => diff, v => { diff = v; if (st) { st.diffs[v] = true; hud(); saveRun(); } }, 'setDiff')
     );
@@ -1047,8 +1254,13 @@
   /* ---------- общий ввод ---------- */
   function init() {
     applySettings(); initSettings(); initSaves(); renderMenu();
-    $('titleArt').innerHTML = Art.page({ bg: 'city', left: 'spectre', right: 'san', rightMood: 'annoyed', layout: 'title' });
-    if (window.Live) Live.page($('titleArt'), {}, null);
+    const titleArt = () => { $('titleArt').innerHTML = Art.page({ bg: 'city', left: 'spectre', right: 'san', rightMood: 'annoyed', layout: 'title' }); if (window.Live) Live.page($('titleArt'), {}, null); };
+    titleArt();
+    if (window.Fig3D && !Fig3D.settled) {
+      Fig3D.onReady(ok => { if (ok && mode === 'title') titleArt(); });
+      const idle = window.requestIdleCallback || (f => setTimeout(f, 600));
+      idle(() => Fig3D.load(), { timeout: 2500 });
+    }
     const unlock = () => { if (window.Sound) { Sound.unlock(); applySettings(); } };
     document.addEventListener('pointerdown', unlock, { capture: true });
     document.addEventListener('keydown', unlock, { capture: true });
@@ -1086,5 +1298,5 @@
 
   window.addEventListener('DOMContentLoaded', init);
   // для автотестов
-  window.__game = { get st() { return st; }, get C() { return C; }, get mode() { return mode; }, openClue: id => { for (const sc of C.scenes) { const c = sc.clues.find(x => x.id === id); if (c) return openClue(c); } }, solveCurrent: () => solve(), enterScene: i => loadScene(i), goStreet: x => goStreet(x) };
+  window.__game = { get st() { return st; }, get diff() { return diff; }, get C() { return C; }, get mode() { return mode; }, openClue: id => { for (const sc of C.scenes) { const c = sc.clues.find(x => x.id === id); if (c) return openClue(c); } }, solveCurrent: () => solve(), enterScene: i => loadScene(i), goStreet: x => goStreet(x) };
 })();

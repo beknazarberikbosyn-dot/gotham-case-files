@@ -1,0 +1,29 @@
+{
+ "label": "final",
+ "runs": [
+  {
+   "cpuThrottle": "1x",
+   "menuMs": 260,
+   "domContentLoadedMs": 255,
+   "loadMs": 0,
+   "jsKBAtMenu": 1353,
+   "jsKBTotal": 7463,
+   "scriptsTotal": 34,
+   "modelsReadyMs": 503
+  },
+  {
+   "cpuThrottle": "4x",
+   "menuMs": 566,
+   "domContentLoadedMs": 532,
+   "loadMs": 535,
+   "jsKBAtMenu": 1353,
+   "jsKBTotal": 7463,
+   "scriptsTotal": 34,
+   "modelsReadyMs": 1198
+  }
+ ],
+ "gzipKB": {
+  "models.js": 2595,
+  "split-models.js": 686
+ }
+}

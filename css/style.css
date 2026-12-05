@@ -586,3 +586,116 @@ blockquote{margin:14px 0 18px;padding:10px 14px;border-left:4px solid var(--red)
 .o-result b{font-family:var(--head);color:#ff5a8a;text-shadow:2px 2px 0 #2b1b2d;letter-spacing:2px;font-size:1.05rem;text-align:center}
 @media (max-width:640px){.o-sticker{width:104px;right:6px;bottom:6px}.o-say{right:70px;bottom:104px;width:150px;font-size:.7rem}}
 @media (prefers-reduced-motion:reduce){.omake-svg *{animation:none!important}.o-sticker,.o-sticker.out,.story.omake .story-card{animation:none}}
+
+/* ================= v11: цель, реплики, блокнот с доской, очки ================= */
+.goal{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:36;max-width:min(94vw,760px);padding:3px 14px;font:600 .74rem/1.5 var(--head);letter-spacing:1px;color:var(--gold);background:rgba(12,13,22,.82);border:1px solid var(--line);pointer-events:none;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:not(.in-case) .goal,body.talking .goal,body.modal-open .goal{display:none}
+.scene-goal{margin:8px 2px 0;font:600 .8rem var(--head);letter-spacing:1px;color:var(--gold)}
+.scene-legend{margin:4px 2px 0;font-size:.7rem;color:var(--muted);letter-spacing:.4px}
+.scene-legend b{color:var(--gold);font-weight:600}
+
+/* сюжетные страницы: говорящий назван явно */
+.story-text .sl{display:block;margin:0 0 .55em}
+.story-text .sl.wait{opacity:0}
+.story-text .sl-say{border-left:3px solid var(--c,#8a8a98);padding-left:.65em}
+.story-text .sl-narr{font-style:italic;opacity:.92}
+.sl-who{display:inline-block;margin-right:.6em;padding:0 .55em;font:600 .66rem/1.8 var(--head);letter-spacing:1.5px;color:#fff;background:var(--c,#4a4a58);vertical-align:.12em;text-transform:uppercase}
+.story.omake .sl-who{border-radius:10px}
+
+/* точки на месте: состояния */
+.hot.now{border:2px dashed var(--gold);background:rgba(232,184,74,.07)}
+.hot.now::before{border-color:var(--gold)}
+.hot.now .hot-label{opacity:1;background:#2b2412;border-color:var(--gold);color:var(--gold)}
+.hot.later{border-style:dotted;border-color:rgba(160,162,180,.4)}
+.hot.later .hot-label{background:#232638;color:#aeb0c4;border-color:#555a7a}
+.hot.lore:not(.seen){border-style:dotted}
+@media (hover:none){.hot.later .hot-label{opacity:.85}.hot.now .hot-label{opacity:1}}
+#notesBtn{position:relative}
+#notesBtn.has-new::after{content:attr(data-fresh);position:absolute;top:-7px;right:-7px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font:700 .66rem/17px var(--head);text-align:center}
+#notesBtn.has-new[data-fresh=""]::after{content:"";min-width:10px;height:10px;top:-4px;right:-4px;padding:0;line-height:10px;background:#7fd8ff}
+
+/* блокнот: вкладки, записи, доска */
+.notebook{width:min(560px,100%)}
+.nb-tabs{display:flex;gap:2px;margin:10px 0 4px;border-bottom:3px solid #0c0d16;flex-wrap:wrap}
+.nb-tab{font:600 .76rem var(--head);letter-spacing:1px;padding:7px 12px;min-height:40px;background:#e2d9bf;color:#3a3a46;border:2px solid #0c0d16;border-bottom:0;margin-bottom:-3px;touch-action:manipulation}
+.nb-tab.on{background:#f3ecd9;color:#a82c1e;box-shadow:inset 0 3px 0 var(--red)}
+.nb-tab u{text-decoration:none;margin-left:6px;background:var(--red);color:#fff;border-radius:9px;padding:0 6px;font-size:.66rem}
+.nb-chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+.nb-chip{font:600 .68rem var(--head);letter-spacing:1px;padding:5px 9px;min-height:32px;border:2px solid #6a6a7a;background:transparent;color:#333}
+.nb-chip.on{background:#2a3a7a;border-color:#2a3a7a;color:#fff}
+.nb-cat{font:600 .6rem var(--head);letter-spacing:1px;color:#8a8aa0;margin-left:8px;font-style:normal;vertical-align:middle}
+.nb-cat.ok{color:#2c7a4a}
+.notebook li.k-lore{border-left-color:#7a8fa0}
+.notebook li.k-card,.notebook li.k-theory{border-left-color:#2a3a7a}
+.notebook li.k-ded{border-left-color:#c8302a;background:rgba(200,48,42,.06)}
+.bd-help{font-size:.84rem;color:#4a4a58;margin:10px 0 8px}
+.bd-wrap{position:relative;padding:6px 0}
+.bd-cards{position:relative;z-index:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bd-lines{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:visible}
+.bd-card{position:relative;z-index:1;text-align:left;padding:7px 9px 8px;min-height:58px;background:#fffdf4;color:#1d1c24;border:2px solid #0c0d16;box-shadow:3px 3px 0 rgba(12,13,22,.35);transform:rotate(-.6deg);touch-action:manipulation}
+.bd-card:nth-child(2n){transform:rotate(.7deg)}
+.bd-card i{display:block;font:600 .56rem var(--head);letter-spacing:1.2px;color:#8a8aa0;font-style:normal}
+.bd-card b{display:block;font-family:var(--hand);font-size:1.05rem;line-height:1.1;color:#2a3a7a;font-weight:600}
+.bd-card.c-ded{background:#ffe9e4;border-color:#c8302a}
+.bd-card.c-ded b{color:#a82c1e}
+.bd-card.c-theory{background:#e8f0ff}
+.bd-card.c-detail{background:#eef2f2}
+.bd-card.live::after{content:"";position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%;background:#e8b84a}
+.bd-card.sel{outline:3px solid var(--red);outline-offset:1px;transform:rotate(0) scale(1.03)}
+.bd-read{margin:12px 0 4px;padding:8px 10px;background:rgba(255,255,255,.55);border-left:3px solid #2a3a7a;font-size:.88rem;line-height:1.45}
+.bd-read p{margin:0 0 6px}.bd-read b{color:#2a3a7a;margin-right:6px}
+.bd-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.bd-row .btn{min-height:40px}
+.bd-note{margin:8px 0;padding:8px 10px;font-size:.88rem;background:#fff;border-left:4px solid #8a8aa0}
+.bd-note.near{border-color:#e8b84a}.bd-note.miss{border-color:#c8302a}.bd-note.hint{border-color:#2a3a7a}
+.bd-count{font:600 .72rem var(--head);letter-spacing:1px;color:#6a6a7a;margin:8px 0}
+.ded{margin:10px 0;padding:8px 10px 8px 12px;border-left:4px solid #c8302a;background:rgba(255,255,255,.55)}
+.ded.k-contradiction{border-left-color:#2f6fa8}
+.ded b{font:600 .78rem var(--head);letter-spacing:1px;color:#a82c1e}
+.ded.k-contradiction b{color:#2f6fa8}
+.ded p{margin:4px 0 0;font-size:.9rem;line-height:1.45}
+.ded .ded-gain{color:#2c7a4a;font-size:.8rem}
+.thread{margin:10px 0;padding:8px 10px 8px 12px;border-left:4px dashed #6a4aa0;background:rgba(255,255,255,.55)}
+.thread b{font:600 .8rem var(--head);letter-spacing:1px;color:#4a2a8a}
+.thread p{margin:4px 0;font-size:.9rem;line-height:1.45}.thread small{color:#6a6a7a}
+@media (max-width:760px){.notebook{width:100%;padding:10px 12px 30px}.bd-cards{grid-template-columns:repeat(2,1fr)}}
+
+/* допрос и быстрые решения */
+.i-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.i-acts .btn{min-height:44px}
+.i-whisper{flex-basis:100%;margin:0;font-size:.84rem;color:var(--gold)}
+.i-offer{color:var(--gold)}
+.opt.sel{outline:3px solid var(--gold)}
+.qt-note{margin:6px 0 10px;font-size:.82rem;color:var(--muted)}
+.qt-o{min-height:52px;touch-action:manipulation}
+.qt-retry,.qt-go{min-height:48px;touch-action:manipulation}
+
+/* итог: разбор очков */
+.res-break{margin:10px 0 14px;display:grid;gap:8px;max-width:640px}
+.rb-row{display:grid;grid-template-columns:104px 1fr 70px;gap:2px 10px;align-items:center}
+.rb-l{font:600 .72rem var(--head);letter-spacing:1.2px;color:var(--gold)}
+.rb-bar{display:block;height:10px;background:#2a2d4a}.rb-bar b{display:block;height:100%;background:var(--red)}
+.rb-n{font:600 .8rem var(--head);text-align:right}
+.rb-row small{grid-column:2 / 4;color:var(--muted);font-size:.74rem;line-height:1.35}
+.rb-more{font-size:.82rem;color:#c4c3cf}.rb-more summary{cursor:pointer;min-height:32px}
+.rb-more table{width:100%;border-collapse:collapse;margin-top:6px}.rb-more td{padding:2px 6px;border-bottom:1px solid #2a2d4a}
+.rb-rule{margin:0;font-size:.74rem;color:var(--muted);line-height:1.4}
+@media (max-width:520px){.rb-row{grid-template-columns:84px 1fr 62px}}
+/* v11: нити на экране итога — тёмный фон */
+.res-threads{margin-top:6px;max-width:640px}
+.res-threads h3{margin:6px 0 2px;font:600 .78rem var(--head);letter-spacing:2px;color:var(--gold)}
+.res-threads .thread{background:rgba(255,255,255,.05);border-left-color:#8a6ad0}
+.res-threads .thread b{color:#d8c8ff}
+.res-threads .thread p{color:#c4c3cf;font-size:.84rem}
+/* v11: пока открыт блокнот, реплики и подсказки сдвигаются влево и не закрывают кнопки доски */
+@media (min-width:761px){
+  body.nb-open .dlg{left:calc((100% - min(560px,100%)) / 2);width:min(860px,calc(100% - min(560px,100%) - 24px))}
+  body.nb-open .tip{right:calc(min(560px,100%) + 12px)}
+}
+/* v11: надпись, пока качаются модели людей */
+.loading{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:90;padding:14px 22px;background:var(--washi,#f3ecd9);color:#16161e;border:3px solid #0c0d16;box-shadow:6px 6px 0 var(--red2);font:600 .9rem var(--head);letter-spacing:2px;animation:pop .22s ease-out}
+/* v11: подсказка поверх окна улики стоит под шапкой и не закрывает кнопки внизу */
+.modal-open .tip{top:64px;bottom:auto;left:12px;right:12px;margin:0 auto;width:min(440px,calc(100% - 24px));pointer-events:none}
+.modal-open .tip .tip-x,.modal-open .tip .btn{pointer-events:auto}
+/* v11: пока идёт реплика, подсказка лежит под ней — иначе на телефоне она перекрывала бы диалог, и его нельзя было бы закрыть */
+body.talking:not(.modal-open) .tip{z-index:50}

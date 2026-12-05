@@ -1,0 +1,29 @@
+{
+ "label": "lazy-models",
+ "runs": [
+  {
+   "cpuThrottle": "1x",
+   "menuMs": 238,
+   "domContentLoadedMs": 231,
+   "loadMs": 0,
+   "jsKBAtMenu": 1352,
+   "jsKBTotal": 7462,
+   "scriptsTotal": 34,
+   "modelsReadyMs": 501
+  },
+  {
+   "cpuThrottle": "4x",
+   "menuMs": 577,
+   "domContentLoadedMs": 534,
+   "loadMs": 545,
+   "jsKBAtMenu": 1352,
+   "jsKBTotal": 7462,
+   "scriptsTotal": 34,
+   "modelsReadyMs": 1211
+  }
+ ],
+ "gzipKB": {
+  "models.js": 2595,
+  "split-models.js": 686
+ }
+}
