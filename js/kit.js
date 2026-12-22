@@ -75,7 +75,10 @@
     const d = d3(cam, pts); if (!d) return '';
     const col = o.lit === false ? fill : lit(cam, fill, n, o.amb);
     const sw = o.sw != null ? o.sw : 2;
-    let s = `<path d="${d}" fill="${col}"${o.op != null ? ` fill-opacity="${o.op}"` : ''}${sw ? ` stroke="${o.stroke || INK}" stroke-width="${sw}" stroke-linejoin="round"` : ''}/>`;
+    // На округлых поверхностях грани перекрываются на долю пикселя без тёмных швов.
+    const edge = sw || (o.op == null ? .65 : 0);
+    const stroke = sw ? (o.stroke || INK) : col;
+    let s = `<path d="${d}" fill="${col}"${o.op != null ? ` fill-opacity="${o.op}"` : ''}${edge ? ` stroke="${stroke}" stroke-width="${edge}" stroke-linejoin="round"` : ''}/>`;
     if (o.tex) s += texture(cam, pts, o.tex, o.texScale);
     if (o.ao) s += `<path d="${d}" fill="url(#k-ao${o.ao === 'up' ? 'Up' : ''})" pointer-events="none"/>`;
     if (o.grime) s += `<path d="${d}" fill="#000" filter="url(#k-grime)" opacity="${o.grime}" pointer-events="none"/>`;

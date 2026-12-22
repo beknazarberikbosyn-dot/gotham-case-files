@@ -9,13 +9,8 @@
 
   /* Спектр по частям: тело, лицо в маске, шляпа (их собирает Art.spectre одной строкой) */
   function spectreParts() {
-    const inner = Art.spectre().replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
-    const i = inner.indexOf('<!-- свои седые волосы'), j = inner.indexOf('<!-- шляпа -->');
-    return {
-      body: inner.slice(0, i).replace(/^<g[^>]*>/, ''),
-      face: inner.slice(i, j),
-      hat: inner.slice(j).replace(/<\/g>\s*$/, '')
-    };
+    const head = Art.spectreHead(), brim = head.indexOf('<!-- шляпа -->');
+    return { body: Art.spectreBody(), face: head.slice(0, brim), hat: head.slice(brim) };
   }
 
   /* колесо из семи частей: булавка на галстуке */

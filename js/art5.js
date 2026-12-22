@@ -225,13 +225,10 @@
     if (o.shape === 'closed') return `<path d="M${x - w} ${y} Q${x} ${y + 4} ${x + w} ${y}" stroke="#1a1416" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
     if (o.shape === 'down') return `<path d="M${x - w} ${y} Q${x} ${y - 3} ${x + w} ${y} Q${x} ${y + 4} ${x - w} ${y}Z" fill="#f2ece2"/><path d="M${x - w + 2} ${y + 1} Q${x} ${y + 3.6} ${x + w - 2} ${y + 1}" fill="${iris}"/><path d="M${x - w} ${y} Q${x} ${y - 3} ${x + w} ${y}" stroke="#1a1416" stroke-width="2.8" fill="none"/>${red}`;
     const top = o.shape === 'narrow' ? 2.4 : o.shape === 'wide' ? 6 : 4.2, bot = o.shape === 'wide' ? 5 : 3.4, dx = o.look || 0;
-    return `<path d="M${x - w} ${y} Q${x} ${y - top * 1.6} ${x + w} ${y} Q${x} ${y + bot} ${x - w} ${y}Z" fill="#f6f1ea" stroke="#1a1416" stroke-width="1.6"/>
-      <circle cx="${x + dx}" cy="${y + 0.4}" r="${Math.min(top, 3.8)}" fill="${iris}"/><circle cx="${x + dx - 1}" cy="${y - 1}" r="1" fill="#fff"/>
-      <path d="M${x - w} ${y} Q${x} ${y - top * 1.6} ${x + w} ${y}" stroke="#1a1416" stroke-width="2.6" fill="none" stroke-linecap="round"/>${red}`;
+    return Art.inkEye(x, y, w, top, bot, iris, dx) + red;
   };
   const brow = (x1, y1, x2, y2, w, col, arch) => `<path d="M${x1} ${y1} Q${(x1 + x2) / 2} ${Math.min(y1, y2) - (arch || 2)} ${x2} ${y2}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
   const nose = (x, y, l, col) => `<path d="M${x + 1} ${y} Q${x - 2} ${y + l * 0.7} ${x - 4} ${y + l} Q${x} ${y + l + 4} ${x + 5} ${y + l}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/><path d="M${x - 5} ${y + l + 1} Q${x - 3} ${y + l + 3} ${x - 1} ${y + l + 2}" stroke="${col}" stroke-width="1.4" fill="none" opacity=".7"/>`;
-  const ht = (o) => `<rect y="200" width="240" height="100" fill="url(#g-ht)" opacity="${o || 0.12}"/>`;
   const neck = (cx, y1, y2, w, fill) => `<path d="M${cx - w / 2} ${y1} L${cx - w / 2} ${y2} Q${cx} ${y2 + 8} ${cx + w / 2} ${y2} L${cx + w / 2} ${y1}Z" fill="${fill}" stroke="${INK}" stroke-width="2"/><path d="M${cx + w / 2 - 6} ${y1 + 2} L${cx + w / 2 - 4} ${y2 - 2}" stroke="#000" stroke-width="5" opacity=".12"/>`;
   // сакура из ткани: пять лепестков-капель
   const sakura = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k || 1})">${[0, 72, 144, 216, 288].map(a => `<path d="M0 0 Q-5 -7 0 -12 Q5 -7 0 0Z" fill="#f6c8d4" stroke="#a8586e" stroke-width="1" transform="rotate(${a})"/>`).join('')}<circle r="2.2" fill="#e8a23a"/><path d="M0 6 L-3 16 M0 6 L3 16" stroke="#a8586e" stroke-width="1.6"/></g>`;
@@ -254,8 +251,7 @@
     return uniq(svg(`<defs><radialGradient id="t-rs" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#e2b894"/><stop offset=".7" stop-color="#c49470"/><stop offset="1" stop-color="#9a6e50"/></radialGradient></defs>
       ${suit('#18181d', '#101014', '#22222a', '#0c0c10', 6)}
       ${sakura(170, 248, 1.15)}
-      ${ht()}
-      ${neck(cx, 168, 210, 34, '#b8896a')}
+      ${neck(cx, 168, 210, 34, '#b8896a')}${Art.tailoring(34)}
       ${ears(cx, 126, w, '#c8987a')}
       ${head(cx, top, w, h, 0.4, 'url(#t-rs)')}
       ${cheekShade(cx, top, w, h, '#8a5e42')}
@@ -290,8 +286,7 @@
       <path d="M80 196 L58 156 L96 186 L108 206 L120 296 L94 300 L64 240 L84 226Z" fill="#6a6e78" stroke="${INK}" stroke-width="2.5"/>
       <path d="M160 196 L182 156 L144 186 L132 206 L120 296 L146 300 L176 240 L156 226Z" fill="#4a4e58" stroke="${INK}" stroke-width="2.5"/>
       <path d="M52 236 Q60 246 56 262M188 236 Q180 248 184 262" stroke="#3a3e46" stroke-width="2" fill="none"/>
-      ${ht(0.14)}
-      ${neck(cx, 166, 206, 52, '#b48460')}
+      ${neck(cx, 166, 206, 52, '#b48460')}${Art.tailoring(52)}
       <!-- витой провод наушника -->
       <path d="M168 132 Q176 150 170 164 Q166 176 172 190 Q176 200 168 210" stroke="#1a1a1e" stroke-width="2.4" fill="none"/>
       ${Array.from({ length: 9 }, (_, i) => `<path d="M${168 + Math.sin(i) * 3} ${140 + i * 8} q4 2 0 5" stroke="#3a3a40" stroke-width="1.4" fill="none"/>`).join('')}
@@ -324,8 +319,7 @@
       <path d="M10 268 L230 268" stroke="#d8dde4" stroke-width="10"/><path d="M10 268 L230 268" stroke="#9aa0a8" stroke-width="1"/><path d="M10 288 L230 288" stroke="#d8dde4" stroke-width="8"/>
       <path d="M84 202 L120 236 L156 202 L150 196 L120 222 L90 196Z" fill="#c45a12" stroke="${INK}" stroke-width="2.5"/>
       <path d="M120 236 L120 300" stroke="#8a3a0a" stroke-width="3"/><path d="M114 240 L114 300" stroke="#9aa0a8" stroke-width="2" stroke-dasharray="3 3"/>
-      ${ht(0.1)}
-      ${neck(cx, 172, 214, 40, '#c87a62')}
+      ${neck(cx, 172, 214, 40, '#c87a62')}${Art.tailoring(40)}
       ${ears(cx, 132, w, '#d88a70')}
       ${!caught ? '<path d="M164 112 L172 110 L170 140 L162 142Z" fill="#e8c24a" stroke="#0e0f18" stroke-width="1.6"/><path d="M168 108 L170 104" stroke="#555" stroke-width="2"/>' : ''}
       ${head(cx, top, w, h, 0.36, 'url(#t-ys)')}
@@ -366,8 +360,7 @@
       <path d="M40 300 L48 244 L90 220 L104 300ZM200 300 L192 244 L150 220 L136 300Z" fill="#7a7c80" stroke="${INK}" stroke-width="2.5"/>
       ${[250, 266, 282].map(y => `<path d="M46 ${y} L100 ${y + 4}M194 ${y} L140 ${y + 4}" stroke="#5a5c60" stroke-width="1.6"/>`).join('')}
       <path d="M100 218 L120 240 L140 218" stroke="${INK}" stroke-width="2" fill="#8a9ab8"/>
-      ${ht(0.12)}
-      ${neck(cx, 180, 222, 30, '#b48464')}
+      ${neck(cx, 180, 222, 30, '#b48464')}${Art.tailoring(30)}
       ${ears(cx, 150, w, '#c49474')}
       ${head(cx, top, w, h, 0.3, 'url(#t-hs)')}
       ${cheekShade(cx, top, w, h, '#7a5038')}
@@ -414,8 +407,7 @@
       <!-- закатанные рукава, половник -->
       <path d="M18 270 Q22 256 40 252 L52 268 Q34 276 22 284Z" fill="#cc9a78" stroke="${INK}" stroke-width="2"/><path d="M14 262 Q26 250 44 248" stroke="#e8e2d6" stroke-width="6" stroke-linecap="round"/>
       <path d="M40 258 L70 186" stroke="#7a5a3a" stroke-width="5" stroke-linecap="round"/><path d="M60 186 Q70 172 84 182 Q80 196 66 196Z" fill="#b48a5a" stroke="${INK}" stroke-width="2"/>
-      ${ht(0.1)}
-      ${neck(cx, 176, 216, 30, '#b8866a')}
+      ${neck(cx, 176, 216, 30, '#b8866a')}${Art.tailoring(30)}
       ${ears(cx, 140, w, '#c49070')}
       ${head(cx, top, w, h, 0.28, 'url(#t-cs)')}
       ${cheekShade(cx, top, w, h, '#8a5a40')}
@@ -450,8 +442,7 @@
       <path d="M92 208 L104 230 L120 222 L136 230 L148 208" fill="#22222a" stroke="${INK}" stroke-width="2"/><path d="M106 224 L120 300 L134 224" fill="#f2f0ea" stroke="${INK}" stroke-width="1.6"/>
       <g fill="#c9a24a" stroke="${INK}" stroke-width="1">${[250, 272, 294].map(y => `<circle cx="${116 - (y - 250) * 0.02}" cy="${y}" r="3"/>`).join('')}</g>
       ${sakura(70, 250, 1)}
-      ${ht(0.12)}
-      ${neck(cx, 170, 214, 26, '#c49470')}
+      ${neck(cx, 170, 214, 26, '#c49470')}${Art.tailoring(26)}
       ${ears(cx, 130, w, '#d4a07c')}
       ${head(cx, top, w, h, 0.24, 'url(#t-hr)')}
       ${cheekShade(cx, top, w, h, '#8a5e44')}
@@ -481,8 +472,7 @@
       <path d="M62 300 L68 232 Q120 246 172 232 L178 300Z" fill="#7a4a2a" stroke="${INK}" stroke-width="3"/><path d="M68 232 L58 210M172 232 L182 210" stroke="#5a3418" stroke-width="5"/>
       ${[[90, 262, 9], [140, 276, 7], [116, 290, 6], [154, 252, 5]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.6}" fill="#1a120c" opacity=".55"/>`).join('')}
       <path d="M80 246 Q120 256 160 246" stroke="#9a6a42" stroke-width="2" fill="none"/>
-      ${ht(0.12)}
-      ${neck(cx, 172, 214, 30, '#b4825e')}
+      ${neck(cx, 172, 214, 30, '#b4825e')}${Art.tailoring(30)}
       ${ears(cx, 136, w, '#c49070')}
       ${head(cx, top, w, h, 0.3, 'url(#t-gs)')}
       ${cheekShade(cx, top, w, h, '#7a4e34')}
@@ -506,8 +496,7 @@
     return uniq(svg(`<defs><radialGradient id="t-js" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#f2cca8"/><stop offset=".7" stop-color="#d6a682"/><stop offset="1" stop-color="#a87a5a"/></radialGradient></defs>
       ${suit('#1d2a4e', '#141e3a', '#24335c', '#c8302a')}
       <path d="M150 232 L172 228 L174 240 L152 244Z" fill="#d9b44a" stroke="${INK}" stroke-width="1.6"/>
-      ${ht(0.12)}
-      ${neck(cx, 172, 212, 26, '#c49470')}
+      ${neck(cx, 172, 212, 26, '#c49470')}${Art.tailoring(26)}
       ${ears(cx, 132, w, '#d4a07c')}
       ${head(cx, top, w, h, 0.26, 'url(#t-js)')}
       ${cheekShade(cx, top, w, h, '#8a5e44')}

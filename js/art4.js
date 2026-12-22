@@ -24,6 +24,20 @@
     if (hi) s += `<path d="${limb(x1 - nx * o * 1.2, y1 - ny * o * 1.2, x2 - nx * o * 1.2, y2 - ny * o * 1.2, w1 * 0.16, w2 * 0.16, 0)}" fill="${hi}" opacity=".55"/>`;
     return s;
   }
+  // Один контур на весь рукав или штанину. Заливка закрывает линии внутри сгиба.
+  function joint(x, y, jx, jy, ex, ey, w, jointW, endW, b1, b2, base, shade, hi, sw = 2.4) {
+    const d = limb(x, y, jx, jy, w, jointW, b1) + limb(jx, jy, ex, ey, jointW, endW, b2);
+    const len = Math.hypot(ex - jx, ey - jy) || 1;
+    const angle = Math.atan2(ey - jy, ex - jx) * 180 / Math.PI - 90;
+    const fold = jointW * .38;
+    return `<path d="${d}" stroke="${INK}" stroke-width="${sw*1.6}" stroke-linejoin="round" fill="${base}" paint-order="stroke fill"/>
+      <path d="${limb(x+w*.2,y,jx+jointW*.2,jy,w*.42,jointW*.42,b1*.4) + limb(jx+jointW*.2,jy,ex+endW*.2,ey,jointW*.42,endW*.42,b2*.4)}" fill="${shade}" opacity=".75"/>
+      ${hi ? `<path d="M${x-w*.33} ${y}Q${(x+jx-w)/2} ${(y+jy)/2} ${jx-jointW*.32} ${jy-5}L${x-w*.18} ${y}Z" fill="${hi}" opacity=".7"/>` : ''}
+      <g transform="translate(${jx} ${jy}) rotate(${angle})">
+        <path d="M${-fold} -5 L${fold} 2 L${-fold*.32} 0 L${fold*.5} ${Math.min(len*.2,fold)}Z" fill="${shade}"/>
+      </g>`;
+  }
+
   const put = (inner, vb, x, y, w, h, extra) => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${vb}"${extra || ''}>${inner}</svg>`;
   const inner = s => s.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
 
@@ -72,7 +86,6 @@
       <path d="M150 216 Q146 200 156 194 L166 192 Q178 196 178 210 L176 226 Q166 234 156 230Z" fill="#1c1c22" stroke="${INK}" stroke-width="2.5"/>
       <path d="M154 196 L150 176 Q151 170 156 171 L161 192" fill="#1c1c22" stroke="${INK}" stroke-width="2.5"/>
       <path d="M160 202 Q168 200 174 206M158 212 Q166 210 172 216" stroke="#3a3a44" stroke-width="1.6" fill="none"/>
-      <rect x="0" y="200" width="240" height="350" fill="url(#g-ht)" opacity=".12"/>
       ${Art.spectreHead()}`;
   }
 
@@ -176,12 +189,10 @@
       <path d="M266 262 Q246 344 290 396 Q270 380 256 330 Q250 296 266 262Z" fill="#d8a632"/>
       <path d="M140 200 Q130 280 160 350M170 190 Q186 270 230 340M200 200 Q226 250 250 300" stroke="#1f3a8a" stroke-width="3" fill="none"/>
       <!-- задняя нога -->
-      ${seg(162, 262, 178, 332, 32, 23, 5, suit, suitD, suitL)}
-      ${seg(178, 332, 186, 392, 23, 15, 4, suit, suitD, suitL)}
+      ${joint(162, 262, 178, 332, 186, 392, 32, 23, 15, 5, 4, suit, suitD, suitL)}
       ${seg(184, 378, 190, 414, 18, 12, 1, '#d8a632', '#8a5f12', '#fff0b0')}
       <!-- передняя нога, согнута -->
-      ${seg(140, 262, 116, 318, 34, 25, 6, suit, suitD, suitL)}
-      ${seg(116, 318, 128, 378, 24, 15, 5, suit, suitD, suitL)}
+      ${joint(140, 262, 116, 318, 128, 378, 34, 25, 15, 6, 5, suit, suitD, suitL)}
       ${seg(127, 364, 138, 400, 19, 12, 1, '#d8a632', '#8a5f12', '#fff0b0')}
       <path d="M112 318 Q116 312 122 316" stroke="${suitD}" stroke-width="2" fill="none"/>
       <!-- торс -->
@@ -221,12 +232,10 @@
     const skin = '#e7b68f', skinD = '#bf8562', skinL = '#f7d6b8';
     const fig = `
       <!-- опорная нога -->
-      ${seg(128, 296, 106, 350, 56, 42, 8, skin, skinD, skinL, 3)}
-      ${seg(106, 350, 102, 402, 40, 28, 6, skin, skinD, skinL, 3)}
+      ${joint(128, 296, 106, 350, 102, 402, 56, 42, 28, 8, 6, skin, skinD, skinL, 3)}
       <path d="M78 404 Q88 396 104 396 Q124 398 128 410 Q104 416 78 412Z" fill="${skin}" stroke="${INK}" stroke-width="2.5"/>
       <!-- поднятая нога -->
-      ${seg(178, 288, 232, 236, 58, 44, 8, skin, skinD, skinL, 3)}
-      ${seg(232, 236, 262, 192, 42, 28, 6, skin, skinD, skinL, 3)}
+      ${joint(178, 288, 232, 236, 262, 192, 58, 44, 28, 8, 6, skin, skinD, skinL, 3)}
       <path d="M254 186 Q262 170 276 170 Q290 174 286 188 Q276 198 262 200Z" fill="${skin}" stroke="${INK}" stroke-width="2.5"/>
       <path d="M226 234 Q232 228 240 234" stroke="${skinD}" stroke-width="2" fill="none"/>
       <!-- огромное тело -->
@@ -243,8 +252,7 @@
       ${[[112, 270], [136, 278], [168, 278], [194, 268]].map(([x, y]) => `<path d="M${x} ${y} l8 0 l-6 10 l8 0 l-6 10 l8 0 l-6 10" stroke="#fff" stroke-width="3" fill="none" stroke-linejoin="round"/>`).join('')}
       <!-- руки -->
       <ellipse cx="104" cy="182" rx="26" ry="22" fill="${skin}" stroke="${INK}" stroke-width="2.5"/>
-      ${seg(102, 186, 62, 210, 40, 32, 6, skin, skinD, skinL, 3)}
-      ${seg(62, 210, 32, 200, 32, 24, 4, skin, skinD, skinL, 3)}
+      ${joint(102, 186, 62, 210, 32, 200, 40, 32, 24, 6, 4, skin, skinD, skinL, 3)}
       <path d="M30 210 Q18 206 16 190 L18 172 L24 172 L24 184 L26 168 L32 168 L32 184 L36 170 L42 172 L40 190 Q42 206 36 212Z" fill="${skin}" stroke="${INK}" stroke-width="2"/>
       <ellipse cx="200" cy="180" rx="24" ry="21" fill="${skin}" stroke="${INK}" stroke-width="2.5"/>
       ${seg(202, 186, 222, 222, 38, 30, 5, skin, skinD, skinL, 3)}
@@ -328,5 +336,5 @@
   // фигура героя для пиксельной улицы: то же, но без надписей
   const POSTERS = { zenith: posterZenith, sumo: posterSumo, stein: posterStein };
 
-  Object.assign(window.Art, { limb, seg, put, inner, spectreFull, sayoFull, sayo, posterZenith, posterSumo, posterStein, POSTERS });
+  Object.assign(window.Art, { limb, seg, joint, put, inner, spectreFull, sayoFull, sayo, posterZenith, posterSumo, posterStein, POSTERS });
 })();
