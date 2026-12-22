@@ -399,25 +399,57 @@
 
   /* ================= ФОНЫ ДЛЯ СЮЖЕТНЫХ СТРАНИЦ ================= */
   function skyline(w, base, col, seed) {
-    let k = seed || 3; const rnd = () => { k = (k * 9301 + 49297) % 233280; return k / 233280; };
-    let s = '', x = 0, win = '';
-    while (x < w) {
-      const bw = 30 + rnd() * 60, bh = 60 + rnd() * 180, t = rnd();
-      if (t < 0.18) { // пагода-крыша
-        s += `M${x} ${base}V${base - bh * 0.6}L${x - 8} ${base - bh * 0.6}Q${x + bw / 2} ${base - bh * 0.6 - 26} ${x + bw + 8} ${base - bh * 0.6}L${x + bw} ${base - bh * 0.6}V${base}Z`;
-      } else s += `M${x} ${base}V${base - bh}H${x + bw}V${base}Z`;
-      for (let i = 0; i < 6; i++) if (rnd() < 0.5) win += `<rect x="${(x + 6 + rnd() * (bw - 14)).toFixed(0)}" y="${(base - 10 - rnd() * (bh * 0.55)).toFixed(0)}" width="4" height="6"/>`;
-      x += bw + 2;
+    let k = seed, out = '';
+    const rnd = () => (k = (k * 9301 + 49297) % 233280) / 233280;
+    for (let x = -12; x < w;) {
+      const bw = Math.floor(32 + rnd() * 68), h = Math.floor(76 + rnd() * 177);
+      const side = Math.round(bw * .27), front = bw - side;
+      let warm = '', cold = '', balconies = '';
+      for (let y = 12; y < h - 8; y += 13) {
+        if (rnd() < .24) balconies += `M0 ${y+6}h${front}v3H0Z`;
+        for (let i = 4; i < front - 6; i += 8) {
+          const a = rnd(), pane = `M${i} ${y}h5v${a < .14 ? 5 : 2}h-5Z`;
+          if (a < .16) warm += pane;
+          else if (a < .43) cold += pane;
+        }
+      }
+      out += `<g transform="translate(${x} ${base-h})">
+        <path d="M0 ${h}V0H6V-7H${side}V0H${bw}V${h}Z" fill="${col}"/>
+        <path d="M0 1H${front}V${h}H0Z" fill="#8ca0e3" opacity=".12"/>
+        <path d="M0 1H${front}M5 -7H${side}M${front} 0V${h}" stroke="#a5bde3" opacity=".4"/>
+        ${rnd() < .46 ? '<path d="M12 -6V-42M6 -26h13M7 -30h10" stroke="#151a31" stroke-width="1.6"/><circle cx="12" cy="-42" r="1.4" fill="#ff7977"/>' : ''}
+        <path d="${balconies}" fill="#080c21" opacity=".52"/>
+        <path d="${cold}" fill="#8dbceb" opacity=".5"/>
+        <path d="${warm}" fill="#ffbf7b" opacity=".8"/>
+      </g>`;
+      x += bw - 1;
     }
-    return `<path d="${s}" fill="${col}"/><g fill="#f2c46b" opacity=".75">${win}</g>`;
+    return out;
   }
+
   const BG = {
-    city: () => `<defs><linearGradient id="b-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#090c24"/><stop offset=".7" stop-color="#2b2350"/><stop offset="1" stop-color="#5a2f52"/></linearGradient><linearGradient id="b-beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff0b0" stop-opacity=".5"/><stop offset="1" stop-color="#fff0b0" stop-opacity="0"/></linearGradient></defs>
-      <rect width="960" height="540" fill="url(#b-sky)"/><circle cx="780" cy="110" r="46" fill="#f6efd8"/><circle cx="764" cy="100" r="46" fill="#f6efd8" opacity=".15"/>
-      <path d="M200 540 L320 0 H360 L230 540Z" fill="url(#b-beam)"/><path d="M640 540 L560 0 H600 L670 540Z" fill="url(#b-beam)" opacity=".7"/>
-      ${skyline(960, 460, '#151a38', 5)}${skyline(960, 540, '#0b0e20', 11)}
-      <rect x="552" y="150" width="126" height="182" fill="#0c0d16"/>${place(Art.posterZenith(), 556, 154, 118, 174)}<path d="M560 340 L540 380M670 340 L690 380" stroke="#0c0d16" stroke-width="5"/><ellipse cx="615" cy="150" rx="90" ry="14" fill="#fff3c8" opacity=".25"/>
-      ${rainLines(0, 0, 960, 540, 150, '#b9c8ff', 5)}`,
+    city: () => `<defs>
+      <linearGradient id="b-sky" x2="0" y2="1"><stop stop-color="#111931"/><stop offset=".38" stop-color="#405187"/><stop offset=".7" stop-color="#b37184"/><stop offset="1" stop-color="#382545"/></linearGradient>
+      <radialGradient id="b-halo"><stop stop-color="#fffceb"/><stop offset=".29" stop-color="#bde8ff" stop-opacity=".66"/><stop offset=".52" stop-color="#78a6fb" stop-opacity=".28"/><stop offset="1" stop-color="#75baff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="b-cloud" x2="0" y2="1"><stop stop-color="#1c2451"/><stop offset="1" stop-color="#6c78a9" stop-opacity=".12"/></linearGradient>
+    </defs>
+      <rect width="960" height="540" fill="url(#b-sky)"/>
+      <circle cx="808" cy="110" r="224" fill="url(#b-halo)"/>
+      <circle cx="808" cy="110" r="57" fill="#fff8e3"/>
+      <path d="M756 99Q760 77 780 66L778 76L793 81L782 91L785 102L802 110L794 124L776 121L767 111Z M827 66L839 75L832 89L820 82Z M841 136L854 130L839 149L819 156Z" fill="#e2cdbc" opacity=".44"/>
+      <path d="M960 42Q924 35 905 61Q877 61 857 82L784 90L901 89L843 99L960 96ZM0 80Q249 4 371 53Q419 45 475 106Q542 78 569 128Q611 115 665 142L816 151L706 156L762 165L430 182L0 214Z" fill="url(#b-cloud)"/>
+      <path d="M960 96L849 100L933 100M522 141L617 138L691 146L614 144L648 149M710 162L883 159L790 165" fill="#b4cbff" opacity=".72"/>
+      ${skyline(960, 454, '#30375b', 5)}
+      <rect y="210" width="960" height="245" fill="url(#b-halo)" opacity=".23"/>
+      ${skyline(960, 540, '#10162d', 11)}
+      <path d="M0 26Q364 196 960 9M0 32Q364 232 960 10M0 46Q380 281 960 18" stroke="#101127" stroke-width="1.6" fill="none" opacity=".82"/>
+      <g transform="translate(323 171) rotate(-4)">
+        <path d="M12 158V223L102 156V219L12 158M-6 160H120" stroke="#111322" stroke-width="6" fill="none"/>
+        <rect width="116" height="164" fill="#16192a"/>${place(Art.posterZenith(), 4, 4, 108, 156)}
+        <path d="M12 0v-8h16M78 0v-8h16" stroke="#191a29" stroke-width="5"/>
+        <path d="M19 -5h11M85 -5h11" stroke="#ffd792" stroke-width="3"/>
+      </g>
+      ${rainLines(0, 0, 960, 540, 190, '#cbdfff', 5)}`,
     office: () => `<rect width="960" height="540" fill="#2a1f1a"/><rect x="0" y="420" width="960" height="120" fill="#1a120e"/>
       <rect x="560" y="60" width="330" height="260" fill="#0d1230" stroke="#3a2a20" stroke-width="10"/>${Array.from({ length: 12 }, (_, i) => `<rect x="566" y="${66 + i * 21}" width="318" height="9" fill="#c9b48a" opacity=".55"/>`).join('')}
       <rect x="600" y="150" width="40" height="20" fill="#ff4f8a" opacity=".7" filter="url(#g-soft3)"/>
@@ -463,7 +495,7 @@
       return portraitAt(key, mood, x, y != null ? y : 540 - h + 22, w, h, side, flip);
     };
     const t = p.layout === 'title';
-    return uniq(svg(`<g data-cam="bg">${(BG[p.bg] || BG.city)()}</g><g data-cam="mid">${put(p.left, p.leftMood, t ? 300 : 40, false, t ? 1.22 : 1, null, 'left')}${put(p.right, p.rightMood, t ? 640 : 590, true, t ? 0.98 : 1, null, 'right')}</g><rect width="960" height="540" fill="url(#g-grain)" opacity=".16"/>`, VB, 'story-svg').replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" '));
+    return uniq(svg(`<g data-cam="bg">${(BG[p.bg] || BG.city)()}</g><g data-cam="mid">${put(p.left, p.leftMood, t ? 423 : 40, false, t ? 1.18 : 1, null, 'left')}${put(p.right, p.rightMood, t ? 660 : 590, true, t ? .96 : 1, null, 'right')}</g><rect width="960" height="540" fill="url(#g-grain)" opacity=".08"/>`, VB, 'story-svg').replace('<svg ', `<svg preserveAspectRatio="${t ? 'xMax' : 'xMid'}YMid slice" `));
   }
 
   Object.assign(window.Art, { kitchen, fishshop, diner, harbor, box, page, portraitAt, BG, rainLines, marker });

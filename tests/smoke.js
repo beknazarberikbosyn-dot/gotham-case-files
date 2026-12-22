@@ -46,6 +46,30 @@ const dismiss = async page => { for (let i = 0; i < 30 && await page.isVisible('
     L.assert(!errors.length, errors.join(' | ')); await ctx.close();
   });
 
+  await T.test('портреты: слои, выражения лица и маски глаз', async () => {
+    const { ctx, page, errors } = await fresh(browser, url);
+    const faults = await page.evaluate(() => {
+      const host = document.createElement('div'), bad = [];
+      document.body.append(host);
+      for (const [name, mood] of [['san', 'annoyed'], ['san', 'surprised'], ['san', 'smile'],
+        ['spectre'], ['spectre', 'terror'], ['oda'], ['ryuto'], ['yui']]) {
+        host.insertAdjacentHTML('beforeend', Art[name]({ mood }));
+        const svg = host.lastElementChild;
+        Live.face(svg, name);
+        if (svg.querySelectorAll('.pf-head').length !== 1 || svg.querySelectorAll('.pf-body').length !== 1) bad.push(name);
+        if (name !== 'spectre' && mood !== 'smile' && svg.querySelectorAll('.pf-head [data-gaze]').length !== 2) bad.push(name);
+        if (/NaN|undefined/.test(svg.innerHTML)) bad.push(name);
+      }
+      const masks = [...host.querySelectorAll('clipPath')].map(el => el.id);
+      if (new Set(masks).size !== masks.length) bad.push('повтор id маски');
+      host.remove();
+      return bad;
+    });
+    L.assert(!faults.length, faults.join(', '));
+    L.assert(!errors.length, errors.join(' | '));
+    await ctx.close();
+  });
+
   await T.test('модели грузятся лениво, плоский запасной вариант цел', async () => {
     const { ctx, page, errors } = await fresh(browser, url);
     await page.waitForFunction(() => window.Fig3D && (Fig3D.settled || Fig3D.ok === false || Fig3D.ok === true), null, { timeout: 30000 }).catch(() => {});

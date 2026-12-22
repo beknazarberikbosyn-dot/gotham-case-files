@@ -68,11 +68,25 @@
       s += K.box(C, [X0, CEIL - 0.08, Z1 - 0.04], [X1 - X0, 0.08, 0.04], { c: '#4a3626', sw: 1 });
       s += K.face(C, [[X0, 0, -3], [X1, 0, -3], [X1, 0, Z1], [X0, 0, Z1]], '#5a3c26', { n: [0, 1, 0], sw: 0, tex: 'k-planks', texScale: [6, 7] });
       s += `<path d="${K.d3(C, [[X0, 0.001, -3], [X1, 0.001, -3], [X1, 0.001, Z1], [X0, 0.001, Z1]])}" fill="#000" filter="url(#k-grime)" opacity=".14"/>`;
+      // Отблеск мокрого окна на кафеле, плинтус и тени у стены.
+      s += K.face(C, wallQ(-1.82, 1.38, .8, 1.31, Z1-.002), '#769195', {tex:'k-tile', texScale:[8, 1.3], sw:1});
+      s += K.box(C, [X0,0,Z1-.05], [X1-X0,.09,.05], {c:'#413331', sw:1});
+      s += K.glow(...C.P([.12,1.66,Z1]), 230, 135, '#84b9ff', .24);
+      s += K.floorShadow(C, -1.86, Z1-.8, 2.3, Z1, .5);
       // окно с ночным городом и дождём
       const win = wallQ(-0.75, 0.95, 1.08, 2.05, Z1 - 0.01);
       s += K.face(C, wallQ(-0.83, 1.03, 1.0, 2.13, Z1 - 0.005), '#3a2718', { n: [0, 0, -1], sw: 1.8 });
       s += onQ(C, win, `<svg viewBox="0 0 170 97"><defs><linearGradient id="kw-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1330"/><stop offset="1" stop-color="#23264a"/></linearGradient></defs><rect width="170" height="97" fill="url(#kw-sky)"/><rect x="8" y="40" width="40" height="57" fill="#141633"/><rect x="56" y="26" width="52" height="71" fill="#0f112a"/><rect x="114" y="46" width="50" height="51" fill="#171a3a"/>${[[14, 48], [24, 62], [14, 78], [64, 34], [80, 52], [96, 34], [122, 56], [140, 72], [150, 54]].map(([x, y]) => `<rect x="${x}" y="${y}" width="5" height="6" fill="#f2c46b" opacity=".85"/>`).join('')}<rect x="66" y="66" width="30" height="10" rx="2" fill="#ff4f8a" opacity=".9"/><rect x="128" y="20" width="10" height="30" rx="2" fill="#33e0d0" opacity=".8"/>${rainSvg(170, 97, 70, 7)}</svg>`);
       s += `<path d="${K.line3(C, [0.1, 1.08, Z1 - 0.02], [0.1, 2.05, Z1 - 0.02])}${K.line3(C, [-0.75, 1.56, Z1 - 0.02], [0.95, 1.56, Z1 - 0.02])}" stroke="#3a2718" stroke-width="4"/>`;
+      s += onQ(C, wallQ(-.9, 1.1, .95, 2.18, Z1-.03), `<svg viewBox="0 0 200 123">
+        <path d="M12 5H188M12 114H188" stroke="#9fbaca" opacity=".66" stroke-width="2"/>
+        ${[1,-1].map(d => `<g transform="translate(${d===1?0:200} 0) scale(${d} 1)">
+          <path d="M4 5Q13 43 9 67L3 112Q19 119 33 110L17 68Q41 27 40 5Z" fill="#516077" stroke="#202033" stroke-width="2"/>
+          <path d="M10 7L14 53L18 8L18 42L28 6L14 68L12 105L20 90L24 113L27 112L19 70Q44 14 38 6Z" fill="#8193a5"/>
+          <path d="M14 69L19 112L21 109L16 72L32 18L17 55Z" fill="#c6d2ca"/>
+          <path d="M7 66L21 64L21 70L8 72Z" fill="#c39b5c" stroke="#322134"/>
+        </g>`).join('')}
+      </svg>`);
       // фото выпуска 1979
       s += K.face(C, wallQ(-2.5, -1.8, 1.4, 1.97, Z1 - 0.015), '#5b3e28', { n: [0, 0, -1], sw: 1.6 });
       s += onQ(C, photo, `<svg viewBox="0 0 60 47"><rect width="60" height="47" fill="#cbbd9a"/>${Array.from({ length: 12 }, (_, i) => `<circle cx="${7 + (i % 6) * 9.2}" cy="${14 + Math.floor(i / 6) * 16}" r="3.2" fill="#6e5c44"/><rect x="${4 + (i % 6) * 9.2}" y="${18 + Math.floor(i / 6) * 16}" width="6" height="7" fill="#6e5c44"/>`).join('')}<rect x="2" y="41" width="56" height="4" fill="#a8956e"/></svg>`);
@@ -81,10 +95,24 @@
       [-1.8, -0.75, 0.3].forEach(x => { s += `<path d="${K.line3(C, [x + 1.05, 0.05, Z1 - 0.621], [x + 1.05, 0.8, Z1 - 0.621])}" stroke="${INK}" stroke-width="1.4"/>`; s += K.box(C, [x + 0.42, 0.62, Z1 - 0.64], [0.2, 0.035, 0.02], { c: '#c9b07a', sw: 0.8 }); });
       s += K.box(C, [-1.84, 0.82, Z1 - 0.66], [3.23, 0.05, 0.66], { c: { top: '#9aa2a3', front: '#7a8283', side: '#7a8283' }, sw: 1.4, tex: { top: 'k-metal' } });
       s += K.face(C, [[-0.5, 0.873, Z1 - 0.52], [0.4, 0.873, Z1 - 0.52], [0.4, 0.873, Z1 - 0.12], [-0.5, 0.873, Z1 - 0.12]], '#5a6264', { n: [0, 1, 0], sw: 1.2 });
-      s += K.tube(C, [-0.05, 0.87, Z1 - 0.08], [-0.05, 1.18, Z1 - 0.08], 0.018, '#b9c1c2', { n: 8 }) + K.tube(C, [-0.05, 1.18, Z1 - 0.08], [-0.05, 1.16, Z1 - 0.3], 0.018, '#b9c1c2', { n: 8 });
-      s += K.cyl(C, [0.95, 0.87, Z1 - 0.32], 0.14, 0.2, '#e8e2d0', { n: 18, capFill: '#c8c2b0' });
-      s += K.box(C, [-1.5, 0.87, Z1 - 0.45], [0.34, 0.2, 0.22], { c: { front: '#d8d0b8', side: '#b8b098', top: '#c8c0a8' }, sw: 1.2 });
-      s += K.face(C, wallQ(-1.46, -1.2, 0.97, 1.02, Z1 - 0.451), '#c8432f', { n: [0, 0, -1], sw: 0 });
+      s += onQ(C, wallQ(-.38,.18,.87,1.27,Z1-.18), `<svg viewBox="0 0 56 40">
+        <path d="M32 39V17C32 0 12 3 12 16V21M31 31L41 26" stroke="#202232" stroke-width="6" fill="none"/>
+        <path d="M32 39V17C32 0 12 3 12 16V21M31 31L41 26" stroke="#9ab3ca" stroke-width="3.8" fill="none"/>
+        <path d="M31 36V14Q29 3 17 9" fill="none" stroke="#fffce8"/>
+      </svg>`);
+      // Эмалированный чайник и хлебница.
+      s += onQ(C, wallQ(.68,1.23,.86,1.28,Z1-.45), `<svg viewBox="0 0 55 42">
+        <path d="M17 24Q16 -8 41 9Q49 14 43 26" fill="none" stroke="#1e1721" stroke-width="4"/>
+        <path d="M13 32L2 16L9 17L16 23Q19 15 25 15H37Q52 22 46 38Q28 43 14 38Z" fill="#b94b38" stroke="#211f27" stroke-width="1.8"/>
+        <path d="M16 34L20 22Q35 26 45 21L46 36Q25 31 16 34" fill="#f2dcc0"/>
+        <path d="M21 17Q27 11 40 17ZM30 15V11" stroke="#2e2731" stroke-width="3"/>
+        <path d="M23 21Q19 27 21 31" stroke="white" fill="none" stroke-width="2.6"/>
+      </svg>`);
+      s += onQ(C, wallQ(-1.57,-1.06,.87,1.12,Z1-.45), `<svg viewBox="0 0 51 25">
+        <path d="M1 24V13Q1 2 12 2H38Q50 2 50 14V24Z" fill="#d7c9ad" stroke="#30242a" stroke-width="2"/>
+        <path d="M5 22V12Q6 5 15 5H37Q45 5 45 14V22Z" fill="#ac583f"/>
+        <path d="M8 10H42M8 13H42M8 16H42" stroke="#682e2a"/><path d="M19 18H31" stroke="#ffe5ba" stroke-width="2"/>
+      </svg>`);
       // холодильник
       const fr = { p: [1.5, 0, Z1 - 0.68], s: [0.72, 1.78, 0.66] };
       s += K.box(C, fr.p, fr.s, { c: { front: '#e2dac2', side: '#b9b098', top: '#cfc7ae' }, sw: 1.8, ao: 'down', grime: 0.15 });
@@ -118,13 +146,29 @@
       // меловой контур: человек упал на бок между столом и окном зрителя, рука к столу
       s += K.onPlane(C, [[-2.55, 0.003, 1.75], [-0.75, 0.003, 1.75], [-2.55, 0.003, 0.85]], `<svg viewBox="0 0 200 100"><g fill="none" stroke="#f2efe6" stroke-width="2.6" stroke-dasharray="7 4" stroke-linecap="round" stroke-linejoin="round" opacity=".85"><circle cx="174" cy="52" r="12"/><path d="M160 40 Q130 32 102 36 Q92 50 102 66 Q130 70 160 62"/><path d="M156 40 L180 24 L198 20 M198 28 L182 32 L160 46"/><path d="M156 62 L150 82 L136 92 M128 88 L140 78 L146 64"/><path d="M102 38 L58 28 L14 32 L10 40 L56 42 L100 50"/><path d="M100 54 L60 62 L22 76 L26 84 L64 74 L102 66"/></g></svg>`);
       // дзабутоны вокруг стола
-      [[-0.75, 1.35, 0.5], [0.95, 1.35, 0.5], [0.1, 2.25, 0.55]].forEach(([x, z, w]) => { s += K.box(C, [x - w / 2, 0, z - w / 2], [w, 0.06, w], { c: { top: '#6a2a2a', front: '#4a1a1a', side: '#4a1a1a' }, sw: 1.2 }); });
+      [[-.75,1.35,.5],[.95,1.35,.5],[.1,2.25,.55]].forEach(([x,z,w]) => {
+        const a = w / 2;
+        s += K.floorShadow(C, x-a-.02,z-a-.02,x+a+.02,z+a,.58);
+        s += K.onPlane(C, [[x-a,.07,z+a],[x+a,.07,z+a],[x-a,0,z-a]], `<svg viewBox="0 0 100 100">
+          <path d="M2 6Q46 -2 96 4Q103 47 97 94Q44 104 3 95Q-1 58 2 6" fill="#572133" stroke="#1e1220" stroke-width="3"/>
+          <path d="M3 6Q48 -2 95 5L91 17Q98 53 94 77Q47 91 4 78L8 67Q3 45 7 15Z" fill="#963c47"/>
+          <path d="M5 9L27 22L13 11Q55 6 76 12L94 6Q31 0 5 9M6 75Q14 69 18 45L15 68L32 60Z" fill="#d27a6b"/>
+          <path d="M95 74L68 61L89 66L85 40ZM46 36L59 42L45 44Z" fill="#642134"/>
+          <path d="M4 86Q50 97 97 85" fill="none" stroke="#e19175" stroke-width="1.5" stroke-dasharray="3 2"/>
+        </svg>`);
+      });
       // стол-тябудай
       const T = tbl;
       [[0.35, 0.35], [-0.35, 0.35], [0.35, -0.35], [-0.35, -0.35]].forEach(([dx, dz]) => { s += K.box(C, [T.c[0] + dx - 0.03, 0, T.c[2] + dz - 0.03], [0.06, T.h - 0.04, 0.06], { c: '#3a2414', sw: 1 }); });
       s += `<path d="${K.d3(C, circ([T.c[0], 0, T.c[2]], T.r + 0.08, 28, 0.002))}" fill="#000" opacity=".45" filter="url(#k-blur)"/>`;
       s += K.cyl(C, [T.c[0], T.h - 0.04, T.c[2]], T.r, 0.04, '#5e3a22', { n: 32, capFill: '#7a4f30', sw: 2 });
       s += `<path d="${K.d3(C, circ([T.c[0] - 0.08, 0, T.c[2] - 0.05], T.r * 0.55, 24, T.h + 0.001))}" fill="#c89a6a" opacity=".18"/>`;
+      const surface = circ(T.c, T.r-.009, 56, T.h+.002);
+      s += K.texture(C, surface, 'k-wood', [.15,.045]);
+      s += `<path d="${K.d3(C,surface)}" fill="none" stroke="#ffce8c" stroke-opacity=".55" stroke-width="1.5"/>`;
+      for (const [x,z,r] of [[plate[0],plate[2],.21],[-.32,1.5,.08],[.43,1.61,.079]]) {
+        s += `<path d="${K.d3(C,circ([x+.016,0,z-.02],r,24,T.h+.003))}" fill="#271629" opacity=".5" filter="url(#k-blur)"/>`;
+      }
       // тарелка со скелетом трески
       s += K.cyl(C, [plate[0], T.h, plate[2]], 0.2, 0.018, '#1d2a48', { n: 28, capFill: '#24345a', sw: 1.4 });
       s += `<path d="${K.d3(C, circ(plate, 0.17, 28, T.h + 0.02))}" fill="none" stroke="#c9a066" stroke-width="1.4"/>`;
@@ -146,7 +190,14 @@
       // лампа над столом и её свет
       // лампа на шнуре чуть качается от сквозняка из двери, свет дрожит вместе с ней
       { let lamp = `<path d="${K.line3(C, [T.c[0], CEIL, T.c[2]], [T.c[0], 1.92, T.c[2]])}" stroke="#111" stroke-width="1.6"/>`;
-        lamp += K.cyl(C, [T.c[0], 1.7, T.c[2]], 0.3, 0.22, '#f4e7c8', { n: 22, r2: 0.12, cap: false, sw: 1.8 });
+        lamp += onQ(C, wallQ(T.c[0]-.33,T.c[0]+.33,1.65,1.99,T.c[2]), `<svg viewBox="0 0 132 68">
+          <path d="M54 15L57 3H75L78 15" fill="#44343c" stroke="#140e1b" stroke-width="2"/>
+          <path d="M2 56C28 48 19 11 66 10S104 46 130 56Z" fill="#a87542" stroke="#211927" stroke-width="2.5"/>
+          <path d="M10 54Q26 43 33 25Q43 11 68 12Q40 22 40 51L67 13L79 51L81 16Q102 30 112 55Z" fill="#ecc27f"/>
+          <path d="M25 45Q38 17 55 17Q40 22 34 44Z" fill="#fff5cd"/>
+          <ellipse cx="66" cy="56" rx="64" ry="8" fill="#ffdc91" stroke="#452731" stroke-width="2"/>
+          <ellipse cx="66" cy="55" rx="31" ry="7" fill="#fffbe5"/>
+        </svg>`);
         lamp += Live.FX.flicker(K.cone(C, [T.c[0], 1.7, T.c[2]], 0.3, T.h, 1.0, '#ffd89a', 0.22), 0.12, 0.7);
         const L = C.P([T.c[0], 1.7, T.c[2]]), F = C.P([T.c[0], T.h, T.c[2]]), top = C.P([T.c[0], CEIL, T.c[2]]);
         lamp += K.glow(L[0], L[1] + 6, 70, 22, '#ffe8b8', 0.6);

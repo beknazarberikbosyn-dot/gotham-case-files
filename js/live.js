@@ -135,9 +135,14 @@
     if (!svg || svg._face) return;
     o = o || {};
     const F = FACE[who] || {}, neck = F.neck || 194, id = 'pf' + (++fid);
-    const inner = svg.innerHTML;
-    svg.innerHTML = `<defs><clipPath id="${id}b"><rect x="-60" y="${neck - 8}" width="360" height="400"/></clipPath><clipPath id="${id}h"><rect x="-60" y="-60" width="360" height="${neck + 66}"/></clipPath></defs>` +
-      `<g class="pf-body"><g clip-path="url(#${id}b)">${inner}</g></g><g class="pf-head"><g clip-path="url(#${id}h)">${inner}</g></g>`;
+    // У новых портретов уже есть независимые слои. Для остальных оставляем
+    // обрезку по шее, но градиенты и маски век нужны в единственном экземпляре.
+    if (!svg.querySelector('.pf-head')) {
+      const inner = svg.innerHTML;
+      svg.innerHTML = `<defs><clipPath id="${id}b"><rect x="-60" y="${neck - 8}" width="360" height="400"/></clipPath><clipPath id="${id}h"><rect x="-60" y="-60" width="360" height="${neck + 66}"/></clipPath></defs>` +
+        `<g class="pf-body"><g clip-path="url(#${id}b)">${inner}</g></g><g class="pf-head"><g clip-path="url(#${id}h)">${inner}</g></g>`;
+      svg.querySelectorAll('.pf-body defs, .pf-body [data-feature="eye"]').forEach(el => el.remove());
+    }
     const shake = !!svg.querySelector('.sp-terror'); // в ужасе голову мелко трясёт
     const rec = { svg, who, o, F, neck, shake, head: svg.querySelector('.pf-head'), body: svg.querySelector('.pf-body'), tagged: false, seed: Math.random() * 10, blink: 0, blinkT: 1 + Math.random() * 2, gaze: 0, gazeT: 0, mouth: 0, talkUntil: 0 };
     svg._face = rec; faces.push(rec);
@@ -150,8 +155,10 @@
     const head = r.head; if (!head.getBoundingClientRect().width) return;
     r.eyes = []; r.pupils = []; r.brows = []; r.mouth = [];
     if (r.F.mask || r.F.ghost) { r.tagged = true; return; }
+    head.querySelectorAll('[data-blink]').forEach(el => r.eyes.push({ el, cy: 0 }));
+    head.querySelectorAll('[data-gaze]').forEach(el => r.pupils.push({ el }));
     head.querySelectorAll('path,circle,ellipse,rect').forEach(el => {
-      if (el.closest('defs') || el.closest('clipPath')) return;
+      if (el.closest('defs') || el.closest('clipPath,[data-feature]')) return;
       let b; try { b = el.getBBox(); } catch (e) { return; }
       const cx = b.x + b.width / 2, cy = b.y + b.height / 2, w = b.width, h = b.height;
       if (w > 70 || h > 22 || w < 1.5) return;
@@ -168,7 +175,7 @@
       const e = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
       e.setAttribute('cx', ((m.x0 + m.x1) / 2).toFixed(1)); e.setAttribute('cy', m.y.toFixed(1)); e.setAttribute('rx', ((m.x1 - m.x0) * 0.3).toFixed(1));
       e.setAttribute('ry', '0'); e.setAttribute('fill', '#3a1512'); e.setAttribute('stroke', '#6e1a16'); e.setAttribute('stroke-width', '1.2');
-      head.firstChild.appendChild(e); r.open = e;
+      head.appendChild(e); r.open = e;
     }
     r.tagged = true;
   }

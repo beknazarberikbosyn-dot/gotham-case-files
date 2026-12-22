@@ -70,6 +70,33 @@
   }
 
   /* ---------- небо ---------- */
+  function halo(x, y, radius, rgb, intensity) {
+    const light = C.createRadialGradient(x, y, 0, x, y, radius);
+    light.addColorStop(0, `rgba(${rgb},${intensity})`);
+    light.addColorStop(1, `rgba(${rgb},0)`);
+    P(x-radius, y-radius, radius*2, radius*2, light);
+  }
+
+  // Отражаем нижнюю часть фасадов полосами разной ширины. Слой строится
+  // один раз на квартал и прокручивается вместе с улицей только во время дождя.
+  function puddles(street) {
+    const layer = mk(street.width, H-GROUND);
+    const ctx = layer.getContext('2d'), random = rng(823);
+    ctx.imageSmoothingEnabled = false;
+    for (let y = 1; y < layer.height; y++) {
+      if (y === 8 || y === 9 || random() < .14) continue;
+      ctx.globalAlpha = .18 + random() * .23;
+      const shift = Math.round((random()-.5) * (1+y*.28));
+      ctx.drawImage(street, 0, GROUND-2*y, street.width, 2, shift, y, street.width, 1);
+    }
+    ctx.globalAlpha = .24;
+    for (let i = 0; i < street.width*.36; i++) {
+      ctx.fillStyle = random() < .55 ? '#a4cafa' : '#0b1021';
+      ctx.fillRect(Math.floor(random()*street.width), Math.floor(random()*layer.height), 1+Math.floor(random()*7), 1);
+    }
+    return layer;
+  }
+
   function drawSky() {
     const c = mk(W, H); C = c.getContext('2d');
     const gr = C.createLinearGradient(0, 0, 0, H);
@@ -78,7 +105,13 @@
     const r = rng(11);
     for (let i = 0; i < 40; i++) P(r() * W, r() * 70, 1, 1, r() < 0.3 ? '#cfd8ff' : '#6a72a8');
     // луна за облаками
+    halo(262, 30, 62, '114,168,253', .54);
+    halo(262, 30, 21, '255,236,206', .56);
     for (let y = -10; y <= 10; y++) { const w = Math.round(Math.sqrt(100 - y * y)); P(262 - w, 30 + y, w * 2, 1, '#efe7cf'); }
+    for (let i = 0; i < 24; i++) {
+      const x = Math.round(200+r()*110);
+      P(x, 37+Math.sin(x*.12)*2+r()*4, 5+Math.floor(r()*23), 1, 'rgba(90,108,166,.32)');
+    }
     P(256, 26, 3, 2, '#d8cfb2'); P(266, 32, 4, 3, '#d8cfb2'); P(259, 36, 2, 2, '#d8cfb2');
     return c;
   }
@@ -152,7 +185,12 @@
   function windowLit(x, y, w, h, on, r) {
     P(x, y, w, h, on ? '#e9b45a' : T.glass);
     if (on) { P(x, y, w, 1, '#ffd98a'); if (r() < 0.5) P(x + 1, y + h - 3, w - 2, 2, '#b07a3a'); }
-    P(x - 1, y - 1, w + 2, 1, '#2a2d36');
+    P(x-1,y-1,w+2,1,'#242439');
+    P(x-1,y,1,h,'#34374c');
+    P(x-1,y+h,w+2,1,'#8d8a91');
+    P(x+Math.floor(w*.54),y,1,h,on ? '#875741' : '#131b32');
+    P(x+1,y+1,1,h-2,on ? '#ffdf95' : '#385079');
+    if (on) halo(x+w/2,y+h/2,w*1.45,'255,165,68',.36);
   }
   function tape(x0, x1, y) { for (let x = x0; x < x1; x++) P(x, y + Math.round(Math.sin((x - x0) / (x1 - x0) * Math.PI) * 2), 1, 2, Math.floor(x / 3) % 2 ? '#f2c522' : '#111'); }
   function drawStreet() {
@@ -173,9 +211,28 @@
     P(78, 120, 10, 28, '#c8302a'); P(80, 122, 6, 6, '#ffd34a'); // расписание
     /* 92–250: дом Кавабаты, бетонный дом с наружной галереей */
     const ax = 92;
-    P(ax, 36, 156, 114, '#5d626c'); P(ax, 36, 156, 3, '#474b54');
+    // Водосток, следы дождя, тени под балконами.
+    const streaks = rng(413);
+    P(ax, 36, 156, 114, '#54586a');
+    for (let i=0; i<180; i++) {
+      P(ax+streaks()*154, 39+streaks()*94, 1, 1+Math.floor(streaks()*15), 'rgba(14,16,42,.13)');
+    }
+    P(ax+4,36,2,114,'#26283c');
+    P(ax+4,36,1,114,'#9694a1');
+    P(ax-2,35,160,1,'#aba8a4');
+    P(ax, 36, 156, 3, '#474b54');
     for (let f = 0; f < 3; f++) {
       const y = 42 + f * 34;
+      const shade = C.createLinearGradient(0,y-1,0,y+21);
+      shade.addColorStop(0,'rgba(15,15,37,.76)');
+      shade.addColorStop(1,'rgba(15,15,37,0)');
+      P(ax,y-1,156,22,shade);
+      for (let j=0; j<5; j++) {
+        const dx=ax+j*28+9;
+        P(dx,y+1,7,1,'#fff8ce');
+        halo(dx+3,y+3,10,'255,206,122',.36);
+        P(dx+8,y+16,1,2,'#d6aa78');
+      }
       for (let k = 0; k < 5; k++) { const dx = ax + 8 + k * 28; P(dx, y + 6, 10, 18, '#3a3f4a'); P(dx + 1, y + 7, 8, 16, k === 2 && f === 1 ? '#6a4a32' : '#4a4f5c'); windowLit(dx + 13, y + 8, 9, 8, r() < 0.45, r); }
       P(ax, y + 24, 156, 2, '#9aa0ac'); for (let k = ax; k < ax + 156; k += 3) P(k, y + 26, 1, 6, '#8a909c'); P(ax, y + 31, 156, 2, '#40444e');
       for (let k = 0; k < 3; k++) { const hx = ax + 12 + Math.floor(r() * 130); P(hx, y + 20, 8, 1, '#7a7a7a'); P(hx + 1, y + 21, 3, 4, ['#e9e3d6', '#7aa8d8', '#d86a5a'][k]); }
@@ -186,6 +243,11 @@
     P(166, 128, 20, 22, '#1c1e26'); P(168, 130, 16, 20, '#2a2d38'); P(166, 126, 20, 2, '#9aa0ac'); // подъезд
     tape(150, 206, 132);
     P(120, 126, 14, 24, '#d8dde4'); P(121, 128, 12, 12, '#3ab0e0'); for (let k = 0; k < 4; k++) P(122 + k * 3, 142, 2, 2, ['#c8302a', '#ffd34a', '#2fae5a', '#fff'][k]); P(120, 126, 14, 1, '#fff'); // автомат
+    for (let j=0; j<3; j++) for (let i=0; i<4; i++) {
+      P(122+i*3,129+j*4,2,3,['#ffdd93','#ae4e44','#f9f3da','#5084b2'][(i+j)%4]);
+    }
+    halo(126,135,16,'79,197,249',.38);
+    P(167,127,18,1,'#ffe4a2'); halo(175,129,20,'255,154,88',.4);
     /* 250–340: проулок */
     P(250, 56, 90, 94, '#16131e'); P(256, 60, 36, 90, '#211c2a'); P(300, 74, 40, 76, '#1e1a28');
     neonColumn(262, 66, 4, '#ff4f8a', 301); neonColumn(318, 60, 3, '#33e0d0', 302);
@@ -339,33 +401,98 @@
   }
 
   /* ---------- люди ---------- */
+  // Общие для всех кварталов силуэты. В кэше только неизменные детали.
+  const contours = new Map();
+  function paint(d, color, outline = 0) {
+    if (!contours.has(d)) contours.set(d, new Path2D(d));
+    const path = contours.get(d);
+    if (outline) {
+      C.strokeStyle = '#0b0c19';
+      C.lineWidth = outline;
+      C.stroke(path);
+    }
+    C.fillStyle = color;
+    C.fill(path);
+  }
+
+  // В опорной фазе подошва остаётся на земле, на переносе сгибается колено.
+  function stride(x, y, dir, phase, moving, coat) {
+    C.save();
+    C.translate(Math.round(x), Math.round(y));
+    C.scale(dir, 1);
+    C.lineJoin = 'round';
+    C.lineCap = 'round';
+    C.fillStyle = 'rgba(6,7,22,.53)';
+    C.beginPath(); C.ellipse(0, 0, 10, 1.9, 0, 0, Math.PI * 2); C.fill();
+    const wave = moving ? Math.sin(phase) : 0;
+    const rise = moving ? Math.cos(phase) : 0;
+    const hip = (coat ? -17 : -13) - rise * rise;
+    for (const side of [-1, 1]) {
+      const foot = moving ? wave * side * (coat ? 4.7 : 4) : side * 2.2;
+      const lift = Math.max(0, rise * side) * 2.8;
+      const knee = foot * .46 + lift * 1.15;
+      C.beginPath(); C.moveTo(side, hip);
+      C.lineTo(knee, hip * .55 - lift * .6);
+      C.lineTo(foot, -2 - lift);
+      C.strokeStyle = '#10111d'; C.lineWidth = 4.8; C.stroke();
+      C.strokeStyle = side < 0 ? '#222335' : coat ? '#393445' : '#414966';
+      C.lineWidth = 3.1; C.stroke();
+      C.save(); C.translate(foot, -lift);
+      paint('M-2-3L1-3Q4-2 4 0H-2Z', coat ? '#201c26' : side < 0 ? '#a3a7b6' : '#fff0d7', 1.3);
+      P(-2,-1,6,1,coat ? '#0f0e17' : '#7b7882');
+      C.restore();
+    }
+    C.translate(0, -rise * rise);
+    return wave;
+  }
+
   function drawSan(x, y, dir, ph, moving) {
-    C.save(); C.translate(Math.round(x), Math.round(y)); if (dir < 0) C.scale(-1, 1);
-    const sw = moving ? Math.round(Math.sin(ph) * 3) : 0, bob = moving ? Math.abs(Math.round(Math.sin(ph) * 1)) : 0;
-    P(-4 - sw, -11, 3, 9, '#22252e'); P(-5 - sw, -2, 5, 2, '#e9e9e9'); // дальняя нога
-    P(-2 + sw, -11, 3, 9, '#2c303a'); P(-2 + sw, -2, 5, 2, '#f4f4f4');
-    P(-6 + sw, -20 - bob, 3, 8, '#8d2a1c'); // дальняя рука
-    P(-6, -22 - bob, 11, 12, '#c8432f'); P(-6, -22 - bob, 2, 12, '#a8382a'); P(3, -21 - bob, 2, 11, '#d8583f'); P(-6, -11 - bob, 11, 1, '#8d2a1c');
-    P(-5, -23 - bob, 9, 2, '#1f4f52'); P(-6, -22 - bob, 2, 3, '#1b1d22'); P(4, -22 - bob, 2, 3, '#1b1d22'); P(5, -21 - bob, 1, 1, '#2bb3a3');
-    P(1 - sw, -20 - bob, 3, 8, '#b5392a'); P(1 - sw, -12 - bob, 3, 2, '#e8c3a0');
-    P(-3, -31 - bob, 8, 8, '#e8c3a0'); P(-3, -25 - bob, 8, 2, '#c99b78'); P(3, -28 - bob, 1, 1, '#1a1416'); P(1, -26 - bob, 2, 1, '#f2dcb8');
-    P(-4, -33 - bob, 9, 4, '#1c1a24'); P(-5, -31 - bob, 3, 5, '#1c1a24'); P(-3, -34 - bob, 2, 1, '#1c1a24'); P(1, -35 - bob, 2, 2, '#1c1a24'); P(4, -30 - bob, 2, 2, '#1c1a24'); P(0, -33 - bob, 3, 1, '#3a3a55');
+    const swing = stride(x, y, dir, ph, moving, false);
+    C.save(); C.translate(2,-21); C.rotate(-swing*.54);
+    paint('M-2 0H2L3 9H0Z','#812137',1.5);
+    paint('M0 9H3V12H1Z','#ca8264',1);
+    C.restore();
+    paint('M-6-23Q-9-27-3-25L4-23Q6-21 5-16L6-11Q0-9-6-11L-5-17Z','#dc4336',2);
+    paint('M-6-23L-2-20L-4-14L3-12L0-16L6-12V-10H-6Z','#86213a');
+    paint('M-5-24L3-21L5-16L4-22Z','#ff9a65');
+    P(3,-20,1,9,'#ffca88');
+    C.save(); C.translate(-2,-21); C.rotate(swing*.55);
+    paint('M-2 1Q1-3 2 1L1 6L2 10H-2L-3 6Z','#be3032',1.6);
+    paint('M-2 0L0-1L-2 7Z','#ff9b76');
+    paint('M-2 10H2Q3 14-1 13Z','#efb48a',1.2);
+    C.restore();
+    paint('M-4-31Q2-36 5-31L6-27L5-24L2-23L-3-25Z','#f6c69a',2);
+    paint('M-5-25L-7-29L-5-29L-7-32L-4-32L-5-35L-1-34Q2-37 5-36L3-34L8-31L5-31L4-29L3-31L0-28L0-30L-2-25Z','#1a1928',1.5);
+    paint('M-5-31L-1-34L4-34L-1-32L1-32L-3-30Z','#595877');
+    P(3,-29,2,1,'#2e1925'); P(4,-28,1,1,'#221424'); P(1,-26,3,1,'#fff2bc');
+    paint('M-5-25L0-24L2-21L-3-21Z','#202435',1);
+    P(-3,-24,2,2,'#49d5ce'); P(-2,-23,1,1,'#15223f');
     C.restore();
   }
+
   function drawSpectre(x, y, dir, ph, moving) {
-    C.save(); C.translate(Math.round(x), Math.round(y)); if (dir < 0) C.scale(-1, 1);
-    const sw = moving ? Math.round(Math.sin(ph) * 2) : 0;
-    P(-3 - sw, -10, 3, 9, '#1e1e24'); P(-4 - sw, -1, 5, 1, '#0c0c10');
-    P(0 + sw, -10, 3, 9, '#26262e'); P(0 + sw, -1, 5, 1, '#0c0c10');
-    P(-7, -30, 13, 22, '#a89a7d'); P(-8, -14, 15, 6, '#a89a7d'); P(-7, -30, 3, 22, '#8a7d65'); P(4, -29, 2, 20, '#bfb196'); // пальто
-    P(-8, -20, 15, 2, '#6e624b'); P(-1, -29, 1, 20, '#7d7055'); P(1, -26, 1, 1, '#3a3128'); P(1, -22, 1, 1, '#3a3128');
-    P(-6, -31, 4, 3, '#b8a988'); P(2, -31, 4, 3, '#b8a988'); // поднятый воротник
-    P(-9, -27, 3, 10, '#988a6e'); P(-9, -17, 3, 2, '#1a1a1a'); // руки за спиной
-    P(-3, -39, 8, 9, '#f4efe6'); P(-3, -33, 8, 2, '#ddd5c6'); P(2, -36, 2, 1, '#18120f'); P(-1, -36, 1, 1, '#18120f'); P(3, -34, 1, 1, '#f08f95'); P(1, -32, 2, 1, '#b8322b'); // маска окамэ
-    P(-4, -35, 1, 3, '#c9c5bd');
-    P(-6, -40, 13, 2, '#4a4540'); P(-3, -45, 8, 5, '#57524c'); P(-3, -42, 8, 2, '#151413'); P(-1, -45, 2, 1, '#3d3934'); // шляпа
+    const swing = stride(x, y, dir, ph, moving, true);
+    C.save(); C.translate(0,-20); C.rotate(swing*.09);
+    paint('M-6-3H5L8 11Q1 14-9 11L-6 3Z','#a48a69',2);
+    paint('M-6-2L-2 1L-1 8L2 10L-6 8L-3 11H-9Z','#584558');
+    paint('M3 0L7 10L5 11Z','#efd2a6');
+    C.restore();
+    paint('M-6-19Q-9-28-4-30L-7-34L2-31L7-33L5-29L6-20Z','#bc9e77',2);
+    paint('M0-29L6-32L2-25L5-26L2-21Z','#55404a');
+    paint('M-6-32L1-28L0-25Z','#fce0ac');
+    P(-6,-21,12,2,'#544047'); P(2,-21,2,2,'#d6aa66');
+    paint('M-3-29Q-6-30-9-20L-5-15L-2-17L-4-21Z','#826859',1.7);
+    paint('M-4-29L-8-21L-7-20Z','#d3b188');
+    paint('M-4-39Q1-42 5-38Q8-31 3-30Q-3-29-4-39Z','#fff0d3',2);
+    paint('M-5-39L5-38L-2-36L0-31L-4-33Z','#aaa0ac');
+    P(0,-36,2,1,'#241720'); P(4,-36,1,1,'#241720');
+    P(0,-34,2,1,'#ed9990'); P(3,-32,2,1,'#ab3138');
+    paint('M-8-39L-5-41L-4-45Q-3-47 0-45L4-46L6-41L9-39Q7-37-8-39Z','#4b4146',2);
+    paint('M-5-41L-4-43L5-42L6-40Z','#181522');
+    paint('M-8-39L-4-41L4-40ZM-4-43L-3-46L1-45Z','#d2b991');
     C.restore();
   }
+
   const NPC = {
     cop(x, y, t) { const b = Math.round(Math.sin(t / 600)); P(x - 3, y - 10, 3, 10, '#1b2f57'); P(x + 1, y - 10, 3, 10, '#1b2f57'); P(x - 5, y - 22 - b, 11, 12, '#203a6b'); P(x - 1, y - 21 - b, 3, 6, '#e8ecf2'); P(x + 3, y - 18 - b, 2, 3, '#d9b44a');
       P(x - 3, y - 30 - b, 7, 8, '#e0b48e'); P(x - 4, y - 32 - b, 9, 3, '#0f1a33'); P(x - 5, y - 30 - b, 11, 1, '#0f1a33'); P(x - 2, y - 27 - b, 1, 1, '#111'); P(x + 6, y - 20 - b, 2, 8, '#203a6b'); P(x + 7, y - 12 - b, 2, 2, '#ffe08a'); },
@@ -413,6 +540,10 @@
     if (D.midOver) D.midOver(g, t, cam);
     if (D.watcher) watchers(D.watcher, t, cam);
     g.drawImage(L.street, -cam, 0);
+    if (S.rain) {
+      if (!L.wet) L.wet = puddles(L.street);
+      g.drawImage(L.wet, -cam, GROUND);
+    }
     if (D.live) D.live(g, t, cam);
     // метки над дверями
     (S.cfg.marks ? S.cfg.marks() : []).forEach(m => {

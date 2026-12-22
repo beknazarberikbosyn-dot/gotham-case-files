@@ -1,12 +1,15 @@
 /* Персонажи в полный рост для мест от первого лица. Пропорции: голова ≈ 1/7 роста.
    viewBox 0 0 240 620 (или шире для поз с вытянутой рукой). Свет слева сверху. */
 (function () {
-  const { svg, INK } = Art;
+  const { svg, INK, joint } = Art;
   const seg = (...a) => Art.seg(...a);
   // кроссовки, туфли, сапоги: носок вперёд-вбок
   const shoe = (x, y, dir, col, sole, w) => { w = w || 30; return `<path d="M${x - w * 0.45 * dir} ${y - 14} Q${x - w * 0.5 * dir} ${y - 2} ${x - w * 0.42 * dir} ${y + 4} L${x + w * 0.62 * dir} ${y + 4} Q${x + w * 0.74 * dir} ${y - 4} ${x + w * 0.46 * dir} ${y - 12} Q${x + w * 0.1 * dir} ${y - 18} ${x - w * 0.45 * dir} ${y - 14}Z" fill="${col}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M${x - w * 0.42 * dir} ${y + 1} L${x + w * 0.64 * dir} ${y + 1}" stroke="${sole}" stroke-width="4"/>`; };
   // кисть: кулак или раскрытая ладонь
-  const fist = (x, y, col, s) => { s = s || 1; return `<path d="M${x - 9 * s} ${y - 8 * s} Q${x} ${y - 12 * s} ${x + 9 * s} ${y - 7 * s} L${x + 10 * s} ${y + 6 * s} Q${x} ${y + 12 * s} ${x - 9 * s} ${y + 6 * s}Z" fill="${col}" stroke="${INK}" stroke-width="2"/><path d="M${x - 6 * s} ${y + 2 * s} h12M${x - 5 * s} ${y + 6 * s} h10" stroke="#000" stroke-opacity=".25" stroke-width="1.2"/>`; };
+  const fist = (x, y, col, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">
+    <path d="M-7-11Q-12-6-10 3L-8 9Q-6 13-3 11Q0 14 3 11Q8 12 8 8L10 2Q12-3 7-10" fill="${col}" stroke="${INK}" stroke-width="1.9"/>
+    <path d="M-9 1Q-5-4 2 0L7 3Q8 7 3 6L-3 4M-4 5L-3 11M1 6L3 11" fill="none" stroke="#794240" stroke-width="1.2"/>
+    <path d="M-8-3L-5-7L3-5L-5-5Z" fill="#fff" opacity=".55"/></g>`;
 
   /* ---------- Сан: красная куртка, наушники, джинсы, белые кроссовки ---------- */
   function sanFull(o) {
@@ -15,12 +18,12 @@
     const W = grab ? 300 : 240;
     // ноги: джинсы, лёгкий шаг
     let s = `<ellipse cx="120" cy="606" rx="70" ry="8" fill="#000" opacity=".35"/>`;
-    s += seg(104, 300, 92, 450, 40, 30, 3, '#2c3442', '#1a202c', '#4a5670', 2.4) + seg(92, 450, 88, 588, 30, 24, 2, '#2c3442', '#1a202c', null, 2.4);
-    s += seg(138, 300, 150, 448, 40, 30, 3, '#283040', '#161b26', null, 2.4) + seg(150, 448, 156, 588, 30, 24, 2, '#283040', '#161b26', null, 2.4);
+    s += joint(104, 300, 92, 450, 88, 588, 40, 30, 24, 3, 2, '#2c3442', '#1a202c', '#4a5670', 2.4);
+    s += joint(138, 300, 150, 448, 156, 588, 40, 30, 24, 3, 2, '#283040', '#161b26', null, 2.4);
     s += `<path d="M96 380 q8 6 4 14M146 380 q-6 8 0 14" stroke="#4a5670" stroke-width="1.4" fill="none"/>`;
     s += shoe(86, 598, -1, '#f2f2f2', '#c9c9c9', 34) + shoe(160, 598, 1, '#eaeaea', '#c0c0c0', 34);
     // задняя рука (левая для зрителя справа)
-    if (!grab) s += seg(166, 150, 176, 236, 26, 22, 2, '#b8402e', '#7a2418', null, 2.2) + seg(176, 236, 170, 300, 22, 18, 1, '#b8402e', '#7a2418', null, 2.2) + fist(170, 308, skin);
+    if (!grab) s += joint(166, 150, 176, 236, 170, 300, 26, 22, 18, 2, 1, '#b8402e', '#7a2418', null, 2.2) + fist(170, 308, skin);
     // торс в куртке: молния, карманы, складки
     s += `<path d="M72 136 Q64 210 74 304 L170 306 Q180 212 170 136 Q150 122 120 120 Q90 122 72 136Z" fill="#c8432f" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
       <path d="M72 136 Q66 210 74 304 L96 304 Q86 220 92 140Z" fill="#e06a4e" opacity=".55"/><path d="M150 140 Q160 220 152 304 L170 306 Q180 212 170 136Z" fill="#7a2418" opacity=".55"/>
@@ -33,22 +36,12 @@
     s += `<path d="M94 126 L106 112 L134 112 L146 126 L134 136 L120 128 L106 136Z" fill="#1f4f52" stroke="${INK}" stroke-width="2"/>
       <path d="M100 112 Q120 132 140 112" stroke="#1b1d22" stroke-width="5" fill="none"/><path d="M92 106 L102 104 L104 122 L94 124Z M138 104 L148 106 L146 124 L136 122Z" fill="#22252b" stroke="#2bb3a3" stroke-width="1.6"/>`;
     // передняя рука
-    if (grab) s += seg(78, 146, 112, 176, 26, 22, 2, '#c8432f', '#8d2a1c', '#e06a4e', 2.2) + seg(112, 176, 200, 160, 22, 18, 1, '#c8432f', '#8d2a1c', null, 2.2) + `<path d="M198 150 Q214 146 222 154 L224 170 Q212 176 200 170Z" fill="${skin}" stroke="${INK}" stroke-width="2"/><path d="M204 156 L220 158M204 162 L220 164" stroke="${skinD}" stroke-width="1.4"/>`
-      + seg(166, 150, 196, 196, 26, 22, 2, '#b8402e', '#7a2418', null, 2.2) + seg(196, 196, 234, 214, 22, 18, 1, '#b8402e', '#7a2418', null, 2.2) + fist(238, 214, skin);
-    else s += seg(76, 148, 66, 234, 26, 22, 2, '#c8432f', '#8d2a1c', '#e06a4e', 2.2) + seg(66, 234, 72, 298, 22, 18, 1, '#c8432f', '#8d2a1c', null, 2.2) + fist(72, 306, skin);
+    if (grab) s += joint(78, 146, 112, 176, 200, 160, 26, 22, 18, 2, 1, '#c8432f', '#8d2a1c', '#e06a4e', 2.2) + `<path d="M198 150 Q214 146 222 154 L224 170 Q212 176 200 170Z" fill="${skin}" stroke="${INK}" stroke-width="2"/><path d="M204 156 L220 158M204 162 L220 164" stroke="${skinD}" stroke-width="1.4"/>`
+      + joint(166, 150, 196, 196, 234, 214, 26, 22, 18, 2, 1, '#b8402e', '#7a2418', null, 2.2) + fist(238, 214, skin);
+    else s += joint(76, 148, 66, 234, 72, 298, 26, 22, 18, 2, 1, '#c8432f', '#8d2a1c', '#e06a4e', 2.2) + fist(72, 306, skin);
     // шея и голова
     s += `<path d="M110 92 L110 116 Q120 122 130 116 L130 92Z" fill="${skinD}" stroke="${INK}" stroke-width="2"/>
-      <path d="M120 18 C146 18 154 40 152 62 C150 86 138 104 120 106 C102 104 90 86 88 62 C86 40 94 18 120 18Z" fill="${skin}" stroke="${INK}" stroke-width="2.4"/>
-      <path d="M146 44 C152 64 148 88 134 100 C144 84 146 64 142 46Z" fill="${skinD}" opacity=".6"/>
-      <path d="M84 60 Q80 70 88 76M156 60 Q160 70 152 76" fill="${skin}" stroke="${INK}" stroke-width="1.8"/>
-      <path d="M100 62 Q106 58 112 62M128 62 Q134 58 140 62" stroke="#1a1416" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-      <path d="M98 54 L112 52M128 52 L142 54" stroke="#1a1416" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M120 64 Q118 74 116 78 Q120 80 124 78" stroke="#b07a5a" stroke-width="1.6" fill="none"/>
-      <path d="M112 88 Q120 ${grab ? 84 : 90} 128 88" stroke="#7d3f33" stroke-width="2" fill="none" stroke-linecap="round"/>
-      <rect x="132" y="70" width="14" height="7" rx="2" fill="#f1d7b2" stroke="#b98d68" stroke-width="1" transform="rotate(-14 139 73)"/>
-      <!-- волосы: острые пряди -->
-      <path d="M86 58 C82 26 102 8 124 8 C148 8 160 26 156 58 L150 42 L146 54 L140 34 L132 50 L126 30 L118 50 L110 32 L104 52 L98 36 L92 54Z" fill="#1c1a24" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M100 4 L108 18 L96 16Z M140 4 L136 18 L148 14Z" fill="#1c1a24" stroke="${INK}" stroke-width="1.8"/><path d="M104 18 Q118 12 136 16" stroke="#4a4a62" stroke-width="2" fill="none"/>`;
+      <g transform="translate(28 -32) scale(.77)">${Art.sanHead(grab ? 'surprised' : 'annoyed')}</g>`;
     return svg(s, `0 0 ${W} 620`);
   }
 
@@ -75,11 +68,11 @@
     s += Array.from({ length: 13 }, (_, i) => { const t = i / 12, x = 66 + t * 108, y = 150 - Math.sin(t * Math.PI) * 18; return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="6" ry="3.6" fill="none" stroke="#8a8f98" stroke-width="2.4" transform="rotate(${(i % 2 ? 60 : 0) + (t - 0.5) * 40} ${x.toFixed(1)} ${y.toFixed(1)})"/>`; }).join('');
     // руки
     if (caught) {
-      s += seg(70, 146, 40, 214, 24, 20, 2, '#1a2440', '#0c1222', '#2a3a5a', 2.2) + seg(40, 214, 30, 150, 20, 16, 1, '#1a2440', '#0c1222', null, 2.2) + `<path d="M22 140 Q30 128 40 140 L38 152 L24 152Z" fill="#e09a7a" stroke="${INK}" stroke-width="1.8"/>`;
-      s += seg(170, 146, 190, 226, 24, 20, 2, '#16203a', '#0c1222', null, 2.2) + seg(190, 226, 196, 300, 20, 16, 1, '#16203a', '#0c1222', null, 2.2) + `<path d="M190 300 Q198 296 204 302 L204 316 Q196 320 190 314Z" fill="#e09a7a" stroke="${INK}" stroke-width="1.8"/>`;
+      s += joint(70, 146, 40, 214, 30, 150, 24, 20, 16, 2, 1, '#1a2440', '#0c1222', '#2a3a5a', 2.2) + `<path d="M22 140 Q30 128 40 140 L38 152 L24 152Z" fill="#e09a7a" stroke="${INK}" stroke-width="1.8"/>`;
+      s += joint(170, 146, 190, 226, 196, 300, 24, 20, 16, 2, 1, '#16203a', '#0c1222', null, 2.2) + `<path d="M190 300 Q198 296 204 302 L204 316 Q196 320 190 314Z" fill="#e09a7a" stroke="${INK}" stroke-width="1.8"/>`;
     } else {
-      s += seg(70, 146, 60, 230, 24, 20, 2, '#1a2440', '#0c1222', '#2a3a5a', 2.2) + seg(60, 230, 66, 300, 20, 16, 1, '#1a2440', '#0c1222', null, 2.2);
-      s += seg(170, 146, 192, 214, 24, 20, 2, '#16203a', '#0c1222', null, 2.2) + seg(192, 214, 200, 150, 20, 16, 1, '#16203a', '#0c1222', null, 2.2);
+      s += joint(70, 146, 60, 230, 66, 300, 24, 20, 16, 2, 1, '#1a2440', '#0c1222', '#2a3a5a', 2.2);
+      s += joint(170, 146, 192, 214, 200, 150, 24, 20, 16, 2, 1, '#16203a', '#0c1222', null, 2.2);
       s += `<g transform="translate(200 112)"><path d="M-7 -20 Q0 -30 7 -20" stroke="#5a5e66" stroke-width="2.6" fill="none"/><path d="M-11 -18 L11 -18 L9 -13 L-9 -13Z" fill="#3a3e46" stroke="${INK}" stroke-width="1.6"/><path d="M-9 -13 L9 -13 L11 14 L-11 14Z" fill="#ff3a2a" stroke="${INK}" stroke-width="1.6"/><path d="M-4 -11 L-5 12" stroke="#ffc0b0" stroke-width="2"/><path d="M-13 14 L13 14 L11 20 L-11 20Z" fill="#3a3e46" stroke="${INK}" stroke-width="1.6"/></g>`;
     }
     // голова: в пойманном виде маска съехала, видно красное лицо с усами
@@ -117,8 +110,8 @@
       <path d="M40 336 L104 336M200 336 L136 336" stroke="#e6e9ee" stroke-width="7"/><path d="M40 336 L104 336M200 336 L136 336" stroke="#a8acb3" stroke-width="1"/>
       <path d="M104 290 V370M136 290 V370" stroke="${INK}" stroke-width="1.6"/><path d="M120 290 V372" stroke="#141c2c" stroke-width="2"/>`;
     // руки вдоль тела: рукава куртки, кисти
-    s += seg(18, 236, 8, 330, 44, 36, 3, '#2e3a54', '#1a2234', '#3e4e6e', 2.4) + seg(8, 330, 18, 392, 36, 30, 2, '#2e3a54', '#1a2234', null, 2.4) + fist(20, 404, skin, 1.5);
-    s += seg(222, 236, 232, 330, 44, 36, 3, '#26324a', '#141c2c', null, 2.4) + seg(232, 330, 222, 392, 36, 30, 2, '#26324a', '#141c2c', null, 2.4) + fist(220, 404, skin, 1.5);
+    s += joint(18, 236, 8, 330, 18, 392, 44, 36, 30, 3, 2, '#2e3a54', '#1a2234', '#3e4e6e', 2.4) + fist(20, 404, skin, 1.5);
+    s += joint(222, 236, 232, 330, 222, 392, 44, 36, 30, 3, 2, '#26324a', '#141c2c', null, 2.4) + fist(220, 404, skin, 1.5);
     s += Art.inner(Art.terada()).replace(/<rect[^>]*fill="url\(#g-ht\)"[^>]*\/>/g, '');
     return svg(s, '0 0 240 560');
   }
@@ -134,8 +127,8 @@
     s += `<path d="M6 290 L234 290 Q226 330 222 376 L18 376 Q14 330 6 290Z" fill="${J}" stroke="${INK}" stroke-width="2.6"/><path d="M160 290 Q214 320 222 376 L170 376Z" fill="${JD}" opacity=".5"/>`;
     if (o.apron) s += `<path d="M64 300 L176 300 L184 470 Q120 480 56 470Z" fill="${o.apron}" stroke="${INK}" stroke-width="2.2"/><path d="M60 300 Q120 292 180 300" stroke="#c9c9c0" stroke-width="3" fill="none"/>`;
     else s += `<path d="M120 290 V376" stroke="${JD}" stroke-width="2"/>`;
-    s += seg(18, 236, 8, 330, 44, 36, 3, J, JD, null, 2.4) + seg(8, 330, 18, 392, 36, 30, 2, J, JD, null, 2.4) + fist(20, 404, skin, 1.5);
-    s += seg(222, 236, 232, 330, 44, 36, 3, J, JD, null, 2.4) + seg(232, 330, 222, 392, 36, 30, 2, J, JD, null, 2.4) + fist(220, 404, skin, 1.5);
+    s += joint(18, 236, 8, 330, 18, 392, 44, 36, 30, 3, 2, J, JD, null, 2.4) + fist(20, 404, skin, 1.5);
+    s += joint(222, 236, 232, 330, 222, 392, 44, 36, 30, 3, 2, J, JD, null, 2.4) + fist(220, 404, skin, 1.5);
     s += Art.inner(portrait).replace(/<rect[^>]*fill="url\(#g-ht\)"[^>]*\/>/g, '');
     return svg(s, '0 0 240 560');
   }
